@@ -10,7 +10,11 @@ checkout's code at /workspace in place of the image's own Halo (`.git`, `.env` a
   `competition/train/varloop-smoke-lora.yaml`; the log, GPU memory samples and the adapter land in `smoke/run/`.
 - `modal run --detach competition/jobs/halo_sft_smoke_modal.py::compare`: the base model alone and with the saved
   adapter, one forced click each with `varloop_passes_base.py`'s recipe, and the log-probability of each answer;
-  writes `smoke/compare.json`."""
+  writes `smoke/compare.json`.
+- `modal run competition/jobs/halo_sft_smoke_modal.py::views`: the crop game's rows (`competition/train/rows.py`) on
+  Halo's own data path: the token layout of a row of 3 views against its evaluation prompt, the moves' tokens, and a
+  row of 5 views through `prepare_vlm_dataset` and `VLMDataCollator` under `varloop-views-lora.yaml` (CPU); writes
+  `smoke/views/check.json`."""
 
 import json
 import subprocess
@@ -20,6 +24,8 @@ from pathlib import Path
 import modal
 
 CONFIG = "competition/train/varloop-smoke-lora.yaml"
+VIEWS_CONFIG = "competition/train/varloop-views-lora.yaml"
+TRAINSET = "/mnt/halo/trainset/v0"  # the crop game's episode files and views
 SCRATCH = Path("/mnt/halo")
 SMOKE = SCRATCH / "smoke"
 ROWS = SMOKE / "rows.jsonl"
@@ -62,8 +68,29 @@ def imported_halo() -> dict:
 
     import halo
 
-    versions = {name: metadata.version(name) for name in ("transformers", "torch", "peft", "trl", "liger_kernel")}
+    names = ("transformers", "torch", "peft", "trl", "liger_kernel", "datasets")
+    versions = {name: metadata.version(name) for name in names}
     return {"halo_file": halo.__file__, "halo_dist": metadata.version("halo"), **versions}
+
+
+def eval_inputs(processor, images: list, text: str):
+    """`varloop_passes_base.click`'s forced prompt over `images`, one image part each, then `text`, processed."""
+    content = [*({"type": "image"} for _ in images), {"type": "text", "text": text}]
+    messages = [{"role": "user", "content": content}]
+    prompt = processor.apply_chat_template(messages, tokenize=False, reasoning_effort="none")
+    prompt += "<|message_model|><|content_text|>"
+    return processor(images=list(images), text=[prompt], return_tensors="pt")
+
+
+def folded(tok, image_token_id: int, ids: list[int]) -> list[str]:
+    """`ids` as `id:token`, each run of image tokens folded into one `token xN` entry."""
+    out = []
+    for i in ids:
+        if out and i == image_token_id and out[-1][0] == i:
+            out[-1][1] += 1
+        else:
+            out.append([i, 1])
+    return [f"{tok.convert_ids_to_tokens(i)} x{n}" if n > 1 else f"{i}:{tok.convert_ids_to_tokens(i)}" for i, n in out]
 
 
 @app.function(image=halo_image, timeout=600)
@@ -104,24 +131,11 @@ def token_check() -> dict:
     train_ids = batch["input_ids"][0].tolist()
     labels = batch["labels"][0].tolist()
 
-    # varloop_passes_base.click, on the image the row shows
-    shown = mapped["images"][0].convert("RGB")
-    text = row["prompt"][0]["content"][1]["text"]
-    messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": text}]}]
-    prompt = processor.apply_chat_template(messages, tokenize=False, reasoning_effort="none")
-    prompt += "<|message_model|><|content_text|>"
-    enc = processor(images=[shown], text=[prompt], return_tensors="pt")
+    enc = eval_inputs(processor, [mapped["images"][0].convert("RGB")], row["prompt"][0]["content"][1]["text"])
     eval_ids = enc["input_ids"][0].tolist()
 
-    def runs(ids):  # the ids with each run of image tokens folded into one entry
-        out = []
-        for i in ids:
-            if out and i == processor.image_token_id and out[-1][0] == i:
-                out[-1][1] += 1
-            else:
-                out.append([i, 1])
-        return [f"{tok.convert_ids_to_tokens(i)} x{n}" if n > 1 else f"{i}:{tok.convert_ids_to_tokens(i)}"
-                for i, n in out]
+    def runs(ids):
+        return folded(tok, processor.image_token_id, ids)
 
     trained = [i for i, label in zip(train_ids, labels, strict=True) if label != -100]
     result = {
@@ -191,13 +205,9 @@ def compare_run(adapter: str, n_rows: int, seed: int) -> dict:
 
     def ask(row: dict, sample: bool) -> dict:
         shown = Image.open(row["prompt"][0]["content"][0]["image"]).convert("RGB")
-        text = row["prompt"][0]["content"][1]["text"]
-        messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": text}]}]
-        prompt = processor.apply_chat_template(messages, tokenize=False, reasoning_effort="none")
-        prompt += "<|message_model|><|content_text|>"
         target = tok(row["prompt"][1]["content"] + "<|end_message|><|content_model_end_sampling|>",
                      add_special_tokens=False)["input_ids"]
-        enc = processor(images=[shown], text=[prompt], return_tensors="pt")
+        enc = eval_inputs(processor, [shown], row["prompt"][0]["content"][1]["text"])
         enc = {k: v.to("cuda") for k, v in enc.items()}
         enc["pixel_values"] = enc["pixel_values"].to(model.dtype)
         n_prompt = enc["input_ids"].shape[1]
@@ -230,6 +240,121 @@ def compare_run(adapter: str, n_rows: int, seed: int) -> dict:
     result["adapted"] = sweep()
     result["lora_modules"] = sum(1 for name, _ in model.named_modules() if name.endswith("lora_A"))
     (SMOKE / "compare.json").write_text(json.dumps(result, indent=1))
+    volume.commit()
+    return result
+
+
+@app.function(image=image, cpu=8, memory=65536, volumes={str(SCRATCH): volume}, timeout=1800)
+def views_check() -> dict:
+    """The crop game's rows on Halo's own SFT data path, under the views config, on the dev episodes."""
+    import sys
+
+    import transformers
+    from trl import SFTConfig
+
+    from halo.configs.parallelism_arguments import ParallelismArguments
+    from halo.configs.parser import HaloArgumentParser
+    from halo.configs.script_arguments import ModelArguments
+    from halo.configs.sft import SFTScriptArguments
+    from halo.data.collators.vlm import VLMDataCollator
+    from halo.data.conversation import template_column_kwargs
+    from halo.data.pipeline.vlm_rows import prepare_vlm_dataset
+    from halo.data.sources.loading import load_datasets_auto
+    from halo.data.turn_markers import resolve_eos_token_ids
+    from halo.data.vlm_render import apply_image_pixel_bounds
+
+    sys.path.insert(0, "/workspace/competition/train")
+    import rows as game_rows
+
+    out_dir = SMOKE / "views"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    parser = HaloArgumentParser((SFTScriptArguments, SFTConfig, ModelArguments, ParallelismArguments))
+    args, sft_config, model_args, _ = parser.parse_dict(
+        parser.load_values([f"/workspace/{VIEWS_CONFIG}", f"--output_dir={out_dir}/out", "--bf16=false"]))  # no GPU
+    processor = transformers.AutoProcessor.from_pretrained(model_args.model_name_or_path)
+    tok = processor.tokenizer
+    hf_config = transformers.AutoConfig.from_pretrained(model_args.model_name_or_path)
+    generation_config = transformers.GenerationConfig.from_pretrained(model_args.model_name_or_path)
+    eos = resolve_eos_token_ids(tok, hf_config, generation_config)
+    image_id = processor.image_token_id
+    result = {"max_length": sft_config.max_length}
+
+    # (b) the strings a move may start with, alone between <|content_text|> and <|end_message|>
+    strings = [str(n) for n in range(1, 10)] + list("abcdefghi") + list("ABCDEFGHI") + ["+", "=", "("]
+    result["single_tokens"] = {}
+    for string in strings:
+        ids = tok(f"<|content_text|>{string}<|end_message|>", add_special_tokens=False)["input_ids"]
+        result["single_tokens"][string] = ids[1:-1]
+    result["click_ids"] = tok("<|content_text|>(1096, 250)<|end_message|>", add_special_tokens=False)["input_ids"]
+
+    games = [json.loads(line) for line in Path(TRAINSET, "episodes_dev.jsonl").read_text().splitlines()]
+    three = next(g for g in games if len(g["passes"]) >= 3 and len({p["image"] for p in g["passes"][:3]}) == 3)
+    five = next(g for g in games if len(g["passes"]) == 5)
+    rows = game_rows.game_rows(three, TRAINSET, [3]) + game_rows.game_rows(five, TRAINSET)
+    rows_path = out_dir / "rows_check.jsonl"
+    rows_path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+    def mapped_split(max_length: int):
+        ds, _ = load_datasets_auto(str(rows_path), None, None, conversation_field=args.conversation_field,
+                                   template_columns=template_column_kwargs(args))
+        return prepare_vlm_dataset(ds, args, processor, tok, max_length, 1, eos_token_ids=eos)["train"]
+
+    def collator(max_length: int):
+        return VLMDataCollator(processor, tok, max_length, train_on_completions_only=args.train_on_completions_only,
+                               response_prompt_template=args.assistant_message_template, model_config=hf_config,
+                               generation_config=generation_config)
+
+    train = mapped_split(sft_config.max_length)
+    by_id = {row["id"]: n for n, row in enumerate(rows)}
+    result["rows_after_map"] = len(train)
+
+    def described(batch) -> dict:
+        ids = batch["input_ids"][0].tolist()
+        labels = batch["labels"][0].tolist()
+        return {"shapes": {key: list(value.shape) for key, value in sorted(batch.items())},
+                "length": len(ids), "image_tokens": ids.count(image_id), "layout": folded(tok, image_id, ids),
+                "trained": tok.decode([i for i, label in zip(ids, labels, strict=True) if label != -100])}
+
+    # (a) a row of 3 views, as trained and as the evaluation prefills it
+    row3 = train[by_id[f"{three['id']}-3"]]
+    batch3 = collator(sft_config.max_length)([row3])
+    views3 = [image.convert("RGB") for image in row3["images"]]
+    enc3 = eval_inputs(processor, views3, rows[0]["prompt"][0]["content"][-1]["text"])
+    eval_ids = enc3["input_ids"][0].tolist()
+    train_ids = batch3["input_ids"][0].tolist()
+    starts = [n for n, i in enumerate(train_ids) if i == image_id and train_ids[n - 1] != image_id]
+    ends = [n for n, i in enumerate(train_ids) if i == image_id and train_ids[n + 1] != image_id]
+    result["three"] = {
+        "game": three["id"], "views": [p["image"] for p in three["passes"][:3]], **described(batch3),
+        "eval_length": len(eval_ids), "eval_layout": folded(tok, image_id, eval_ids),
+        "eval_is_train_prefix": train_ids[: len(eval_ids)] == eval_ids,
+        "pixel_values_equal": bool((batch3["pixel_values"] == enc3["pixel_values"]).all()),
+        "blocks": [{"before": tok.convert_ids_to_tokens(train_ids[a - 2 : a]), "tokens": b - a + 1,
+                    "after": tok.convert_ids_to_tokens(train_ids[b + 1 : b + 2])}
+                   for a, b in zip(starts, ends, strict=True)],
+        "grid": batch3["image_grid_thw"].tolist(),
+    }
+
+    # a row of 5 views, alone and padded beside its game's row of 4
+    row5, row4 = train[by_id[f"{five['id']}-5"]], train[by_id[f"{five['id']}-4"]]
+    batch5 = collator(sft_config.max_length)([row5])
+    result["five"] = {"game": five["id"], "render": five["render"], **described(batch5)}
+    pair = collator(sft_config.max_length)([row4, row5])
+    result["four_and_five"] = {"shapes": {key: list(value.shape) for key, value in sorted(pair.items())},
+                               "attended": pair["attention_mask"].sum(-1).tolist()}
+    # the same rows at the smoke run's max_length: the map's filter counts text alone, the collator the whole row
+    result["at_2048"] = {"rows_after_map": len(mapped_split(2048))}
+    try:
+        collator(2048)([row5])
+        result["at_2048"]["collator"] = "accepted"
+    except ValueError as error:
+        result["at_2048"]["collator"] = str(error)[:300]
+    try:
+        apply_image_pixel_bounds(processor, None, 1_000_000)
+        result["max_pixels"] = "accepted"
+    except ValueError as error:
+        result["max_pixels"] = str(error)[:300]
+    (out_dir / "check.json").write_text(json.dumps(result, indent=1))
     volume.commit()
     return result
 
@@ -270,6 +395,11 @@ def listing() -> None:
 @app.local_entrypoint()
 def tokens() -> None:
     print(json.dumps(token_check.remote(), indent=1))
+
+
+@app.local_entrypoint()
+def views() -> None:
+    print(json.dumps(views_check.remote(), indent=1))
 
 
 @app.local_entrypoint()
