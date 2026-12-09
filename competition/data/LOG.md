@@ -338,3 +338,116 @@ Modal billed $1.34 for the app `trainset-build` on Dec 9, with the pilots and a 
 - Window controls appear only on single screenshots, at a median of 1.95 megapixels.
 - Views at the deepest level are magnified up to 4 times (`MAX_UPSCALE`), and Lanczos leaves them soft.
 - The tiles are the 20,800 labelled screenshots, so development canvases draw on only 7 other applications.
+
+## Training set v1, Dec 9
+
+v1 changes the shape of the canvases and the choice of instructions, and adds the long phrasings of a third
+labelling pass. The selection of the 26,300 targets, the tile rules, the window controls and the draws of the games
+are those of v0. It is on the volume `halo-runs` under `trainset/v1/`, in the same layout as v0. The canvases and
+views were built by Modal function `fc-01M9DTH16MGSQ7R4V1NDFXSA55` (Dec 9, 11:35 EST). The instructions and games
+were then rebuilt by `fc-01M9DYWSTXJZZ6PVQF1TR76J54` (12:51 EST), with the long phrasings and with `game.py` at
+commit `1bbfa242`, which allows six passes. That run rendered no new view.
+
+v0 stays as the record of the first build. Its views and episode files were deleted by mistake at 11:27 EST and
+rebuilt from commit `a0297a53` at 11:33. The episode files came out with the same SHA-1 as before, and 70 views kept
+from the first build are byte-identical to the rebuilt ones.
+
+### Canvas shapes
+
+Of v0's canvases, 37.8% were at least three times as wide as high, against 15.3% of the benchmark's screens, and the
+shape of a canvas sets the grid of image tokens the model sees. In v1 each canvas takes one of the benchmark's eight
+screen sizes, drawn by its count. Its tiles take equal cells of a 1x1, 2x1, 1x2 or 2x2 grid, and each screenshot is
+scaled to fit its cell, between 0.6 and 1.5 times its size. Among the layouts the target's screenshot fits, the one
+chosen divides the target's area share by a factor nearest one drawn log-uniformly between 1.5 and 5. The choice
+also counts twice the share of the canvas the tiles would leave bare, if every tile had the target's size. Each
+other tile is the one that covers most of its cell among 16 drawn screens. A window control has a 1x1 layout on a
+size its screenshot fits, and the desktop colour shows around it where the screenshot does not fill the canvas.
+
+| Canvas size | v1 | ScreenSpot-Pro, of the 1,438 items in these sizes |
+|---|---|---|
+| 2560x1440 | 35.3% | 35.7% |
+| 3840x2160 | 18.6% | 18.8% |
+| 3840x1080 | 12.3% | 12.6% |
+| 3456x2234 | 11.5% | 11.2% |
+| 2160x1440 | 7.2% | 6.9% |
+| 2880x1800 | 5.7% | 5.7% |
+| 5120x2880 | 5.1% | 4.9% |
+| 5120x1440 | 4.4% | 4.2% |
+
+| Property | v1 | v0 | ScreenSpot-Pro |
+|---|---|---|---|
+| Canvases at least 3 times as wide as high | 16.7% | 37.8% | 15.3% |
+| Canvas megapixels, 10th, 50th and 90th percentile | 3.69, 4.15, 8.29 | 3.54, 4.15, 8.28 | 3.69, 4.15, 8.29 |
+| Target area share, same percentiles | 0.0105, 0.035, 0.169% | 0.012, 0.037, 0.168% | 0.01, 0.04, 0.13% |
+
+The layouts are 1x1 24.2%, 2x1 16.1%, 1x2 4.6% and 2x2 55.1%. The target's screenshot is scaled by 0.67, 1.00 and
+1.50 at the 10th, 50th and 90th percentile, and the tiles cover 68%, 97% and 100% of the canvas. No cell was left
+without a tile, and 101 targets had their screen size drawn again because no layout fitted the first one. Of the
+1,239,671 tile draws for training, 60.5% were kept, 23.1% were rejected for a shared word, 7.7% for a scale under
+0.6, 6.0% for an equal label and 2.7% for the application. `compose` in `build_trainset.py` rebuilds a canvas from
+its recipe. Resized to the view size, it gave exactly the stored whole view on 4 canvases.
+
+### Long phrasings and the choice of instructions
+
+The third pass (`groundcua_ember_v0_long.jsonl`, 13,157 rows, SHA-256
+`0e5e706e914f82c051d7ccdebacb2f421bbc7b4faa943486f8a13ad5ca5a7af4`) wrote one phrasing of 6 to 8 or of 9 to 13
+words for each of 13,157 elements, 12,656 of them among the 26,300 targets. No menu got one, and 291 of the 1,411
+targets this build treats as window controls did. The kept ones are those of band 6 to 8 at a Jev score of 0.8 or
+more (8,616 of 9,541) and those of band 9 to 13 at 0.85 or more (2,752 of 3,616), the cut-offs from the pilot against
+the judge. 10,497 training targets have one.
+
+Each target's instruction is its bare label or one of its kept phrasings. In a seeded random order, every target
+takes the option whose word count is furthest below the benchmark's share of that count, as a fraction of that
+share, less 0.1 times the fraction of the 8% cap that the option's first word has used. A phrasing is binned by its
+real word count. An option is skipped while bare labels are 20% of the targets, while its first word heads 8%, or
+while the same instruction has been used 3 times in the application. A target with no option within these limits
+drops them in that order: in training this happened to 5, 4 and 4 targets. Then enough action phrases are
+capitalised that 74% of the instructions start lowercase, which is 20.2% of them in training.
+
+| Words | Training set | Development set | ScreenSpot-Pro |
+|---|---|---|---|
+| 1 | 5.4% | 7.6% | 5.9% |
+| 2 | 13.9% | 15.2% | 14.5% |
+| 3 | 21.6% | 21.2% | 20.4% |
+| 4 | 19.0% | 18.7% | 17.4% |
+| 5 | 11.4% | 10.9% | 11.4% |
+| 6 | 10.9% | 10.9% | 10.9% |
+| 7 | 7.0% | 6.7% | 6.6% |
+| 8 | 4.8% | 3.1% | 5.1% |
+| 9 | 2.1% | 2.0% | 2.1% |
+| 10 | 2.0% | 1.9% | 1.9% |
+| 11 | 1.5% | 1.3% | 1.5% |
+| 12 | 0.5% | 0.3% | 0.7% |
+| 13 or more | 0.1% | 0.1% | 1.5% |
+
+In training the median is 4 words and the mean 4.45, against 4 and 4.6. Instructions of 11 words or more are 2.0%
+against 3.7%: the third pass wrote 22 kept phrasings of 13 words and none longer, so the bin of 13 and more is 1.4
+points short. 20.0% of the training instructions are bare labels, so 80.0% are action phrases, which start with a
+verb. "open" heads 6.6% of them and "show" 5.1%, more than any other first word, there are 1,700 distinct first
+words, and 74.0% of the instructions start lowercase. The development set is balanced on its own, and with 1,083
+targets it misses the limits more often: 21.1% are bare labels, "open" heads 8.0%, and 8 words are 3.1% against
+5.1%.
+
+### Games
+
+With six passes allowed, 810 games of v0's draws gain one more look at their last view. Of the 43,834 games, 5.4%,
+19.6%, 32.5%, 28.5%, 12.1% and 1.9% have 1 to 6 passes. The last view of a game from the whole canvas is at depth
+0 to 3 in 9.0%, 26.9%, 50.3% and 13.8% of them. The build holds 85,835 views, 26.04 GB.
+
+### Checks by eye
+
+On 40 canvases of the final v1, drawn with seed 13, 37 instructions name one element. "hide the sidebar", for
+Signal's menu button, also fits the menu button of an OpenProject tile. The bare label "magnification ratio", for a
+zoom field in NetBeans, may also fit GIMP's zoom field. The bare label "board 2" names a board shown as "Bucket list",
+a fault of the GroundCUA label. The 5 long phrasings among the 40 are each specific to their element.
+
+Modal billed $3.05 for the app `trainset-build` on Dec 9 up to 13:07 EST, for every build of v0 and v1 that day.
+
+### Known limits of v1
+
+- Instructions of 13 or more words are 0.1% against 1.5%, and of 12 words 0.5% against 0.7%.
+- A canvas with one screenshot that does not fill its size shows a plain desktop colour around the window. This
+  holds for most window controls, which have one screenshot by rule.
+- Tiles are resampled twice, once to their scale and once to the view, both with Lanczos.
+- The check by eye covers 40 canvases of v1, and an element of another tile that fits the instruction under a
+  different label is still not caught.

@@ -3,8 +3,8 @@ once, then `stats`. It reads the raw labels and the GroundCUA download cache of 
 `halo-runs` volume (`labels/`) and writes the set to the volume under `--out`, with one log per step in `logs/`.
 From the root of the checkout, with `.env` loaded:
 `modal run --detach competition/data/build_trainset_modal.py --out trainset/pilot --limit 200 --shards 2` (pilot)
-`modal run --detach competition/data/build_trainset_modal.py --out trainset/v0 --shards 24` (full build)
-Flags of `plan` go in `--plan-flags`, as one string."""
+`modal run --detach competition/data/build_trainset_modal.py --out trainset/v1 --shards 24 --plan-flags "--long"`
+Flags of `plan` go in `--plan-flags`, as one string. A rerun skips every view already on the volume."""
 
 import os
 import shlex

@@ -75,7 +75,8 @@ def canvases(args, rows: list) -> None:
         recipe = g["canvas"]
         tile = recipe["tiles"][recipe["target_tile"]]
         local = Image.open(bt.fetch(tile["image"], args.cache)).convert("RGB")
-        box = [v - o for v, o in zip(g["target"]["box"], tile["offset"] * 2, strict=True)]
+        scale = [tile["size"][0] / tile["source_size"][0], tile["size"][1] / tile["source_size"][1]] * 2
+        box = [(v - o) / k for v, o, k in zip(g["target"]["box"], tile["offset"] * 2, scale, strict=True)]
         ImageDraw.Draw(local).rectangle((box[0] - 3, box[1] - 3, box[2] + 3, box[3] + 3), outline=RED, width=3)
         cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
         near = local.crop((int(cx - 300), int(cy - 200), int(cx + 300), int(cy + 200)))

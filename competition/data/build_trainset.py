@@ -4,16 +4,18 @@ shape the data.
 
 1. Select: phrases with a Jev score of at least `--keep`; the first pass without its rows beyond `--cap` per
    (application, phrase), plus the kept swaps; a row whose reworded phrase was kept has two phrasings. The combined
-   set is capped again at `--cap` per (application, phrase).
-2. Instructions: `--label-share` of the targets get the bare GroundCUA label and the others an action phrase. A row
-   with two phrasings takes the one whose first word is rarer so far. Rows whose phrase starts with a word that
-   heads more than `--max-first-word` of the targets take the label first. `--capitalise` of the action phrases
-   start with a capital. No instruction is used more than `--cap` times in one application.
-3. Canvases: the target's screenshot is tiled with screenshots of other applications of its split (layouts 1x1,
-   2x1, 1x2, 2x2) so that canvas sizes follow the benchmark's screen sizes. A tile holds no element whose label
-   equals the target's or shares a content word with it. A window's own control (close, minimise, maximise,
-   restore) stays alone on its screenshot unless `--no-controls-alone`, since every tile has such controls, often
-   under another label or none. Each canvas is stored as a recipe, so that it can be rebuilt.
+   set is capped again at `--cap` per (application, phrase). With `--long`, the kept long phrasings of the third
+   pass (`--keep-long` per band) are added as further options.
+2. Instructions: each target's instruction is its bare GroundCUA label or one of its phrasings, chosen so that the
+   word counts follow the benchmark's (`--words`), with at most `--max-labels` bare labels, no first word above
+   `--max-first-word`, no instruction more than `--cap` times in one application, and `--lowercase` of the
+   instructions starting lowercase.
+3. Canvases: each canvas has a benchmark screen size, drawn by its count, and holds the target's screenshot and
+   screenshots of other applications of its split in a 1x1, 2x1, 1x2 or 2x2 grid, each scaled by `--scales` to fit
+   its cell. A tile holds no element whose label equals the target's or shares a content word with it. A window's
+   own control (close, minimise, maximise, restore) stays alone on its canvas unless `--no-controls-alone`, since
+   every tile has such controls, often under another label or none. Each canvas is stored as a recipe, and
+   `compose` rebuilds it.
 4. Episodes: one game from the whole canvas for every target, plus games that start inside or at a wrong window.
 
 A target's canvas and games are seeded from the target (its screenshot and box), not from its instruction, and a
@@ -24,7 +26,7 @@ files, and `render` skips every view that is on disk already.
 of the canvases once, as PNG, with no mark drawn on it. `stats` checks that every view was rendered, adds the image
 counts and sizes to `stats.json`, and with `--prune` deletes the views no episode uses. `build_trainset_modal.py`
 runs the three on Modal.
-`python competition/data/build_trainset.py plan --labels <dir of the raw labels> --cache <HF cache> --out <dir>`
+`python competition/data/build_trainset.py plan --labels <dir of the raw labels> --cache <HF cache> --out <dir> --long`
 `python competition/data/build_trainset.py render --cache <HF cache> --out <dir> --shard 0 --shards 1`"""
 
 import argparse
@@ -57,6 +59,8 @@ CONTROL_LABEL = re.compile(r"(close|minimi[sz]e|maximi[sz]e|restore|restore down
                            r"( (the |this )?(window|dialog|app|application|program|panel|tab|pane))?")
 CONTROL_PHRASE = re.compile(r"(minimi[sz]e|maximi[sz]e)\b|restore (the )?(window|down|size)\b"
                             r"|close (the |this )?(window|dialog|app|application|program|interface)\b")
+# ScreenSpot-Pro's instructions of 1, 2, ... 12 and 13 or more words, in percent, from its annotation files.
+BENCHMARK_WORDS = (5.9, 14.5, 20.4, 17.4, 11.4, 10.9, 6.6, 5.1, 2.1, 1.9, 1.5, 0.7, 1.5)
 STOPWORDS = {"the", "and", "for", "with", "from", "into", "onto", "this", "that", "these", "those", "your", "you",
              "our", "its", "all", "any", "are", "was", "were", "has", "have", "had", "not", "but", "can", "will",
              "via", "per", "out", "off", "than", "then", "too", "who", "what", "when", "where", "which", "how"}
@@ -90,8 +94,8 @@ def best(rows: list, key, score, cap: int) -> list:
     return [r for group in groups.values() for r in sorted(group, key=lambda r: (-score(r), r["screen"]))[:cap]]
 
 
-def select(labels: Path, tag: str, keep: float, cap: int) -> list:
-    """Step 1: the targets, each with one or two phrasings."""
+def select(labels: Path, tag: str, keep: float, cap: int, keep_long: dict | None) -> list:
+    """Step 1: the targets, each with one or two short phrasings and, with `keep_long`, the long ones kept."""
     first = kept(read(labels / f"groundcua_ember_{tag}.jsonl"), keep)
     swaps = kept(read(labels / f"groundcua_ember_{tag}_swaps.jsonl"), keep)
     reworded = {element(r): r for r in kept(read(labels / f"groundcua_ember_{tag}_reworded.jsonl"), keep)}
@@ -110,6 +114,12 @@ def select(labels: Path, tag: str, keep: float, cap: int) -> list:
     if len({element(t) for t in targets}) != len(targets):
         raise SystemExit("an element is a target twice")
     targets = best(targets, lambda t: (t["app"], t["phrasings"][-1]["text"]), lambda t: t["phrasings"][-1]["jev"], cap)
+    if keep_long is not None:  # after the cap and the window controls, so that canvases do not depend on them
+        ours = {element(t): t for t in targets}
+        for row in read(labels / f"groundcua_ember_{tag}_long.jsonl"):
+            if element(row) in ours and row.get("phrase") and (row.get("jev") or 0) >= keep_long[row["band"]]:
+                ours[element(row)]["phrasings"].append({"text": row["phrase"], "jev": row["jev"], "kind": "long",
+                                                        "band": row["band"]})
     return sorted(targets, key=element)
 
 
@@ -126,57 +136,61 @@ def first_word(text: str) -> str:
     return text.split()[0].lower()
 
 
-def instructions(targets: list, rng: random.Random, cap: int, label_share: float, max_first_word: float,
-                 capitalise: float) -> None:
-    """Step 2: sets `instruction`, `instruction_kind` (phrase, reworded or label), `capitalised` and `jev`."""
-    used = collections.Counter()  # (application, instruction in lowercase): targets that use it
-    heads = collections.Counter()  # first word: targets whose action phrase starts with it
+def word_bin(text: str) -> int:
+    """The bin of `words` an instruction falls in: 1, 2, ... words, the last bin holding all longer ones."""
+    return min(len(text.split()), len(BENCHMARK_WORDS)) - 1
+
+
+def instructions(targets: list, rng: random.Random, cap: int, max_labels: float, max_first_word: float,
+                 first_word_weight: float, lowercase: float, words: list) -> dict:
+    """Step 2: for each target, in a seeded random order, the option (its bare label or one of its phrasings) whose
+    length is furthest below the share `words` asks for, so far, as a fraction of that share, less
+    `first_word_weight` times the fraction of `max_first_word` its first word has used. An option is skipped while
+    its first word heads `max_first_word` of the targets, while bare labels are `max_labels` of them, or while the
+    same instruction has been taken `cap` times in the application. Ties go to a phrase. A target with no
+    option within these limits drops the limit on labels first, then the one on first words, then the one per
+    application. Then enough phrases are capitalised that `lowercase` of the instructions start lowercase. Sets
+    `chosen`, `instruction`, `instruction_kind`, `capitalised` and `jev`, and returns how many targets dropped
+    each limit."""
+    n, total = len(targets), sum(words)
+    want = [w / total * n for w in words]
+    have, used, heads, dropped = [0] * len(words), collections.Counter(), collections.Counter(), collections.Counter()
+    labels, limits = 0, ("labels", "first word", "per application")  # dropped in this order
+
+    def within(o: dict, app: str, drop: int) -> bool:
+        checks = (o["kind"] != "label" or labels < max_labels * n, heads[first_word(o["text"])] < max_first_word * n,
+                  used[app, o["text"].lower()] < cap)
+        return all(checks[drop:])
+
+    def score(o: dict) -> tuple:
+        b = word_bin(o["text"])
+        head = heads[first_word(o["text"])] / (max_first_word * n)
+        return (want[b] - have[b]) / want[b] - first_word_weight * head, o["kind"] != "label", rng.random()
+
     order = targets[:]
     rng.shuffle(order)
-    for t in order:  # rows with one phrasing have no choice, so they are counted first
-        if len(t["phrasings"]) == 1:
-            t["chosen"] = t["phrasings"][0]
-            used[t["app"], t["chosen"]["text"].lower()] += 1
-            heads[first_word(t["chosen"]["text"])] += 1
     for t in order:
-        if len(t["phrasings"]) == 2:  # the last phrasing is always free: `select` capped on it
-            free = [p for p in t["phrasings"] if used[t["app"], p["text"].lower()] < cap]
-            t["chosen"] = min(free, key=lambda p: (heads[first_word(p["text"])], rng.random()))
-            used[t["app"], t["chosen"]["text"].lower()] += 1
-            heads[first_word(t["chosen"]["text"])] += 1
-
-    budget, labelled = round(label_share * len(targets)), set()
-
-    def take(t: dict) -> None:
-        key = (t["app"], t["label"].lower())
-        if len(labelled) < budget and id(t) not in labelled and used[key] < cap:
-            labelled.add(id(t))
-            used[t["app"], t["chosen"]["text"].lower()] -= 1
-            used[key] += 1
-
-    by_head = collections.defaultdict(list)
-    for t in order:
-        by_head[first_word(t["chosen"]["text"])].append(t)
-    for _, group in sorted(by_head.items()):
-        over = len(group) - int(max_first_word * len(targets))
-        for t in group:
-            if over <= 0:
+        options = [{"text": t["label"], "kind": "label", "jev": t["phrasings"][0]["jev"]}, *t["phrasings"]]
+        for drop in range(len(limits) + 1):  # with all limits dropped, every option is free
+            free = [o for o in options if within(o, t["app"], drop)]
+            if free:
                 break
-            before = len(labelled)
-            take(t)
-            over -= len(labelled) - before
-    rest = order[:]  # a fresh order: the first rows of `order` hold the labels just taken
-    rng.shuffle(rest)
-    for t in rest:
-        take(t)
-    phrased = [t for t in order if id(t) not in labelled]
-    upper = {id(t) for t in rng.sample(phrased, round(capitalise * len(phrased)))}
+        dropped.update(limits[:drop])
+        chosen = max(free, key=score)
+        t["chosen"] = chosen
+        have[word_bin(chosen["text"])] += 1
+        used[t["app"], chosen["text"].lower()] += 1
+        heads[first_word(chosen["text"])] += 1
+        labels += chosen["kind"] == "label"
+    phrased = [t for t in order if t["chosen"]["kind"] != "label" and t["chosen"]["text"][0].islower()]
+    low = len(phrased) + sum(t["chosen"]["kind"] == "label" and t["label"][0].islower() for t in targets)
+    upper = {id(t) for t in rng.sample(phrased, max(0, min(len(phrased), round(low - lowercase * n))))}
     for t in targets:
         text = t["chosen"]["text"]
         t["capitalised"] = id(t) in upper
-        t["instruction"] = t["label"] if id(t) in labelled else text[0].upper() + text[1:] if t["capitalised"] else text
-        t["instruction_kind"] = "label" if id(t) in labelled else t["chosen"]["kind"]
-        t["jev"] = t["chosen"]["jev"]
+        t["instruction"] = text[0].upper() + text[1:] if t["capitalised"] else text
+        t["instruction_kind"], t["jev"] = t["chosen"]["kind"], t["chosen"]["jev"]
+    return dict(dropped)
 
 
 def screen_index(labels: Path, tag: str, cache: str, workers: int) -> dict:
@@ -196,67 +210,102 @@ def screen_index(labels: Path, tag: str, cache: str, workers: int) -> dict:
     return screens
 
 
-def pick_layout(size, rng: random.Random, tall_share: float) -> str:
-    """The layout whose canvas, with tiles about the target's size, is nearest in area to a benchmark screen size
-    drawn by its count. Two tiles stand side by side (2x1), or one above the other (1x2) with `tall_share`."""
-    want = rng.choices(list(BENCHMARK_SCREENS), weights=list(BENCHMARK_SCREENS.values()))[0]
-    two = "1x2" if rng.random() < tall_share else "2x1"
-    tiles = {"1x1": 1, two: 2, "2x2": 4}
-    return min(tiles, key=lambda name: abs(math.log(tiles[name] * size[0] * size[1] / (want[0] * want[1]))))
+def fit_scale(size, cell) -> float:
+    """The scale at which a `size` screenshot just fits a `cell`."""
+    return min(cell[0] / size[0], cell[1] / size[1])
 
 
-def pick_tiles(target: dict, count: int, pool: list, rng: random.Random, candidates: int,
-               draws: collections.Counter) -> list | None:
+def pick_layout(target: dict, rng: random.Random, shrink: list, scales: list, fill_weight: float,
+                controls_alone: bool) -> tuple:
+    """A benchmark screen size drawn by its count and the layout for it. A layout's tiles take equal cells, and the
+    target's screenshot is scaled to fit its cell, at most to `scales[1]`; a layout that needs less than `scales[0]`
+    is left out. The layout chosen divides the target's share of its screenshot by a factor nearest one drawn
+    log-uniformly in `shrink`, plus `fill_weight` times the share of the canvas its tiles would leave bare if all
+    had the target's size. A size with no layout is drawn again. Returns the size, the layout and the redraws."""
+    want = math.exp(rng.uniform(math.log(shrink[0]), math.log(shrink[1])))
+    area = target["size"][0] * target["size"][1]
+    for redraws in range(20):
+        size = rng.choices(list(BENCHMARK_SCREENS), weights=list(BENCHMARK_SCREENS.values()))[0]
+        options = []
+        for name, (cols, rows) in LAYOUTS.items():
+            scale = fit_scale(target["size"], (size[0] // cols, size[1] // rows))
+            if scale < scales[0] or (controls_alone and target["window_control"] and name != "1x1"):
+                continue
+            factor = size[0] * size[1] / (min(scale, scales[1]) ** 2 * area)
+            bare = 1 - min(1.0, cols * rows / factor)
+            options.append((abs(math.log(factor / want)) + fill_weight * bare, -cols * rows, name))
+        if options:
+            return size, min(options)[2], redraws
+    raise SystemExit(f"no benchmark screen size takes {target['screen']}")
+
+
+def pick_tiles(target: dict, count: int, cell: tuple, pool: list, rng: random.Random, candidates: int,
+               scales: list, draws: collections.Counter) -> list:
     """`count` screens of other applications, one application each, none holding an element whose label equals the
-    target's or shares a content word with it. Each is the one nearest the target's size among `candidates` drawn
-    at random. None when the pool has too few such screens. `draws` counts the draws and why they were rejected."""
+    target's or shares a content word with it, and each fitting `cell` at a scale of at least `scales[0]`. Each is
+    the one that covers most of its cell among `candidates` drawn at random; None in place of a tile when the pool
+    has no such screen. `draws` counts the draws and why they were rejected."""
     apps, label, words, tiles = {target["app"]}, target["label"].strip().lower(), content_words(target["label"]), []
     for _ in range(count):
         drawn, tries = [], 0
         while len(drawn) < candidates and tries < 100 * candidates:
             screen, tries = rng.choice(pool), tries + 1
             reason = ("application" if screen["app"] in apps else "equal label" if label in screen["labels"]
-                      else "shared word" if words & screen["words"] else "kept")
+                      else "shared word" if words & screen["words"]
+                      else "scale" if fit_scale(screen["size"], cell) < scales[0] else "kept")
             draws[reason] += 1
             if reason == "kept":
                 drawn.append(screen)
-        if not drawn:
-            return None
-        tile = min(drawn, key=lambda s: abs(math.log(s["size"][0] / target["size"][0]))
-                   + abs(math.log(s["size"][1] / target["size"][1])))
+        tile = max(drawn, key=lambda s: min(fit_scale(s["size"], cell), scales[1]) ** 2 * s["size"][0] * s["size"][1],
+                   default=None)
         tiles.append(tile)
-        apps.add(tile["app"])
+        apps |= {tile["app"]} if tile else set()
     return tiles
 
 
-def canvas(target: dict, pool: list, rng: random.Random, tall_share: float, candidates: int,
-           controls_alone: bool, draws: collections.Counter) -> dict:
-    """Step 3: the recipe of the target's canvas and the target's box in it."""
-    wanted = layout = pick_layout(target["size"], rng, tall_share)
-    if controls_alone and target["window_control"]:
-        layout = "1x1"
-    others = pick_tiles(target, math.prod(LAYOUTS[layout]) - 1, pool, rng, candidates, draws)
-    while others is None:  # too few screens without the target's words: one tile less, counted in the stats
-        layout = {"2x2": "2x1", "2x1": "1x1", "1x2": "1x1"}[layout]
-        others = pick_tiles(target, math.prod(LAYOUTS[layout]) - 1, pool, rng, candidates, draws)
+def canvas(target: dict, pool: list, rng: random.Random, args, draws: collections.Counter) -> dict:
+    """Step 3: the recipe of the target's canvas, the target's box in it and the size redraws."""
+    size, layout, redraws = pick_layout(target, rng, args.shrink, args.scales, args.fill_weight, args.controls_alone)
     cols, rows = LAYOUTS[layout]
+    cell = (size[0] // cols, size[1] // rows)
+    others = pick_tiles(target, cols * rows - 1, cell, pool, rng, args.candidates, args.scales, draws)
     mine = rng.randrange(cols * rows)
-    placed = others[:mine] + [target] + others[mine:]  # in reading order of the grid's cells
-    widths = [max(placed[r * cols + c]["size"][0] for r in range(rows)) for c in range(cols)]
-    heights = [max(placed[r * cols + c]["size"][1] for c in range(cols)) for r in range(rows)]
     tiles = []
-    for cell, screen in enumerate(placed):
-        r, c = divmod(cell, cols)
-        x = sum(widths[:c]) + rng.randint(0, widths[c] - screen["size"][0])
-        y = sum(heights[:r]) + rng.randint(0, heights[r] - screen["size"][1])
-        tiles.append({"image": screen["image"], "app": screen["app"], "offset": [x, y], "size": screen["size"]})
-    x, y = tiles[mine]["offset"]
-    box = [target["bbox"][0] + x, target["bbox"][1] + y, target["bbox"][2] + x, target["bbox"][3] + y]
-    if not game.holds((x, y, x + target["size"][0], y + target["size"][1]), box):
+    for index, screen in enumerate(others[:mine] + [target] + others[mine:]):  # in reading order of the cells
+        if screen is None:  # no screen fits this cell: it stays bare, counted in the stats
+            continue
+        scale = min(fit_scale(screen["size"], cell), args.scales[1])
+        shown = [int(screen["size"][0] * scale), int(screen["size"][1] * scale)]
+        r, c = divmod(index, cols)
+        offset = [c * cell[0] + rng.randint(0, cell[0] - shown[0]), r * cell[1] + rng.randint(0, cell[1] - shown[1])]
+        tiles.append({"image": screen["image"], "app": screen["app"], "offset": offset, "size": shown,
+                      "source_size": list(screen["size"])})
+        if index == mine:
+            target_tile = len(tiles) - 1
+    tile = tiles[target_tile]
+    (x, y), (w, h), (w0, h0) = tile["offset"], tile["size"], tile["source_size"]
+    box = [x + target["bbox"][0] * w / w0, y + target["bbox"][1] * h / h0,  # multiplied first, so an edge stays exact
+           x + target["bbox"][2] * w / w0, y + target["bbox"][3] * h / h0]
+    if not game.holds((x, y, x + w, y + h), box):
         raise SystemExit(f"the box of {target['screen']} leaves its screenshot")
-    recipe = {"layout": layout, "wanted_layout": wanted, "size": [sum(widths), sum(heights)],
-              "background": list(rng.choice(BACKGROUNDS)), "tiles": tiles, "target_tile": mine}
-    return {"recipe": recipe, "box": box}
+    recipe = {"layout": layout, "size": list(size), "background": list(rng.choice(BACKGROUNDS)), "tiles": tiles,
+              "target_tile": target_tile, "bare_cells": cols * rows - len(tiles)}
+    return {"recipe": recipe, "box": box, "redraws": redraws}
+
+
+def compose(recipe: dict, cache: str) -> Image.Image:
+    """The full-size RGB canvas of a recipe (an episode's `canvas`): its background, and each tile resized with
+    Lanczos from its `source_size` to its `size` and pasted at its `offset`. Fails if a screenshot is not the size
+    the recipe says."""
+    board = Image.new("RGB", tuple(recipe["size"]), tuple(recipe["background"]))
+    for tile in recipe["tiles"]:
+        img = Image.open(fetch(tile["image"], cache)).convert("RGB")
+        if list(img.size) != tile["source_size"]:
+            raise ValueError(f"{tile['image']} is {img.size}, the recipe says {tile['source_size']}")
+        if tile["size"] != tile["source_size"]:
+            img = img.resize(tuple(tile["size"]), Image.LANCZOS)
+        board.paste(img, tuple(tile["offset"]))
+    return board
 
 
 def view_name(canvas_id: str, split: str, path) -> str:
@@ -279,7 +328,7 @@ def play(target: dict, start: str, seed: int, again: list, centred: float) -> di
             "capitalised": target["capitalised"], "canvas": {"id": target["canvas_id"], **recipe},
             "target": {"screen": target["screen"], "image": target["image"], "box": target["canvas"]["box"],
                        "label": target["label"], "icon_like": target["icon_like"], "jev": target["jev"],
-                       "phrase": target["chosen"]["text"], "source": target["source"], "category": target["category"],
+                       "phrasings": target["phrasings"], "source": target["source"], "category": target["category"],
                        "window_control": target["window_control"]},
             "start": start, "again": looks, "centred": straight, "render": played["render"],
             "passes": played["passes"], "click": played["click"]}
@@ -297,11 +346,13 @@ def shares(counter: collections.Counter, total: int, top: int = 0) -> dict:
 def wording(targets: list) -> dict:
     """The distributions of the instructions, one per target."""
     n = len(targets)
-    words = collections.Counter(min(len(t["instruction"].split()), 9) for t in targets)
+    words = collections.Counter(word_bin(t["instruction"]) + 1 for t in targets)
     heads = collections.Counter(first_word(t["instruction"]) for t in targets)
     return {
         "instruction_kinds": shares(collections.Counter(t["instruction_kind"] for t in targets), n),
         "instruction_words": shares(words, n),
+        "instruction_words_minus_benchmark": {str(b + 1): round(words[b + 1] / n - w / sum(BENCHMARK_WORDS), 4)
+                                              for b, w in enumerate(BENCHMARK_WORDS)},
         "instruction_words_median": quantiles([len(t["instruction"].split()) for t in targets], (0.5,))[0],
         "first_words_top": shares(heads, n, 12), "first_words_distinct": len(heads),
         "lowercase": round(sum(t["instruction"][0].islower() for t in targets) / n, 4),
@@ -326,10 +377,18 @@ def describe(games: list) -> dict:
             [g["canvas"]["size"][0] * g["canvas"]["size"][1] for g in targets])],
         "target_area_percent_p10_p50_p90": [round(100 * v, 4) for v in quantiles(area)],
         "icon_like": round(sum(g["target"]["icon_like"] for g in targets) / n, 4),
+        "canvas_sizes": shares(collections.Counter("x".join(map(str, g["canvas"]["size"])) for g in targets), n),
+        "canvases_3_to_1_or_wider": round(sum(g["canvas"]["size"][0] >= 3 * g["canvas"]["size"][1]
+                                              for g in targets) / n, 4),
         "layouts": shares(collections.Counter(g["canvas"]["layout"] for g in targets), n),
+        "target_tile_scale_p10_p50_p90": [round(v, 3) for v in quantiles(
+            [g["canvas"]["tiles"][g["canvas"]["target_tile"]]["size"][0]
+             / g["canvas"]["tiles"][g["canvas"]["target_tile"]]["source_size"][0] for g in targets])],
+        "canvas_covered_by_tiles_p10_p50_p90": [round(v, 3) for v in quantiles(
+            [sum(t["size"][0] * t["size"][1] for t in g["canvas"]["tiles"])
+             / (g["canvas"]["size"][0] * g["canvas"]["size"][1]) for g in targets])],
+        "bare_cells": sum(g["canvas"]["bare_cells"] for g in targets),
         "window_controls": round(sum(g["target"]["window_control"] for g in targets) / n, 4),
-        "fewer_tiles_than_wanted": sum(g["canvas"]["layout"] != g["canvas"]["wanted_layout"]
-                                       and not g["target"]["window_control"] for g in targets),
         **wording(targets),
         "sources": shares(collections.Counter(g["target"]["source"] for g in targets), n),
         "starts": shares(collections.Counter(g["start"] for g in games), len(games)),
@@ -346,13 +405,14 @@ def plan(args) -> None:
     out, labels = Path(args.out), Path(args.labels)
     out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(args.seed)
-    targets = select(labels, args.tag, args.keep, args.cap)
+    targets = select(labels, args.tag, args.keep, args.cap, args.keep_long if args.long else None)
     print(f"{len(targets)} targets selected", flush=True)
-    splits = sorted({t["split"] for t in targets})
+    splits, forced = sorted({t["split"] for t in targets}), {}
     for split in splits:  # each split is balanced on its own
-        instructions([t for t in targets if t["split"] == split], rng, args.cap, args.label_share,
-                     args.max_first_word, args.capitalise)
-    every = {split: wording([t for t in targets if t["split"] == split]) for split in splits}
+        forced[split] = instructions([t for t in targets if t["split"] == split], rng, args.cap, args.max_labels,
+                                     args.max_first_word, args.first_word_weight, args.lowercase, args.words)
+    every = {split: wording([t for t in targets if t["split"] == split]) | {"limits_dropped": forced[split]}
+             for split in splits}
     print("instructions of every selected target:", json.dumps(every), flush=True)
     if args.limit:
         targets = sorted(rng.sample(targets, args.limit), key=element)
@@ -364,14 +424,15 @@ def plan(args) -> None:
     for screen in screens.values():
         words = set().union(*map(content_words, screen["labels"]))
         pools[screen["split"]].append(screen | {"labels": set(screen["labels"]), "words": words})
-    games, draws = [], {}
+    games, draws, redraws = [], {}, collections.Counter()
     for split in splits:
         mine, draws[split] = [t for t in targets if t["split"] == split], collections.Counter()
         for t in mine:  # seeded from the target alone, so that new instructions leave canvases and games as they are
             t["id"] = f"{split}-{digest([t['screen'], t['bbox']])[:12]}"
             t["canvas"] = canvas(t, pools[split], random.Random(f"{args.seed}:canvas:{t['screen']}:{t['bbox']}"),
-                                 args.tall_share, args.candidates, args.controls_alone, draws[split])
+                                 args, draws[split])
             t["canvas_id"] = digest(t["canvas"]["recipe"])
+            redraws[split] += t["canvas"]["redraws"]
         played = [play(t, "whole", args.seed, args.again, args.centred) for t in mine]  # never None from the whole
         for start, share in (("inside", args.inside), ("wrong", args.wrong)):
             want = round(len(mine) * share / (1 - args.inside - args.wrong))
@@ -386,13 +447,15 @@ def plan(args) -> None:
             print(f"{split}: {len(extra)} of {want} {start} games", flush=True)
             played += extra
         played.sort(key=lambda g: g["id"])
-        with (out / f"episodes_{split}.jsonl").open("w") as handle:
+        part = out / f"episodes_{split}.jsonl.part"  # renamed when complete, so that a reader never sees half a file
+        with part.open("w") as handle:
             for one in played:
                 handle.write(json.dumps(one) + "\n")
+        part.rename(out / f"episodes_{split}.jsonl")
         games += played
     tile_draws = {split: shares(c, sum(c.values())) | {"draws": sum(c.values())} for split, c in draws.items()}
     stats = {"source": {"repo": REPO, "revision": REVISION, "labels_tag": args.tag}, "selected": every,
-             "tile_draws": tile_draws,
+             "tile_draws": tile_draws, "canvas_size_redraws": dict(redraws),
              "flags": {k: v for k, v in vars(args).items() if k not in ("func",)},
              "all": describe(games), **{split: describe([g for g in games if g["split"] == split])
                                         for split in sorted({g["split"] for g in games})}}
@@ -417,12 +480,7 @@ def render_canvas(job) -> tuple:
     size = tuple(recipe["size"])
     shown, todo = game.render_size(size), {name: path for name, path in views.items() if not (out / name).exists()}
     if todo:
-        board = Image.new("RGB", size, tuple(recipe["background"]))
-        for tile in recipe["tiles"]:
-            img = Image.open(fetch(tile["image"], cache)).convert("RGB")
-            if list(img.size) != tile["size"]:
-                raise ValueError(f"{tile['image']} is {img.size}, the recipe says {tile['size']}")
-            board.paste(img, tuple(tile["offset"]))
+        board = compose(recipe, cache)
         for name, path in todo.items():
             (out / name).parent.mkdir(parents=True, exist_ok=True)
             part = out / (name + ".part")
@@ -469,6 +527,14 @@ def stats(args) -> None:
     print(json.dumps(summary["images"]), flush=True)
 
 
+def numbers(text: str) -> list:
+    return [float(v) for v in text.split(",")]
+
+
+def numbers_by_name(text: str) -> dict:
+    return {name: float(v) for name, _, v in (part.partition("=") for part in text.split(","))}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     steps = parser.add_subparsers(required=True)
@@ -477,16 +543,26 @@ def main() -> None:
     one.add_argument("--tag", default="v0")
     one.add_argument("--keep", type=float, default=0.8, help="Jev score from which a phrase is kept")
     one.add_argument("--cap", type=int, default=3, help="times one instruction may appear in one application")
-    one.add_argument("--label-share", type=float, default=0.2, help="targets whose instruction is the bare label")
-    one.add_argument("--max-first-word", type=float, default=0.08, help="share above which a first word is cut")
-    one.add_argument("--capitalise", type=float, default=0.21, help="action phrases that start with a capital")
-    one.add_argument("--tall-share", type=float, default=0.0, help="two-tile canvases stacked (1x2), not 2x1")
-    one.add_argument("--candidates", type=int, default=16, help="tiles drawn per cell, the nearest in size kept")
+    one.add_argument("--long", action="store_true", help="add the long phrasings of the third pass")
+    one.add_argument("--keep-long", type=numbers_by_name, default={"6to8": 0.8, "9to13": 0.85},
+                     help="Jev score from which a long phrasing is kept, per band")
+    one.add_argument("--words", type=numbers, default=list(BENCHMARK_WORDS),
+                     help="shares of instructions of 1, 2, ... words, the last for that many and more")
+    one.add_argument("--max-labels", type=float, default=0.2, help="most targets whose instruction is the bare label")
+    one.add_argument("--max-first-word", type=float, default=0.08, help="most targets one first word may head")
+    one.add_argument("--first-word-weight", type=float, default=0.1,
+                     help="weight of a first word's use against the length histogram")
+    one.add_argument("--lowercase", type=float, default=0.74, help="instructions that start lowercase")
+    one.add_argument("--shrink", type=numbers, default=[1.5, 5.0],
+                     help="range of the factor by which the canvas divides the target's area share")
+    one.add_argument("--scales", type=numbers, default=[0.6, 1.5], help="smallest and largest scale of a tile")
+    one.add_argument("--fill-weight", type=float, default=2.0, help="weight of the bare canvas in the layout choice")
+    one.add_argument("--candidates", type=int, default=16, help="tiles drawn per cell, the one covering most kept")
     one.add_argument("--controls-alone", action=argparse.BooleanOptionalAction, default=True,
                      help="a window's close, minimise, maximise or restore control gets a canvas of its own")
     one.add_argument("--inside", type=float, default=0.2, help="share of games that start inside")
     one.add_argument("--wrong", type=float, default=0.2, help="share of games that start at a wrong window")
-    one.add_argument("--again", type=lambda s: [float(v) for v in s.split(",")], default=[0.3, 0.5, 0.2],
+    one.add_argument("--again", type=numbers, default=[0.3, 0.5, 0.2],
                      help="weights of 0, 1, 2, ... extra looks")
     one.add_argument("--centred", type=float, default=0.7, help="share of games whose teacher zooms centred")
     one.add_argument("--limit", type=int, default=0, help="only this many targets, drawn at random, for a pilot")
