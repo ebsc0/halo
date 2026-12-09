@@ -178,7 +178,43 @@ A trial on 30 rows of each kind, all from 7-Zip, kept 21 of 30 swaps at 0.8 and 
 which started with "open". Four of the 30 swaps gave the same phrase ("edit the current folder path"), so the swaps
 create some new repeats, and the training set is capped again when it is built.
 
-The full run started on Dec 8 at 23:20 EST. Its results go here when it ends.
+The full run started on Dec 8 at 23:20 EST on a Modal CPU container. The swaps took 57 minutes and the rewording 37,
+with no failed row, and Jev cost $0.43 and $0.27.
+
+| Result | Swaps | Reworded phrases |
+|---|---|---|
+| Rows | 8,484 | 5,419 |
+| Empty replies | 12 | 0 |
+| Still starting with "open" | not restricted | 0 |
+| Kept at 0.7 | 6,804 (80.2%) | 5,301 (97.8%) |
+| Kept at 0.8 | 5,599 (66.0%) | 5,033 (92.9%) |
+| Kept at 0.9 | 3,042 (35.9%) | 3,319 (61.2%) |
+
+The swaps pass the check less often than the first pass (66.0% against 76.5% at 0.8), because the least-drawn
+labels of an application include more poor targets, such as status text and file names. They are also less often
+icon-like: 29% of the new elements against 57% of the rows they replace.
+
+The table below compares the phrases kept at 0.8 before and after. "After" takes the first pass without its
+repeats beyond three, adds the kept swaps, and uses the reworded phrase wherever it was kept.
+
+| Property | First pass | After the second pass | ScreenSpot-Pro |
+|---|---|---|---|
+| Phrases | 30,411 | 27,449 (26,319 training, 1,130 development) | |
+| Distinct phrases | 10,949 | 14,361 | |
+| Most common first word | "open", 34.5% | "show", 11.9%, then "open", 10.5% | "open", 7.2% |
+| Distinct first words | 367 | 412 | 375 |
+| Phrases that repeat one kept for the same application | 53% of training | 33.2% | |
+| Rows beyond three per application and phrase | 8,561 | 1,149 | |
+| Window-button phrases | 6.6% | 3.7% | |
+| Icon-like targets | 49% | 42% | 38% icons |
+| Phrases that contain every word of the label | 89% of training | 82% | |
+
+The set is 2,962 phrases smaller, because a third of the swaps failed the check. The reworded phrases lean on
+"show" (36.0% of them) and "view" (16.1%), so "show" is now the most common first word. Both phrasings of those
+rows are stored, and the training-set build chooses between them.
+
+SHA-256 of `groundcua_ember_v0_swaps.jsonl` is `dc0d8822f1e3ad11b2d480c6ad3fa67ff57bff15595f0b14f80ce4fe4c3af56c`,
+and of `groundcua_ember_v0_reworded.jsonl` is `df529018f694b3d226346fa201108dddc128184f31e70c254546da77c34b6c73`.
 
 ## Known limits
 
