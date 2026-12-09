@@ -1,5 +1,6 @@
-"""One command that scores a model on ScreenSpot-Pro (`likaixin/ScreenSpot-Pro`, 1,581 items): a click is right when
-it lands inside the target's box. Each call is one forced answer with no written reasoning, the recipe of
+"""One command that scores a model on ScreenSpot-Pro (`likaixin/ScreenSpot-Pro`, 1,581 items), or on the targets of an
+episodes file of our training set (`--data <episodes_dev.jsonl>`): a click is right when it lands inside the target's
+box. Each call is one forced answer with no written reasoning, the recipe of
 `competition/jobs/varloop_passes_base.py`: one screenshot per call, eager attention, the prefill
 `<|message_model|><|content_text|>`, sampling at temperature 1.0 from a seed per item and call, and
 `loop_num_passes` set on the looped text model and checked against the layer calls of every answer.
@@ -10,25 +11,40 @@ name; a new one is a function with the signature of `oracle_zoom` and an entry t
 - `full`: the whole screenshot at full size, its longer side at most 4,096 pixels: the base model's best single look.
 - `oracle-zoom`: a DIAGNOSTIC that reads the true box, never a result. Each view `game.teacher` plays from the box is
   its own call, and the click is the last view's: the ceiling of a perfect zoom policy.
+- `zoom`: the crop game played by the model, one call per pass. Each call shows the current view at as many passes as
+  the looks at it so far, and its first generated token is the move (`competition/zoom/moves.py`): a digit zooms, a
+  capital A-I steps sideways, `=` looks again, anything else is a click, read as the other policies read theirs. The
+  game's limits forbid tokens at the first position (`zoom_limits`); `--looks 1|2|3` clicks after exactly that many
+  looks at a view, and `--moves greedy` takes the likeliest allowed move. `--passes` does not apply to it.
 
 On the unmodified Halo 1.3.0 image, on one GPU; it installs nothing and needs no token. From the root of the checkout:
 
     python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research --policy single \\
         --passes 3 --seeds 3 --out /scratch/ssp-eval/single-p3
 
+`--data <file>` scores each target of a training-set episodes file once (`competition/data/build_trainset.py`): its
+canvas is rebuilt from the recipe of its game from the whole canvas, with tiles from GroundCUA (`--tile-cache`), and
+the results break down by `icon_like` and `application` in place of `ui_type` and `group`.
+
 `--adapter <dir>` merges a PEFT LoRA adapter into the model first. `--limit N` takes the first N items of a seeded
-shuffle of the benchmark and `--ids <file>` the items a JSON list of ids names (`--write-ids <file>` writes the ids
-`--limit` takes, and stops). Rows go to `<out>/rows-s<seed>.jsonl`, one per item, and a rerun skips the items there;
-`--only-seed S --shard K/N` plays every Nth item of one seed, so that several processes can share a seed.
-`<out>/results.json` holds the accuracy per seed, and its mean and spread over the seeds that finished, overall, by
-`ui_type` and by `group`, with image tokens and seconds per item. `--report` rebuilds it from the rows, with no GPU."""
+shuffle (of the benchmark, or within each application of an episodes file with the applications taken in turn), and
+`--ids <file>` the items a JSON list of ids names (`--write-ids <file>` writes the ids `--limit` takes, and stops).
+Rows go to `<out>/rows-s<seed>.jsonl`, one per item, and a rerun skips the items there; `--shard K/N` plays every Nth
+item (of each seed, or of `--only-seed S`), so that several processes can share the items. `<out>/results.json`
+holds the accuracy per seed, and its mean and spread over the seeds that finished, overall and by the two fields, with
+image tokens and seconds per item. `--report` rebuilds it from the rows, with no GPU."""
 
 import argparse
+import collections
+import dataclasses
+import functools
 import hashlib
+import itertools
 import json
 import math
 import random
 import re
+import resource
 import statistics
 import sys
 import time
@@ -42,6 +58,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "zoom"))
 import game  # noqa: E402
+import moves  # noqa: E402
 
 SSP = "likaixin/ScreenSpot-Pro"
 SSP_REVISION = "210e78d3844251110bff86c95835ebd37a6930fa"  # the benchmark's commit this eval reads
@@ -57,6 +74,11 @@ PREFILL = "<|message_model|><|content_text|>"  # opens the answer, so the model 
 ATTENTION = ("eager", "inkling2_relative_flex")
 REPO = Path(__file__).resolve().parents[2]
 DIAGNOSTIC = "DIAGNOSTIC: reads the true box, a ceiling for a perfect zoom policy, never a result"
+ROW_FIELDS = ("ui_type", "group", "icon_like", "application")  # what a row keeps of its item, to break results down
+AHEAD = 2  # screenshots loaded (or canvases built) ahead of the model, in threads
+MAX_LOOKS = 3  # looks at one view in a game of `zoom`
+ZOOMS, SIDES = frozenset("123456789"), frozenset(moves.SIDES)  # the first tokens of zoom:n and side:n
+MOVES = ZOOMS | SIDES | {moves.AGAIN}  # every first token that is not a click
 Image.MAX_IMAGE_PIXELS = None
 
 
@@ -87,6 +109,49 @@ def full_view(size) -> View:
     scale = min(1.0, MAX_SIDE / max(size))
     shown = tuple(max(game.PATCH, round(side * scale / game.PATCH) * game.PATCH) for side in size)
     return View((0.0, 0.0, float(size[0]), float(size[1])), shown)
+
+
+@dataclass(frozen=True)
+class FirstToken:
+    """Limits on the first generated token: never one of `forbidden`, only one of `allowed` unless that is None,
+    the likeliest such token if `greedy`, and the answer ends after it when it is one of `stop_after`."""
+
+    forbidden: frozenset = frozenset()
+    allowed: frozenset | None = None
+    greedy: bool = False
+    stop_after: frozenset = frozenset()
+
+
+def first_token_hooks(first: FirstToken, start: int, token_id: Callable[[str], int]) -> tuple:
+    """A logits processor and a stopping criterion for `generate` that hold the token at position `start` to
+    `first`. `token_id` maps a token's text to its id."""
+    import torch
+    from transformers import LogitsProcessor, StoppingCriteria
+
+    forbidden = [token_id(t) for t in sorted(first.forbidden)]
+    allowed = None if first.allowed is None else [token_id(t) for t in sorted(first.allowed)]
+    stop_after = {token_id(t) for t in first.stop_after}
+
+    class Limit(LogitsProcessor):
+        def __call__(self, input_ids, scores):
+            if input_ids.shape[1] != start:
+                return scores
+            banned = torch.zeros_like(scores, dtype=torch.bool)
+            if allowed is not None:
+                banned[:] = True
+                banned[:, allowed] = False
+            banned[:, forbidden] = True
+            scores = scores.masked_fill(banned, -math.inf)
+            if first.greedy:
+                scores = torch.full_like(scores, -math.inf).scatter(-1, scores.argmax(-1, keepdim=True), 0.0)
+            return scores
+
+    class Stop(StoppingCriteria):
+        def __call__(self, input_ids, scores, **kwargs):
+            done = input_ids.shape[1] == start + 1 and int(input_ids[0, -1]) in stop_after
+            return torch.full((input_ids.shape[0],), done, dtype=torch.bool, device=input_ids.device)
+
+    return Limit(), Stop()
 
 
 def parse_point(text: str):
@@ -121,7 +186,13 @@ class Clicker:
         assert self.text_model.config.loop_num_passes == passes
         return config.num_hidden_layers + (passes - 1) * (config.loop_layer_index_end - config.loop_layer_index_start)
 
-    def answer(self, image: Image.Image, instruction: str, passes: int, seed: int) -> dict:
+    def token_id(self, text: str) -> int:
+        ids = self.processor.tokenizer.encode(text, add_special_tokens=False)
+        assert len(ids) == 1, f"{text!r} is {len(ids)} tokens"
+        return ids[0]
+
+    def answer(self, image: Image.Image, instruction: str, passes: int, seed: int,
+               first: FirstToken | None = None) -> dict:
         import torch
 
         text = PROMPT.format(instruction=instruction, w=image.width, h=image.height)
@@ -133,21 +204,28 @@ class Clicker:
         enc["pixel_values"] = enc["pixel_values"].to(self.model.dtype)
         per_forward = self.set_passes(passes)
         self.layer_calls.update(all=0, first=0)
+        hooks = {}
+        if first is not None:
+            limit, stop = first_token_hooks(first, enc["input_ids"].shape[1], self.token_id)
+            hooks = {"logits_processor": [limit], "stopping_criteria": [stop]}
         torch.manual_seed(seed)
         started = time.time()
         with torch.no_grad():
             out = self.model.generate(**enc, do_sample=True, temperature=1.0, top_p=1.0, max_new_tokens=MAX_NEW_TOKENS,
-                                      eos_token_id=STOP_ID, pad_token_id=self.processor.tokenizer.pad_token_id)
+                                      eos_token_id=STOP_ID, pad_token_id=self.processor.tokenizer.pad_token_id, **hooks)
         ids = out[0, enc["input_ids"].shape[1]:].tolist()
         seconds = time.time() - started
         calls = self.layer_calls
         assert calls["first"] and calls["all"] == per_forward * calls["first"], (passes, calls)
-        reply = self.processor.tokenizer.decode(ids, skip_special_tokens=False).split("<|end_message|>")[0].strip()
-        return {"text": reply[:80], "point": parse_point(reply), "image_tokens": tokens, "new_tokens": len(ids),
-                "stopped": STOP_ID in ids, "seconds": round(seconds, 3)}
+        tok = self.processor.tokenizer
+        reply = tok.decode(ids, skip_special_tokens=False).split("<|end_message|>")[0].strip()
+        moved = first is not None and len(ids) == 1 and tok.decode(ids) in first.stop_after
+        return {"text": reply[:80], "first": tok.decode(ids[:1]), "point": parse_point(reply), "image_tokens": tokens,
+                "new_tokens": len(ids), "stopped": STOP_ID in ids or moved, "seconds": round(seconds, 3)}
 
-    def look(self, image: Image.Image, view: View, instruction: str, passes: int, seed: int) -> dict:
-        reply = self.answer(view.render(image), instruction, passes, seed)
+    def look(self, image: Image.Image, view: View, instruction: str, passes: int, seed: int,
+             first: FirstToken | None = None) -> dict:
+        reply = self.answer(view.render(image), instruction, passes, seed, first)
         point = None if reply["point"] is None else view.to_screen(reply["point"])
         return {**reply, "shown_point": reply["point"], "point": point, "view": [round(v, 2) for v in view.box],
                 "shown": list(view.shown)}
@@ -202,7 +280,10 @@ def hub_commit(repo: str) -> str | None:
 
 
 # A policy plays one item: (clicker, screenshot, item, passes, seed) -> {"point": click in screen pixels or None,
-# "calls": [one `Clicker.look` record per call]}. Seeds `seed`, `seed + 1`, ... are its calls' seeds.
+# "calls": [one record per call to the model]}. A record holds at least `point` (screen pixels or None),
+# `image_tokens`, `seconds` and `stopped`, as `Clicker.look` writes them, and anything else it keeps. Seeds `seed`,
+# `seed + 1`, ... are its calls' seeds. A policy whose one call looks at several views, one per pass, renders them
+# with `game_view(size, path).render(image)` and drives `clicker.model` itself.
 Policy = Callable[[Clicker, Image.Image, dict, int, int], dict]
 
 
@@ -221,8 +302,123 @@ def oracle_zoom(clicker: Clicker, image: Image.Image, item: dict, passes: int, s
     return {"point": calls[-1]["point"], "calls": calls}
 
 
-POLICIES: dict[str, Policy] = {"single": one_look(game_view), "full": one_look(full_view), "oracle-zoom": oracle_zoom}
+def zoom_limits(size, path: tuple, looks: int, step: int, left: int | None, fixed: int | None) -> FirstToken:
+    """The first tokens the game allows at pass `step` (from 1) on the view at `path`, after `looks` looks at it
+    (this one included); `left` is the window a sideways step just left. The last pass clicks. No zoom below
+    `game.max_depth`, no sideways step at the whole screen, to the current window or back to `left`, at most
+    `MAX_LOOKS` looks at a view. With `fixed` looks, a view is clicked on at exactly its `fixed`-th look: before it
+    only a move is allowed, at it no further look, and no new view when too few passes are left for its looks."""
+    if step == game.MAX_PASSES:
+        return FirstToken(forbidden=MOVES, stop_after=MOVES)
+    forbidden = set()
+    if len(path) >= game.max_depth(size):
+        forbidden |= ZOOMS
+    forbidden |= SIDES if not path else {moves.SIDES[n - 1] for n in (path[-1], left) if n}
+    if looks >= MAX_LOOKS:
+        forbidden.add(moves.AGAIN)
+    allowed = None
+    if fixed is not None:
+        if step + fixed > game.MAX_PASSES:
+            forbidden |= ZOOMS | SIDES
+        if looks < fixed:
+            allowed = MOVES
+        else:
+            forbidden.add(moves.AGAIN)
+    assert allowed is None or allowed - forbidden, (size, path, looks, step, left, fixed)
+    return FirstToken(forbidden=frozenset(forbidden), allowed=allowed, stop_after=MOVES)
+
+
+def first_move(token: str) -> str:
+    """The move a first generated token decides: `zoom:n`, `side:n`, `again`, or else a click."""
+    try:
+        return moves.move_of(token)[0]
+    except ValueError:
+        return "click"
+
+
+def zoom(clicker: Clicker, image: Image.Image, item: dict, passes: int, seed: int, looks: str = "model",
+         moves_by: str = "sample") -> dict:
+    """The crop game played by the model, one call per pass (see the module's docstring); `passes` is not used."""
+    size, box = image.size, item["bbox"]
+    fixed = None if looks == "model" else int(looks)
+    path, seen, left, calls = (), 1, None, []
+    for step in range(1, game.MAX_PASSES + 1):
+        limits = zoom_limits(size, path, seen, step, left, fixed)
+        if moves_by == "greedy":
+            limits = dataclasses.replace(limits, greedy=True)
+        call = clicker.look(image, game_view(size, path), item["instruction"], seen, seed + step - 1, limits)
+        move = first_move(call["first"])
+        calls.append({"step": step, "path": list(path), "looks": seen, "move": move,
+                      "in_view": game.holds(game.window(size, path), box), **call})
+        kind, _, n = move.partition(":")
+        if kind == "click":
+            break
+        if kind == "zoom":
+            path, seen, left = (*path, int(n)), 1, None
+        elif kind == "side":
+            path, seen, left = (*path[:-1], int(n)), 1, path[-1]
+        else:
+            seen += 1
+    assert calls[-1]["move"] == "click", "the last pass of a game clicks"
+    return {"point": calls[-1]["point"], "calls": calls, "moves": [c["move"] for c in calls],
+            "passes": len(calls), "loop_passes": sum(c["looks"] for c in calls), "lost": not calls[-1]["in_view"]}
+
+
+POLICIES: dict[str, Policy] = {"single": one_look(game_view), "full": one_look(full_view), "oracle-zoom": oracle_zoom,
+                               "zoom": zoom}
 DIAGNOSTICS = {"oracle-zoom"}  # policies that read the true box
+OPTIONS = {"zoom": ("looks", "moves_by")}  # the keywords a policy takes from the command line
+
+
+@dataclass(frozen=True)
+class Source:
+    """The items to score in a fixed order, the screenshot of an item, and the two fields the results break down by."""
+
+    name: str
+    revision: str
+    items: list[dict]
+    open_image: Callable[[dict], Image.Image]
+    keys: tuple[str, str]
+
+
+def load_source(data: str, tile_cache: str | None = None) -> Source:
+    if data == "screenspot-pro":
+        return Source(SSP, SSP_REVISION, load_items(), open_screenshot, ("ui_type", "group"))
+    return load_episodes(data, tile_cache)
+
+
+def trainset_builder():
+    """`competition/data/build_trainset.py`, which rebuilds a training-set canvas from its recipe."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data"))
+    import build_trainset
+
+    return build_trainset
+
+
+def load_episodes(path: str, tile_cache: str | None) -> Source:
+    """Each target of a training-set episodes file once, from its game that starts on the whole canvas, in a seeded
+    shuffle within each application, the applications taken in turn so that the first N spread over them."""
+    build_trainset = trainset_builder()
+    text = Path(path).read_text()
+    by_app = collections.defaultdict(list)
+    for line in text.splitlines():
+        if line.strip() and (one := json.loads(line))["start"] == "whole":
+            by_app[one["app"]].append({
+                "id": one["id"].removesuffix("-whole"), "instruction": one["instruction"],
+                "bbox": one["target"]["box"], "img_size": one["canvas"]["size"],
+                "icon_like": one["target"]["icon_like"], "application": one["app"], "canvas": one["canvas"]})
+    for app, targets in by_app.items():
+        random.Random(f"{SHUFFLE_SEED}:{app}").shuffle(targets)
+    items = [t for turn in itertools.zip_longest(*(by_app[app] for app in sorted(by_app))) for t in turn if t]
+    assert items and len({t["id"] for t in items}) == len(items), f"{path}: no targets, or one target twice"
+
+    def open_canvas(item: dict) -> Image.Image:
+        image = build_trainset.compose(item["canvas"], tile_cache)
+        assert list(image.size) == list(item["img_size"]), (item["id"], image.size, item["img_size"])
+        return image
+
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    return Source(str(path), digest, items, open_canvas, ("icon_like", "application"))
 
 
 def load_items() -> list[dict]:
@@ -299,21 +495,22 @@ def run_seed(clicker: Clicker, play: Policy, items: list[dict], passes: int, see
     rows_path = out / f"rows-s{seed}{shard_suffix(shard)}.jsonl"
     print(f"seed {seed}: {len(items) - len(todo)} of {len(items)} items done before, {len(todo)} to play", flush=True)
     hits, started = 0, time.time()
-    with rows_path.open("a") as handle, ThreadPoolExecutor(1) as reader:
-        upcoming = reader.submit(open_image, todo[0]) if todo else None
+    with rows_path.open("a") as handle, ThreadPoolExecutor(AHEAD) as reader:
+        upcoming = collections.deque(reader.submit(open_image, item) for item in todo[:AHEAD])
         for n, item in enumerate(todo, 1):
             if time.time() > stop_at:
                 print(f"seed {seed}: stopped at the time limit with {len(todo) - n + 1} items left", flush=True)
                 return False
             t0 = time.time()
-            image = upcoming.result()
-            if n < len(todo):  # the next screenshot decodes while the model plays this one
-                upcoming = reader.submit(open_image, todo[n])
+            image = upcoming.popleft().result()
+            if n + AHEAD <= len(todo):  # the next screenshots load while the model plays this one
+                upcoming.append(reader.submit(open_image, todo[n + AHEAD - 1]))
             played = play(clicker, image, item, passes, item_seed(seed, item["id"]))
             calls = [{**call, "hit": hit(call["point"], item["bbox"])} for call in played["calls"]]
-            row = {"id": item["id"], "seed": seed, "ui_type": item["ui_type"], "group": item["group"],
-                   "application": item["application"], "size": list(image.size), "bbox": item["bbox"],
+            row = {"id": item["id"], "seed": seed, **{key: item[key] for key in ROW_FIELDS if key in item},
+                   "size": list(image.size), "bbox": item["bbox"],
                    "point": played["point"], "hit": hit(played["point"], item["bbox"]), "calls": calls,
+                   **{key: value for key, value in played.items() if key not in ("point", "calls")},
                    "image_tokens": sum(c["image_tokens"] for c in calls),
                    "seconds": round(sum(c["seconds"] for c in calls), 3), "wall_seconds": round(time.time() - t0, 3)}
             handle.write(json.dumps(row) + "\n")
@@ -330,9 +527,9 @@ def accuracy(rows: list[dict]) -> dict:
     return {"n": len(rows), "hits": hits, "acc": round(100 * hits / len(rows), 2) if rows else None}
 
 
-def breakdown(rows: list[dict]) -> dict:
+def breakdown(rows: list[dict], keys: tuple[str, str]) -> dict:
     out = {"overall": accuracy(rows)}
-    for key in ("ui_type", "group"):
+    for key in keys:
         values = sorted({row[key] for row in rows})
         out[key] = {value: accuracy([row for row in rows if row[key] == value]) for value in values}
     return out
@@ -343,15 +540,15 @@ def spread(values: list[float]) -> dict:
             else None, "min": min(values), "max": max(values), "seeds": len(values)}
 
 
-def summarize(rows_by_seed: dict[int, list[dict]], n_items: int) -> dict:
+def summarize(rows_by_seed: dict[int, list[dict]], n_items: int, keys: tuple[str, str]) -> dict:
     """Accuracy per seed, and over the seeds that hold every item its mean, standard deviation and range."""
-    per_seed = {seed: breakdown(rows) for seed, rows in rows_by_seed.items()}
+    per_seed = {seed: breakdown(rows, keys) for seed, rows in rows_by_seed.items()}
     complete = [seed for seed, rows in rows_by_seed.items() if rows and len(rows) == n_items]
     over = None
     if complete:
         first = per_seed[complete[0]]
         over = {"overall": spread([per_seed[s]["overall"]["acc"] for s in complete])}
-        for key in ("ui_type", "group"):
+        for key in keys:
             over[key] = {value: spread([per_seed[s][key][value]["acc"] for s in complete]) for value in first[key]}
     rows = [row for seed in complete for row in rows_by_seed[seed]]
     calls = [call for row in rows for call in row["calls"]]
@@ -360,18 +557,27 @@ def summarize(rows_by_seed: dict[int, list[dict]], n_items: int) -> dict:
         "seconds_per_item": round(statistics.mean(r["seconds"] for r in rows), 3),
         "wall_seconds_per_item": round(statistics.mean(r["wall_seconds"] for r in rows), 3),
         "calls_per_item": round(len(calls) / len(rows), 3),
-        "unparsed_calls": sum(call["point"] is None for call in calls),
+        "unparsed_calls": sum(call["point"] is None and call.get("move", "click") == "click" for call in calls),
         "unstopped_calls": sum(not call["stopped"] for call in calls)}
-    return {"items": n_items, "complete_seeds": complete, "per_seed": per_seed, "over_seeds": over, "cost": cost}
+    games = [row for row in rows if "moves" in row]
+    if games:  # a policy that plays the game: where its misses come from, and what it played
+        cost["game"] = {
+            "passes_per_item": round(statistics.mean(r["passes"] for r in games), 3),
+            "loop_passes_per_item": round(statistics.mean(r["loop_passes"] for r in games), 3),
+            "lost_target": sum(r["lost"] for r in games),
+            "missed_click": sum(not r["hit"] and not r["lost"] for r in games),
+            "moves": dict(collections.Counter(move.split(":")[0] for r in games for move in r["moves"]))}
+    return {"items": n_items, "keys": list(keys), "complete_seeds": complete, "per_seed": per_seed,
+            "over_seeds": over, "cost": cost}
 
 
-def report(out: Path, items: list[dict], seeds: int) -> dict:
+def report(out: Path, items: list[dict], seeds: int, keys: tuple[str, str]) -> dict:
     config = json.loads((out / "config.json").read_text())
     ids = {item["id"] for item in items}
     rows_by_seed = {s: [row for row in seed_rows(out, s).values() if row["id"] in ids] for s in range(seeds)}
     envs = {path.stem: json.loads(path.read_text()) for path in sorted(out.glob("env-s*.json"))}
     results = {**({"label": DIAGNOSTIC} if config["policy"] in DIAGNOSTICS else {}), "config": config,
-               **summarize(rows_by_seed, len(items)), "env": envs}
+               **summarize(rows_by_seed, len(items), keys), "env": envs}
     (out / "results.json").write_text(json.dumps(results, indent=1))
     print_results(results)
     return results
@@ -379,18 +585,20 @@ def report(out: Path, items: list[dict], seeds: int) -> dict:
 
 def print_results(results: dict) -> None:
     config, per_seed, over = results["config"], results["per_seed"], results["over_seeds"]
-    print(f"\n{results.get('label', 'result')}\n{config['policy']} at {config['passes']} passes, {config['model']}"
+    print(f"\n{results.get('label', 'result')}\n{config['policy']} {config.get('options') or ''} at "
+          f"{config['passes']} passes, {config['model']}"
           f"{' + ' + config['adapter'] if config['adapter'] else ''}, {results['items']} items, "
           f"complete seeds {results['complete_seeds']}")
     lines = [("overall", lambda b: b["overall"], over and over["overall"])]
-    for key in ("ui_type", "group"):
+    for key in results["keys"]:
         for value in (over[key] if over else {}):
-            lines.append((value, lambda b, k=key, v=value: b[k].get(v, {"acc": None}), over[key][value]))
+            name = value if isinstance(value, str) else f"{key}={value}"
+            lines.append((name, lambda b, k=key, v=value: b[k].get(v, {"acc": None}), over[key][value]))
     for name, get, spread_ in lines:
         accs = " ".join(f"{get(b)['acc']!s:>6}" for b in per_seed.values())
         tail = "" if not spread_ else (f"| mean {spread_['mean']:.1f} sd {spread_['std']} "
                                        f"range {spread_['min']}-{spread_['max']}")
-        print(f"{name:>12} {accs} {tail}")
+        print(f"{name!s:>16} {accs} {tail}")
     print(f"cost: {results['cost']}")
 
 
@@ -400,10 +608,15 @@ def main() -> None:
     parser.add_argument("--processor", help="hub id or local path of the processor (default: --model)")
     parser.add_argument("--adapter", help="a PEFT LoRA adapter directory, merged into the model")
     parser.add_argument("--policy", choices=sorted(POLICIES))
+    parser.add_argument("--data", default="screenspot-pro", help="screenspot-pro, or a training-set episodes file")
+    parser.add_argument("--tile-cache", help="the Hugging Face cache of the GroundCUA tiles, with --data <file>")
     parser.add_argument("--passes", type=int, default=3, help="passes through the looped layers in every call")
+    parser.add_argument("--looks", choices=("model", "1", "2", "3"), default="model", help="zoom: looks before a click")
+    parser.add_argument("--moves", dest="moves_by", choices=("sample", "greedy"), default="sample",
+                        help="zoom: how the first token, the move, is chosen")
     parser.add_argument("--seeds", type=int, default=3, help="seeds 0 to N-1")
     parser.add_argument("--only-seed", type=int, help="play this seed alone (one container per seed)")
-    parser.add_argument("--shard", default="0/1", help="K/N: play every Nth item from the Kth, with --only-seed")
+    parser.add_argument("--shard", default="0/1", help="K/N: play every Nth item from the Kth")
     parser.add_argument("--attn", choices=ATTENTION, default="eager")
     parser.add_argument("--max-minutes", type=float, default=math.inf, help="stop after this long, to resume later")
     parser.add_argument("--out", help="a directory outside the repository")
@@ -415,20 +628,24 @@ def main() -> None:
     out = Path(args.write_ids or args.out or REPO).expanduser().resolve()
     if out == REPO or REPO in out.parents:
         raise SystemExit(f"{out} is inside the repository, or no --out was given; results stay outside it")
-    items = select(load_items(), args.ids, args.limit)
+    source = load_source(args.data, args.tile_cache)
+    items = select(source.items, args.ids, args.limit)
     if args.write_ids:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps([item["id"] for item in items], indent=0))
         print(f"wrote {len(items)} ids to {out}")
         return
     if args.report:
-        report(out, items, args.seeds)
+        report(out, items, args.seeds, source.keys)
         return
     if not (args.model and args.policy):
         raise SystemExit("--model and --policy are needed to play")
+    options = {key: getattr(args, key) for key in OPTIONS.get(args.policy, ())}
+    play = functools.partial(POLICIES[args.policy], **options)
     config = {"model": args.model, "processor": args.processor or args.model, "adapter": args.adapter,
-              "policy": args.policy, "passes": args.passes, "attn": args.attn, "prompt": PROMPT, "prefill": PREFILL,
-              "dataset": SSP, "dataset_revision": SSP_REVISION}
+              "policy": args.policy, "options": options, "passes": None if args.policy == "zoom" else args.passes,
+              "attn": args.attn, "prompt": PROMPT, "prefill": PREFILL,
+              "dataset": source.name, "dataset_revision": source.revision}
     out.mkdir(parents=True, exist_ok=True)
     saved = out / "config.json"
     if saved.exists() and json.loads(saved.read_text()) != config:
@@ -439,14 +656,15 @@ def main() -> None:
     seeds = range(args.seeds) if args.only_seed is None else [args.only_seed]
     shard = tuple(int(n) for n in args.shard.split("/"))
     assert all(0 <= s < args.seeds for s in seeds), (args.only_seed, args.seeds)
-    assert 0 <= shard[0] < shard[1] and (shard == (0, 1) or args.only_seed is not None), args.shard
+    assert 0 <= shard[0] < shard[1], args.shard
     stop_at = time.time() + 60 * args.max_minutes
     clicker, env = load_clicker(args.model, config["processor"], args.adapter, args.attn)
-    env.update(passes_asserted=args.passes, layer_calls_per_forward=clicker.set_passes(args.passes))
+    env.update(passes_asserted=args.passes, layer_calls_per_forward=clicker.set_passes(args.passes),
+               peak_rss_gib_after_load=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 1))
     for seed in seeds:
         (out / f"env-s{seed}{shard_suffix(shard)}.json").write_text(json.dumps(env, indent=1))
-        run_seed(clicker, POLICIES[args.policy], items, args.passes, seed, out, shard, stop_at=stop_at)
-    report(out, items, args.seeds)
+        run_seed(clicker, play, items, args.passes, seed, out, shard, source.open_image, stop_at)
+    report(out, items, args.seeds, source.keys)
 
 
 if __name__ == "__main__":

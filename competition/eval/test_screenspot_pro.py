@@ -20,15 +20,15 @@ class MarkerClicker(ssp.Clicker):
         super().__init__(None, None, None)
         self.seen = []
 
-    def answer(self, image, instruction, passes, seed):
-        self.seen.append({"size": image.size, "passes": passes, "seed": seed})
+    def answer(self, image, instruction, passes, seed, first=None):
+        self.seen.append({"size": image.size, "passes": passes, "seed": seed, "first": first})
         red, green, _ = image.split()
         reddish = red.point(lambda v: 255 if v > 180 else 0), green.point(lambda v: 255 if v < 120 else 0)
         mask = ImageChops.multiply(*reddish)
         box = mask.getbbox()
         point = None if box is None else ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
-        return {"text": str(point), "point": point, "image_tokens": image.width * image.height // game.PATCH**2,
-                "new_tokens": 1, "stopped": True, "seconds": 0.0}
+        return {"text": str(point), "first": "(", "point": point, "new_tokens": 1, "stopped": True, "seconds": 0.0,
+                "image_tokens": image.width * image.height // game.PATCH**2}
 
 
 def screen(size, box):
@@ -166,7 +166,7 @@ def rows_for(seed, hits_text, hits_icon):
 def test_the_summary_averages_over_the_seeds_that_finished():
     rows_by_seed = {0: rows_for(0, [1, 1, 0, 0], [1, 0]), 1: rows_for(1, [1, 1, 1, 0], [0, 0]),
                     2: rows_for(2, [1], [])}
-    summary = ssp.summarize(rows_by_seed, 6)
+    summary = ssp.summarize(rows_by_seed, 6, ("ui_type", "group"))
     assert summary["complete_seeds"] == [0, 1]
     assert summary["per_seed"][0]["overall"] == {"n": 6, "hits": 3, "acc": 50.0}
     assert summary["per_seed"][1]["ui_type"]["text"] == {"n": 4, "hits": 3, "acc": 75.0}
@@ -183,3 +183,184 @@ def test_results_stay_outside_the_repository(monkeypatch):
     monkeypatch.setattr("sys.argv", ["screenspot_pro.py", "--report", "--out", str(ssp.REPO / "competition" / "x")])
     with pytest.raises(SystemExit, match="inside the repository"):
         ssp.main()
+
+
+def write_episodes(tmp_path, monkeypatch):
+    """An episodes file of five targets in two applications, each on a canvas of its own tile and one plain tile drawn
+    at 0.75 of its size, with the target drawn red; GroundCUA reads are pointed at the tiles on disk."""
+    monkeypatch.setattr(ssp.trainset_builder(), "fetch", lambda path, cache: str(tmp_path / path))
+    (tmp_path / "images").mkdir()
+    Image.new("RGB", (600, 400), "white").save(tmp_path / "images" / "plain.png")
+    games = []
+    for n, app in enumerate(["Calc", "Calc", "Calc", "Bash", "Bash"]):
+        box = (100 + 40 * n, 120, 160 + 40 * n, 150)
+        screen((800, 600), box).save(tmp_path / "images" / f"t{n}.png")
+        tiles = [{"image": f"images/t{n}.png", "app": app, "offset": [0, 0], "size": [800, 600],
+                  "source_size": [800, 600]},
+                 {"image": "images/plain.png", "app": "Other", "offset": [800, 100], "size": [450, 300],
+                  "source_size": [600, 400]}]
+        canvas = {"id": f"c{n}", "layout": "2x1", "size": [1250, 600], "background": [24, 64, 112], "tiles": tiles,
+                  "target_tile": 0}
+        whole = {"id": f"dev-{n}-whole", "app": app, "instruction": "press the red button", "canvas": canvas,
+                 "target": {"box": list(box), "icon_like": n % 2 == 0}, "start": "whole"}
+        games += [whole, {**whole, "id": f"dev-{n}-inside", "start": "inside"}]
+    path = tmp_path / "episodes_dev.jsonl"
+    path.write_text("".join(json.dumps(g) + "\n" for g in games))
+    return path
+
+
+def test_episode_targets_are_scored_once_each_spread_over_applications(tmp_path, monkeypatch):
+    source = ssp.load_source(str(write_episodes(tmp_path, monkeypatch)), "cache")
+    assert source.keys == ("icon_like", "application") and len(source.items) == 5
+    assert sorted(i["id"] for i in source.items) == [f"dev-{n}" for n in range(5)]
+    assert [i["application"] for i in source.items] == ["Bash", "Calc", "Bash", "Calc", "Calc"]
+    assert source.revision == ssp.load_source(str(tmp_path / "episodes_dev.jsonl"), "cache").revision
+
+
+def test_a_perfect_clicker_hits_every_rebuilt_canvas(tmp_path, monkeypatch):
+    source = ssp.load_source(str(write_episodes(tmp_path, monkeypatch)), "cache")
+    assert source.open_image(source.items[0]).size == (1250, 600)
+    for policy in ("single", "full", "oracle-zoom", "zoom"):
+        out = tmp_path / policy
+        out.mkdir()
+        ssp.run_seed(MarkerClicker(), ssp.POLICIES[policy], source.items, 3, 0, out, open_image=source.open_image)
+        rows = list(ssp.seed_rows(out, 0).values())
+        assert len(rows) == 5 and all(row["hit"] for row in rows), policy
+        summary = ssp.summarize({0: rows}, 5, source.keys)
+        assert summary["per_seed"][0]["application"]["Calc"] == {"n": 3, "hits": 3, "acc": 100.0}
+        assert summary["per_seed"][0]["icon_like"][True]["n"] == 3
+
+
+class ScriptedClicker(MarkerClicker):
+    """Plays the first tokens of `script` in turn, as a model under the game's limits would: a scripted token the
+    limits forbid gives way to `(`, or else to `=`, as the mask leaves the likeliest allowed token. A click clicks the
+    red target as `MarkerClicker` does."""
+
+    def __init__(self, script):
+        super().__init__()
+        self.script = list(script)
+
+    def answer(self, image, instruction, passes, seed, first=None):
+        click = super().answer(image, instruction, passes, seed, first)
+        wanted = self.script.pop(0)
+        token = next(t for t in (wanted, "(", "=") if t not in first.forbidden
+                     and (first.allowed is None or t in first.allowed))
+        self.seen[-1]["token"] = token
+        if token not in ssp.MOVES:
+            return click
+        return {**click, "text": token, "first": token, "point": None}
+
+
+def play_zoom(script, size=(3840, 2160), box=(1000, 1000, 1028, 1028), **options):
+    clicker = ScriptedClicker(script)
+    played = ssp.POLICIES["zoom"](clicker, screen(size, box), item(0, size, box), 3, 50, **options)
+    return played, clicker
+
+
+def test_the_game_limits_the_first_token():
+    size = (3840, 2160)
+    whole = ssp.zoom_limits(size, (), 1, 1, None, None)
+    assert ssp.SIDES <= whole.forbidden and not ssp.ZOOMS & whole.forbidden and "=" not in whole.forbidden
+    assert whole.allowed is None and whole.stop_after == ssp.MOVES
+    assert ssp.zoom_limits(size, (5,), 1, game.MAX_PASSES, None, None).forbidden == ssp.MOVES  # the last pass clicks
+    deepest = (1,) * game.max_depth(size)
+    assert ssp.ZOOMS <= ssp.zoom_limits(size, deepest, 1, 2, None, None).forbidden
+    sideways = ssp.zoom_limits(size, (5,), 1, 2, 3, None).forbidden
+    assert sideways & ssp.SIDES == {"E", "C"}  # not the current window, not back to the one just left
+    assert "=" in ssp.zoom_limits(size, (5,), ssp.MAX_LOOKS, 4, None, None).forbidden
+    early = ssp.zoom_limits(size, (5,), 1, 2, None, 2)
+    assert early.allowed == ssp.MOVES and "=" not in early.forbidden  # before its second look: no click
+    at_it = ssp.zoom_limits(size, (5,), 2, 3, None, 2)
+    assert "=" in at_it.forbidden and at_it.allowed is None  # at its second look: a click or a move, no third look
+    assert ssp.ZOOMS | ssp.SIDES <= ssp.zoom_limits(size, (5,), 1, 4, None, 3).forbidden  # 4 + 3 passes > 6
+
+
+def test_zoom_plays_the_teachers_moves_and_hits():
+    size, box = (3840, 2160), (1000, 1000, 1028, 1028)
+    taught = game.teacher(size, box, again=1)
+    script = [moves_text(move) for _, move in taught]
+    played, clicker = play_zoom(script, size, box)
+    assert played["moves"] == [move for _, move in taught] and ssp.hit(played["point"], box)
+    assert [c["path"] for c in played["calls"]] == [list(path) for path, _ in taught]
+    assert [s["passes"] for s in clicker.seen] == [c["looks"] for c in played["calls"]] == [1, 1, 1, 1, 2]
+    assert [s["seed"] for s in clicker.seen] == [50, 51, 52, 53, 54]
+    assert played["passes"] == 5 and played["loop_passes"] == 6 and not played["lost"]
+    assert all(c["in_view"] for c in played["calls"])
+
+
+def moves_text(move):
+    return "(" if move == "click" else ssp.moves.text_of(move)
+
+
+def test_a_sideways_step_finds_a_lost_target_and_cannot_go_back():
+    size, box = (3840, 2160), (300, 300, 340, 330)  # in window 1 of the whole screen, not in window 9
+    played, clicker = play_zoom(["9", "A", "I", "("], size, box)  # "I" would go back to window 9
+    assert played["moves"] == ["zoom:9", "side:1", "click"] and clicker.seen[2]["token"] == "("
+    assert [c["in_view"] for c in played["calls"]] == [True, False, True] and played["calls"][2]["path"] == [1]
+    assert {"A", "I"} <= clicker.seen[2]["first"].forbidden  # the current window and the one just left
+    assert ssp.hit(played["point"], box) and not played["lost"]
+
+
+def test_a_lost_target_is_told_apart_from_a_missed_click():
+    size, box = (3840, 2160), (300, 300, 340, 330)
+    played, _ = play_zoom(["9", "("], size, box)
+    assert played["lost"] and not ssp.hit(played["point"], box)
+    row = {"id": "a", "hit": False, "ui_type": "icon", "group": "Dev", "image_tokens": 1, "seconds": 1.0,
+           "wall_seconds": 1.0, "calls": played["calls"], **{k: v for k, v in played.items() if k != "calls"}}
+    summary = ssp.summarize({0: [row]}, 1, ("ui_type", "group"))
+    assert summary["cost"]["game"]["lost_target"] == 1 and summary["cost"]["game"]["missed_click"] == 0
+    assert summary["cost"]["game"]["moves"] == {"zoom": 1, "click": 1}
+
+
+def test_the_last_pass_clicks_whatever_the_model_wants():
+    played, clicker = play_zoom(["5", "=", "=", "5", "=", "="])  # the sixth "=" gives way to a click
+    assert played["moves"] == ["zoom:5", "again", "again", "zoom:5", "again", "click"]
+    assert clicker.seen[-1]["token"] == "(" and played["passes"] == game.MAX_PASSES
+
+
+def test_fixed_looks_click_on_exactly_that_look():
+    played, clicker = play_zoom(["(", "(", "("], looks="2")  # the first click gives way to a look again
+    assert played["moves"] == ["again", "click"] and [s["passes"] for s in clicker.seen] == [1, 2]
+    played, _ = play_zoom(["(", "("], looks="1")
+    assert played["moves"] == ["click"]
+
+
+def test_greedy_moves_ask_for_the_likeliest_allowed_token():
+    _, clicker = play_zoom(["("], moves_by="greedy")
+    assert clicker.seen[0]["first"].greedy
+
+
+def test_the_first_token_hooks_hold_a_real_generate_to_the_limits():
+    torch = pytest.importorskip("torch")
+    transformers = pytest.importorskip("transformers")
+    torch.manual_seed(0)
+    model = transformers.GPT2LMHeadModel(transformers.GPT2Config(n_layer=1, n_embd=16, n_head=2, vocab_size=40)).eval()
+    names = {c: i for i, c in enumerate("()=123456789ABCDEFGHI")}
+    prompt = torch.tensor([[30, 31, 32]])
+
+    def generate(first, seed):
+        limit, stop = ssp.first_token_hooks(first, prompt.shape[1], names.__getitem__)
+        torch.manual_seed(seed)
+        out = model.generate(prompt, do_sample=True, temperature=1.0, top_p=1.0, top_k=0, max_new_tokens=5,
+                             logits_processor=[limit], stopping_criteria=[stop], pad_token_id=0)
+        return out[0, prompt.shape[1]:].tolist()
+
+    moves_only = ssp.FirstToken(forbidden=frozenset("1"), allowed=frozenset("12="), stop_after=ssp.MOVES)
+    firsts = [generate(moves_only, seed) for seed in range(40)]
+    assert {ids[0] for ids in firsts} <= {names["2"], names["="]} and all(len(ids) == 1 for ids in firsts)
+    clicks = [generate(ssp.FirstToken(forbidden=ssp.MOVES, stop_after=ssp.MOVES), seed) for seed in range(40)]
+    assert not {ids[0] for ids in clicks} & {names[t] for t in ssp.MOVES} and any(len(ids) > 1 for ids in clicks)
+    with torch.no_grad():
+        logits = model(prompt).logits[0, -1]
+    best = max("12=", key=lambda t: logits[names[t]])
+    greedy = ssp.FirstToken(allowed=frozenset("12="), greedy=True, stop_after=ssp.MOVES)
+    assert {generate(greedy, seed)[0] for seed in range(10)} == {names[best]}
+
+
+def test_the_prompt_is_the_one_training_rows_use():
+    import ast
+
+    source = (ssp.REPO / "competition" / "jobs" / "varloop_passes_base.py").read_text()
+    prompt = next(node.value for node in ast.parse(source).body if isinstance(node, ast.Assign)
+                  and getattr(node.targets[0], "id", None) == "PROMPT")
+    assert ast.literal_eval(prompt) == ssp.PROMPT  # competition/train/rows.py imports it from there
