@@ -5,9 +5,12 @@ crop game, with this checkout mounted over the Halo image's own.
   volume with `rows.py` and checks every row against its game: the images exist, a row shows one view, a zoom or a
   sideways step goes to a window that holds the target, and a click lands inside it.
 - `modal run --detach competition/train/warmup_modal.py::train --tag a` trains into `runs/<tag>/` on the volume and
-  saves it every five minutes. `--max-steps 3` is a dry run, and `--resume` carries on from the newest checkpoint."""
+  saves it every five minutes. `--max-steps 3` is a dry run, and `--resume` carries on from the newest checkpoint.
+  The run logs to Weights & Biases through Halo, as run `<tag>` of `--project`: WANDB_API_KEY is read from the
+  local environment and passed as a secret of the job. `--no-track` logs nowhere."""
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -33,6 +36,7 @@ image = (
     .add_local_dir(checkout, "/workspace", ignore=IGNORE)
 )
 volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
+tracker_key = modal.Secret.from_dict({"WANDB_API_KEY": os.environ.get("WANDB_API_KEY", "")})
 
 
 def check_rows(rows_path: Path, episodes_path: Path) -> dict:
@@ -94,12 +98,18 @@ def build_rows(rows_per_game: int, again_weight: float, seed: int) -> dict:
     return record
 
 
-@app.function(image=image, gpu="H200", cpu=8, memory=49152, volumes={str(SCRATCH): volume}, timeout=14 * 3600)
-def run_training(tag: str, max_steps: int, resume: bool) -> int:
+@app.function(image=image, gpu="H200", cpu=8, memory=49152, volumes={str(SCRATCH): volume}, secrets=[tracker_key],
+              timeout=14 * 3600)
+def run_training(tag: str, max_steps: int, resume: bool, project: str) -> int:
     run = SCRATCH / "runs" / tag
     run.mkdir(parents=True, exist_ok=True)
     (SCRATCH / "tmp").mkdir(exist_ok=True)
-    command = ["python", "competition/train/sft_views.py", CONFIG, f"--output_dir={run}/out", "--report_to=none"]
+    command = ["python", "competition/train/sft_views.py", CONFIG, f"--output_dir={run}/out"]
+    if project:  # one W&B run per tag, which a resumed job carries on
+        command += ["--report_to=wandb", f"--project_name={project}", f"--run_name={tag}"]
+        os.environ.update({"WANDB_RUN_ID": tag, "WANDB_RESUME": "allow"})
+    else:
+        command += ["--report_to=none"]
     command += [f"--max_steps={max_steps}", "--logging_steps=1"] if max_steps else []
     command += ["--resume_from_checkpoint=true"] if resume else []
     with (run / "train.log").open("a") as log:
@@ -120,6 +130,9 @@ def rows(rows_per_game: int = 1, again_weight: float = 0.25, seed: int = 7) -> N
 
 
 @app.local_entrypoint()
-def train(tag: str, max_steps: int = 0, resume: bool = False) -> None:
+def train(tag: str, max_steps: int = 0, resume: bool = False, project: str = "halo-competition",
+          track: bool = True) -> None:
+    if track and not os.environ.get("WANDB_API_KEY"):
+        raise SystemExit("WANDB_API_KEY is not set: load .env first, or pass --no-track to log nowhere")
     # `spawn`: a call the local process waits on is cancelled when that process loses its connection.
-    print("spawned", run_training.spawn(tag, max_steps, resume).object_id)
+    print("spawned", run_training.spawn(tag, max_steps, resume, project if track else "").object_id)
