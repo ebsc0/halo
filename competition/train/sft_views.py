@@ -14,10 +14,14 @@ sys.path.insert(0, str(CHECKOUT / "competition" / "zoom"))
 import views  # noqa: E402
 
 
+def run_script(script: Path, argv: list[str]) -> None:
+    """`script` as `python <script> <argv>` runs it, in this process."""
+    sys.argv = [str(script), *argv]
+    runpy.run_path(str(script), run_name="__main__")
+
+
 def run_sft(argv: list[str]) -> None:
-    """`sft.py` as `python scripts/training/sft.py <argv>` runs it."""
-    sys.argv = [str(SFT), *argv]
-    runpy.run_path(str(SFT), run_name="__main__")
+    run_script(SFT, argv)
 
 
 if __name__ == "__main__":

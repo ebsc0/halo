@@ -165,11 +165,10 @@ def grad_check(out: Path):
     return check
 
 
-def timed(out: Path) -> None:
-    """Every call of the trainer's `training_step` (one micro-batch's forward and backward), synchronized and timed."""
-    from halo.trainers.sft import DistributedSFTTrainer
-
-    step = DistributedSFTTrainer.training_step
+def timed(out: Path, trainer_cls, describe) -> None:
+    """Every call of `trainer_cls.training_step` (one micro-batch's forward and backward), synchronized and timed, with
+    the micro-batch's peak allocated memory and `describe(inputs)`, one line each in `out`."""
+    step = trainer_cls.training_step
 
     def training_step(self, model, inputs, num_items_in_batch=None):
         torch.cuda.synchronize()
@@ -177,14 +176,13 @@ def timed(out: Path) -> None:
         started = time.perf_counter()
         loss = step(self, model, inputs, num_items_in_batch)
         torch.cuda.synchronize()
-        record = {"step": self.state.global_step, "images": int(inputs["image_grid_thw"].shape[0]),
-                  "tokens": int(inputs["input_ids"].shape[1]), "seconds": time.perf_counter() - started,
+        record = {"step": self.state.global_step, **describe(inputs), "seconds": time.perf_counter() - started,
                   "peak_gib": torch.cuda.max_memory_allocated() / 2**30}
         with out.open("a") as handle:
             handle.write(json.dumps(record) + "\n")
         return loss
 
-    DistributedSFTTrainer.training_step = training_step
+    trainer_cls.training_step = training_step
 
 
 def main() -> None:
@@ -194,8 +192,11 @@ def main() -> None:
 
         script.run_trainer = grad_check(out)  # sft.py imports it by name when runpy runs it
     elif mode == "time":
+        from halo.trainers.sft import DistributedSFTTrainer
+
         out.write_text("")
-        timed(out)
+        timed(out, DistributedSFTTrainer, lambda inputs: {"images": int(inputs["image_grid_thw"].shape[0]),
+                                                          "tokens": int(inputs["input_ids"].shape[1])})
     else:
         raise SystemExit(f"mode is grad or time, not {mode!r}")
     sft_views.run_sft(argv)

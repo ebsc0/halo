@@ -19,9 +19,15 @@ checkout's code at /workspace in place of the image's own Halo (`.git`, `.env` a
   `--detach`): the forward of `competition/zoom/views.py` under Halo's own load, through
   `competition/train/check_views.py`: its loss and LoRA gradients against the stock forward, and a timed short run.
 - `modal run --detach competition/jobs/halo_sft_smoke_modal.py::views_train`: `competition/train/sft_views.py` on
-  `varloop-views-lora.yaml`, logged into `smoke/views/train/`."""
+  `varloop-views-lora.yaml`, logged into `smoke/views/train/`.
+- `modal run competition/jobs/halo_sft_smoke_modal.py::grpo_groups`, then `::grpo_check` and `::grpo_smoke` (both
+  `--detach`): Halo's offline GRPO with one image per pass (`competition/train/grpo_views.py`) on synthetic groups
+  (`competition/train/smoke_groups.py`), from the warm-up's adapter, through `competition/train/check_grpo_views.py`.
+The runs that train log to Weights & Biases (project `halo-competition`) with WANDB_API_KEY from the local
+environment, passed as a secret of the job; `--no-track` logs nowhere."""
 
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -58,6 +64,9 @@ halo_image = (
 checkout = str(Path(__file__).resolve().parents[2]) if modal.is_local() else "/workspace"
 image = halo_image.add_local_dir(checkout, "/workspace", ignore=IGNORE)
 volume = modal.Volume.from_name("halo-runs", create_if_missing=True, version=2)
+# As competition/train/warmup_modal.py passes it: read from the local environment, a secret of the job.
+tracker_key = modal.Secret.from_dict({"WANDB_API_KEY": os.environ.get("WANDB_API_KEY", "")})
+PROJECT = "halo-competition"
 
 
 def workspace_files(root: Path = Path("/workspace")) -> dict[str, str]:
@@ -375,19 +384,27 @@ VIEWS = SMOKE / "views"
 TIME_GAMES = 600  # the first games of the train episodes, one row each, for the timed run
 DATASET_LINE = "- /mnt/halo/trainset/v1/rows_train.jsonl\n"
 GC_LINES = "gradient_checkpointing_kwargs:\n  use_reentrant: true\n"
+REPORT_LINE = "report_to: none\n"
 
 
-def views_config(name: str, rows: Path, gradient_checkpointing: bool = True) -> Path:
-    """The views config on `rows`, with checkpointing on as it ships or off, written to `smoke/views/<name>.yaml`."""
-    text = Path("/workspace", VIEWS_CONFIG).read_text()
-    if DATASET_LINE not in text or GC_LINES not in text:
-        raise ValueError(f"{VIEWS_CONFIG} no longer holds the lines this job rewrites")
-    text = text.replace(DATASET_LINE, f"- {rows}\n")
+def config_on(source: str, dataset_line: str, name: str, rows: Path, gradient_checkpointing: bool = True,
+              report_to: str = "none") -> Path:
+    """The config `source` on `rows` in place of its `dataset_line`, with checkpointing on as it ships or off, and
+    reporting to `report_to` (a key the offline GRPO script takes from the YAML only), written to
+    `smoke/views/<name>.yaml`."""
+    text = Path("/workspace", source).read_text()
+    if dataset_line not in text or REPORT_LINE not in text or (not gradient_checkpointing and GC_LINES not in text):
+        raise ValueError(f"{source} no longer holds the lines this job rewrites")
+    text = text.replace(dataset_line, f"- {rows}\n").replace(REPORT_LINE, f"report_to: {report_to}\n")
     if not gradient_checkpointing:
         text = text.replace(GC_LINES, "gradient_checkpointing: false\n")
     path = VIEWS / f"{name}.yaml"
     path.write_text(text)
     return path
+
+
+def views_config(name: str, rows: Path, gradient_checkpointing: bool = True) -> Path:
+    return config_on(VIEWS_CONFIG, DATASET_LINE, name, rows, gradient_checkpointing)
 
 
 @app.function(image=image, cpu=4, memory=16384, volumes={str(SCRATCH): volume}, timeout=1200)
@@ -426,7 +443,37 @@ def views_prep() -> dict:
             "image_tokens_per_view_max": widest, "configs": [str(path) for path in configs]}
 
 
-@app.function(image=image, gpu="H200", cpu=16, memory=131072, volumes={str(SCRATCH): volume}, timeout=90 * 60)
+GRPO_CONFIG = "competition/train/varloop-grpo-lora.yaml"
+GRPO_DATASET_LINE = "- /mnt/halo/rl/groups_train.jsonl\n"
+WARMUP_ADAPTER = "/mnt/halo/runs/a/out/checkpoint-1000"
+
+
+@app.function(image=image, cpu=4, memory=16384, volumes={str(SCRATCH): volume}, timeout=1200)
+def grpo_prep(groups: int) -> dict:
+    """`smoke_groups.py` on the train episodes into `smoke/views/groups.jsonl`, and the GRPO config on it."""
+    VIEWS.mkdir(parents=True, exist_ok=True)
+    result = subprocess.run(["python", "competition/train/smoke_groups.py", "--episodes",
+                             str(Path(TRAINSET, "episodes_train.jsonl")), "--image-root", TRAINSET,
+                             "--out", str(VIEWS / "groups.jsonl"), "--groups", str(groups)],
+                            cwd="/workspace", capture_output=True, text=True, check=True)
+    configs = [config_on(GRPO_CONFIG, GRPO_DATASET_LINE, name, VIEWS / "groups.jsonl", report_to=report_to)
+               for name, report_to in (("grpo", "none"), ("grpo-wandb", "wandb"))]
+    volume.commit()
+    return {"groups": result.stdout.strip(), "configs": [str(config) for config in configs]}
+
+
+def tracked(command: list[str], tag: str, track: bool, in_yaml: bool = False) -> list[str]:
+    """`command` logging to Weights & Biases as run `tag` of the project, or nowhere; `in_yaml` where the command's
+    config sets `report_to` itself."""
+    if not track:
+        return command if in_yaml else [*command, "--report_to=none"]
+    if not os.environ.get("WANDB_API_KEY"):
+        raise SystemExit("WANDB_API_KEY is not set: load .env first, or pass --no-track to log nowhere")
+    return [*command, *([] if in_yaml else ["--report_to=wandb"]), f"--project_name={PROJECT}", f"--run_name={tag}"]
+
+
+@app.function(image=image, gpu="H200", cpu=16, memory=131072, volumes={str(SCRATCH): volume}, secrets=[tracker_key],
+              timeout=90 * 60)
 def views_gpu(commands: list[list[str]], tag: str) -> list[int]:
     """The commands in turn on one H200, logged into `smoke/views/<tag>/`, whose output directories must be new."""
     return run_logged(commands, VIEWS / tag)
@@ -499,10 +546,34 @@ def views_time(steps: int = 30) -> None:
 
 
 @app.local_entrypoint()
-def views_train(config: str = VIEWS_CONFIG, tag: str = "train") -> None:
-    """`sft_views.py` on `config` (the views warm-up by default), logged into `smoke/views/<tag>/`."""
-    command = ["python", "competition/train/sft_views.py", config, "--report_to=none"]
+def views_train(config: str = VIEWS_CONFIG, tag: str = "train", track: bool = True) -> None:
+    """`sft_views.py` on `config` (the views warm-up by default), logged into `smoke/views/<tag>/` and to W&B."""
+    command = tracked(["python", "competition/train/sft_views.py", config], tag, track)
     print("spawned", views_gpu.spawn([command], tag).object_id)
+
+
+@app.local_entrypoint()
+def grpo_groups(groups: int = 60) -> None:
+    print(json.dumps(grpo_prep.remote(groups), indent=1))
+
+
+@app.local_entrypoint()
+def grpo_check(adapter: str = WARMUP_ADAPTER) -> None:
+    """`check_grpo_views.py batch` on the smoke groups; `smoke/views/grpo-check.json`."""
+    command = ["python", "competition/train/check_grpo_views.py", "batch", str(VIEWS / "grpo-check.json"), adapter,
+               str(VIEWS / "grpo.yaml"), f"--output_dir={VIEWS}/grpo-check-out", "--report_to=none"]
+    print("spawned", views_gpu.spawn([command], "grpo-check").object_id)
+
+
+@app.local_entrypoint()
+def grpo_smoke(adapter: str = WARMUP_ADAPTER, steps: int = 10, tag: str = "grpo-smoke", track: bool = True) -> None:
+    """`check_grpo_views.py train` from `adapter` on the smoke groups for `steps` steps, logged to W&B as `tag`;
+    `smoke/views/<tag>.json` and `<tag>-timing.jsonl`."""
+    config = VIEWS / ("grpo-wandb.yaml" if track else "grpo.yaml")  # the script takes report_to from the YAML only
+    command = ["python", "competition/train/check_grpo_views.py", "train", str(VIEWS / f"{tag}.json"),
+               str(VIEWS / f"{tag}-timing.jsonl"), str(config), f"--init_adapter={adapter}",
+               f"--output_dir={VIEWS}/{tag}-out", f"--max_steps={steps}", "--enable_efficiency_metrics=true"]
+    print("spawned", views_gpu.spawn([tracked(command, tag, track, in_yaml=True)], tag).object_id)
 
 
 @app.local_entrypoint()
