@@ -74,21 +74,23 @@ def main() -> None:
     args = parser.parse_args()
     if args.rows_per_game is not None and args.rows_per_game < 1:
         raise SystemExit("--rows-per-game takes 1 or more")
-    games = rows = 0
-    images, kinds = {}, {}
-    with open(args.episodes) as lines, open(args.out, "w") as out:
+    games = 0
+    images, kinds, written = {}, {}, []
+    with open(args.episodes) as lines:
         for line in lines:
             game = json.loads(line)
             games += 1
             drawn = drawn_passes(game, args.rows_per_game, args.seed, args.again_weight)
             for row in game_rows(game, args.image_root, drawn):
-                out.write(json.dumps(row) + "\n")
-                rows += 1
+                written.append(json.dumps(row))
                 count = len(row["prompt"][0]["content"]) - 1
                 images[count] = images.get(count, 0) + 1
                 kind = moves.move_of(row["prompt"][1]["content"][0]["text"])[0].split(":")[0]
                 kinds[kind] = kinds.get(kind, 0) + 1
-    print(f"{games} games, {rows} rows; by image count: {dict(sorted(images.items()))}; by move: {dict(sorted(kinds.items()))}")
+    random.Random(args.seed).shuffle(written)  # the episode files run application by application
+    Path(args.out).write_text("\n".join(written) + "\n")
+    print(f"{games} games, {len(written)} rows; by image count: {dict(sorted(images.items()))}; "
+          f"by move: {dict(sorted(kinds.items()))}")
 
 
 if __name__ == "__main__":

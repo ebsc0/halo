@@ -20,7 +20,9 @@ import torch
 from transformers.models.inkling2_loop import modeling_inkling2_loop as modeling
 
 BEFORE, AFTER = 2, 1  # tokens of an image message around its image tokens: two that open it and one that closes it
-MESSAGES = "none"  # which positions take the last pass's messages when the image changes: "none", "text" or "all"
+# Which positions take the last pass's messages when the image changes: "none", "text" or "all". "refuse" raises on a
+# row that changes its image, for a run whose rows each show one view.
+MESSAGES = "none"
 
 
 def image_messages(row: torch.Tensor, image_token_id: int) -> list[tuple[int, int]]:
@@ -141,7 +143,13 @@ def install() -> None:
             image = self.get_image_features(pixel_values, image_grid_thw, return_dict=True)
         features = [feature.to(embeds.device, embeds.dtype) for feature in image.pooler_output]
         by_pass = [torch.cat(features[index::passes]) for index in range(passes)]  # pass k: image k of every row
-        repeats = [index > 0 and torch.equal(by_pass[index], by_pass[index - 1]) for index in range(passes)]
+        # A pass repeats the image before it when the pixels are the same; the features are compared only when a
+        # caller hands them in without the pixels.
+        shown = by_pass if pixel_values is None else [
+            torch.cat(pixel_values.split([len(feature) for feature in features])[index::passes]) for index in range(passes)]
+        repeats = [index > 0 and torch.equal(shown[index], shown[index - 1]) for index in range(passes)]
+        if MESSAGES == "refuse" and not all(repeats[1:]):
+            raise ValueError("a row changes its image between passes, in a run that shows one view per row")
         pass_embeds = []
         for index, feature in enumerate(by_pass):
             if repeats[index]:

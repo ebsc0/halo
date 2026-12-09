@@ -155,6 +155,15 @@ def test_a_batch_folds_each_row(model):
     torch.testing.assert_close(both, torch.cat([one, other]), atol=1e-5, rtol=1e-5)
 
 
+def test_a_run_of_one_view_per_row_refuses_a_second_view(model, monkeypatch):
+    first, second = pixels(1), pixels(2)
+    monkeypatch.setattr(views, "MESSAGES", "refuse")
+    with torch.no_grad():
+        model(input_ids=row(2), pixel_values=torch.cat([first, first]), image_grid_thw=grid(2), use_cache=False)
+    with pytest.raises(ValueError, match="changes its image"):
+        model(input_ids=row(2), pixel_values=torch.cat([first, second]), image_grid_thw=grid(2), use_cache=False)
+
+
 def test_image_features_can_be_computed_once(model):
     first, second = pixels(1), pixels(2)
     with torch.no_grad():

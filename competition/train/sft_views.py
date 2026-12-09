@@ -1,6 +1,7 @@
 """Halo's SFT with one image per pass: installs `competition/zoom/views.py`'s forward, then runs Halo's
 `scripts/training/sft.py`, unchanged, in this process with the same arguments. A row with K images then trains K
-passes through the looped layers. Run it from the root of the checkout, inside the Halo image:
+passes through the looped layers. The rows of `rows.py` show one view once per look, and a row that shows two
+different views is refused. Run it from the root of the checkout, inside the Halo image:
 `python competition/train/sft_views.py competition/train/varloop-views-lora.yaml --report_to=none`"""
 
 import runpy
@@ -21,4 +22,5 @@ def run_sft(argv: list[str]) -> None:
 
 if __name__ == "__main__":
     views.install()
+    views.MESSAGES = "refuse"  # every training row shows one view, once per look
     run_sft(sys.argv[1:])
