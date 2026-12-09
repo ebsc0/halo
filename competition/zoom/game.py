@@ -19,7 +19,8 @@ PATCH = 40  # pixels along one side of an image token
 BUDGET = 960  # image tokens a view is shown at
 MAX_UPSCALE = 4.0  # a view is never magnified past this, which bounds the depth
 MAX_PASSES = 5  # the checkpoint was trained with 1 to 5 passes through its looped layers
-MIN_TARGET_PX = 80  # the teacher zooms until the target's longer side is shown at least this large
+MIN_TARGET_PX = 80  # the teacher zooms until the target's longer side is shown at least this large,
+MIN_TARGET_SHORT_PX = 20  # and its shorter side at least this large, so that a thin text label can be read
 
 Box = tuple[float, float, float, float]  # left, top, right, bottom
 
@@ -56,6 +57,12 @@ def shown_px(size, path, box) -> float:
     return max(box[2] - box[0], box[3] - box[1]) * render_size(size)[0] / (view[2] - view[0])
 
 
+def large_enough(size, path, box) -> bool:
+    """Whether the view at `path` shows `box` large enough for the teacher to click it."""
+    longer, shorter = max(box[2] - box[0], box[3] - box[1]), min(box[2] - box[0], box[3] - box[1])
+    return shown_px(size, path, box) >= MIN_TARGET_PX and shown_px(size, path, box) * shorter / longer >= MIN_TARGET_SHORT_PX
+
+
 def to_view(size, path, point) -> tuple[float, float]:
     view, shown = window(size, path), render_size(size)
     return ((point[0] - view[0]) * shown[0] / (view[2] - view[0]), (point[1] - view[1]) * shown[1] / (view[3] - view[1]))
@@ -87,8 +94,8 @@ def best_window(size, path, box, rng: random.Random | None = None) -> int | None
 
 def teacher(size, box, path=(), again: int = 0, passes: int = MAX_PASSES, rng: random.Random | None = None) -> list:
     """The teacher's play from the view at `path`: a list of (path, move), one per pass, that ends with `click`.
-    It steps sideways out of a window that lost the target, zooms while the target is shown smaller than
-    `MIN_TARGET_PX` and a deeper window holds it, looks `again` times more, then clicks. With `passes` left it
+    It steps sideways out of a window that lost the target, zooms while the target is not shown `large_enough`
+    and a deeper window holds it, looks `again` times more, then clicks. With `passes` left it
     clicks on the last one whatever it sees. The view one step up from a view that lost the target must hold it."""
     path, played, deepest = tuple(path), [], max_depth(size)
     while True:
@@ -103,7 +110,7 @@ def teacher(size, box, path=(), again: int = 0, passes: int = MAX_PASSES, rng: r
             path = (*path[:-1], n)
             continue
         n = best_window(size, path, box, rng) if len(path) < deepest else None
-        if not last and n is not None and shown_px(size, path, box) < MIN_TARGET_PX:
+        if not last and n is not None and not large_enough(size, path, box):
             played.append((path, f"zoom:{n}"))
             path = (*path, n)
         elif not last and again > 0:

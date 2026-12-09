@@ -64,6 +64,9 @@ def test_the_teacher_zooms_until_the_target_is_large_enough():
     moves = [move.split(":")[0] for _, move in game.teacher(size, icon)]
     assert moves == ["zoom", "zoom", "zoom", "click"]
     last_path = game.teacher(size, icon)[-1][0]
-    assert game.shown_px(size, last_path, icon) >= game.MIN_TARGET_PX
+    assert game.large_enough(size, last_path, icon)
+    thin = (1000.0, 1000.0, 1260.0, 1020.0)  # a text label: long enough in the whole view, too thin to read there
+    assert game.shown_px(size, (), thin) >= game.MIN_TARGET_PX and not game.large_enough(size, (), thin)
+    assert [move.split(":")[0] for _, move in game.teacher(size, thin)] == ["zoom", "zoom", "click"]
     wide = (100.0, 100.0, 3000.0, 2000.0)
     assert [move for _, move in game.teacher(size, wide, again=1)] == ["again", "click"]
