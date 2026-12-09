@@ -94,7 +94,7 @@ def http_json(url, headers, body=None, timeout=120, tries=5):
             return json.load(urllib.request.urlopen(request, timeout=timeout))
         except urllib.error.HTTPError as error:
             last = f"HTTP {error.code}: {error.read()[:200]!r}"
-            if error.code in (400, 401, 403, 404):
+            if error.code in (400, 401, 402, 403, 404):  # 402: the account is out of credit
                 break
         except Exception as error:  # noqa: BLE001
             last = repr(error)[:200]

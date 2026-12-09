@@ -1,0 +1,139 @@
+"""Second pass over the raw labels that `label_groundcua.py` wrote. It adds rows to new files and changes none.
+`swap`: where one phrase was kept more than `--cap` times in one application, each extra row gets another element of
+the same screenshot, the one whose label that application has drawn least. `reword`: a kept phrase that starts with
+"open" and does not name a menu gets a second phrasing that starts with another verb. Muse Ember 1.1 writes and Jev
+scores, as in the first pass. Needs META_API_KEY, OPENROUTER_API_KEY and HF_TOKEN.
+`python competition/data/refine_labels.py swap --labels v0.jsonl --out swaps.jsonl --cache cache`"""
+
+import argparse
+import collections
+import json
+import random
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).parent))
+import label_groundcua as lg  # noqa: E402
+import rewrite_pilot as rp  # noqa: E402
+
+STYLE_RULE = 'or the words "button", "icon" or "click".'
+NO_OPEN_PROMPT = rp.WRITE_PROMPT.replace(
+    STYLE_RULE, STYLE_RULE[:-1] + ';\n- do not start with the verb "open": use another verb that fits what the element does.')
+assert NO_OPEN_PROMPT != rp.WRITE_PROMPT
+
+
+def read(path) -> list:
+    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+
+
+def kept(rows: list, keep: float) -> list:
+    return [r for r in rows if r.get("phrase") and r.get("jev") is not None and r["jev"] >= keep]
+
+
+def element(row: dict) -> tuple:
+    return row["screen"], tuple(row["bbox"])
+
+
+def surplus(rows: list, keep: float, cap: int) -> list:
+    """The kept rows beyond the `cap` best-scored ones of each (application, phrase)."""
+    groups = collections.defaultdict(list)
+    for row in kept(rows, keep):
+        groups[(row["app"], row["phrase"])].append(row)
+    extra = []
+    for group in groups.values():
+        group.sort(key=lambda r: (-r["jev"], r["screen"]))
+        extra += group[cap:]
+    return sorted(extra, key=element)
+
+
+def pick_swaps(rows: list, extra: list, cache: Path, seed: int, workers: int) -> list:
+    """For each surplus row, another usable element of its screen: least-drawn label of the application first, then
+    the same kind (icon-like or not) as the row it replaces, then at random."""
+    drawn = collections.defaultdict(collections.Counter)
+    taken = collections.defaultdict(set)
+    for row in rows:
+        if not row.get("empty"):
+            drawn[row["app"]][row["label"].lower()] += 1
+            taken[row["screen"]].add(tuple(row["bbox"]))
+    screens = sorted({row["screen"] for row in extra})
+    with ThreadPoolExecutor(workers) as pool:
+        paths = dict(zip(screens, pool.map(lambda path: lg.fetch(path, cache), screens)))
+    rng, picks = random.Random(seed), []
+    for row in extra:
+        elements = json.loads(Path(paths[row["screen"]]).read_text())
+        counts = collections.Counter(str(e.get("text", "")).strip().lower() for e in elements)
+        free = [e for e in elements if lg.usable(e, counts, row["size"]) and tuple(e["bbox"]) not in taken[row["screen"]]]
+        if not free:
+            continue
+        rng.shuffle(free)
+        target = min(free, key=lambda e: (drawn[row["app"]][str(e["text"]).strip().lower()],
+                                          rp.icon_like(e["bbox"]) != row["icon_like"]))
+        label = str(target["text"]).strip()
+        drawn[row["app"]][label.lower()] += 1
+        taken[row["screen"]].add(tuple(target["bbox"]))
+        picks.append({"screen": row["screen"], "split": row["split"], "app": row["app"], "image": row["image"],
+                      "size": row["size"], "id": target.get("id"), "bbox": target["bbox"], "label": label,
+                      "category": target.get("category"), "icon_like": rp.icon_like(target["bbox"]),
+                      "replaces": {"bbox": row["bbox"], "phrase": row["phrase"]}})
+    return picks
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=("swap", "reword"))
+    parser.add_argument("--labels", required=True, help="the raw labels of the first pass")
+    parser.add_argument("--swaps", help="reword: the rows of the swap pass, whose phrases are reworded too")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--cache", required=True)
+    parser.add_argument("--keep", type=float, default=0.8, help="Jev score from which a phrase is kept")
+    parser.add_argument("--cap", type=int, default=3, help="times one phrase may be kept in one application")
+    parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--workers", type=int, default=10)
+    parser.add_argument("--limit", type=int, default=0, help="only the first rows, for a trial")
+    args = parser.parse_args()
+    cache, out = Path(args.cache), Path(args.out)
+    cache.mkdir(parents=True, exist_ok=True)
+    rows = read(args.labels)
+    extra = surplus(rows, args.keep, args.cap)
+    print(f"{len(kept(rows, args.keep))} phrases kept at {args.keep}; {len(extra)} beyond {args.cap} per application",
+          flush=True)
+
+    if args.mode == "swap":
+        plan = cache / f"swaps-keep{args.keep}-cap{args.cap}-seed{args.seed}-limit{args.limit}.json"
+        if not plan.exists():
+            plan.write_text(json.dumps(pick_swaps(rows, extra[:args.limit or None], cache, args.seed, args.workers)))
+        todo = json.loads(plan.read_text())
+        prompt = rp.WRITE_PROMPT
+    else:
+        swapped = {element(row) for row in extra}
+        todo = [r for r in kept(rows, args.keep) if element(r) not in swapped]
+        todo += kept(read(args.swaps), args.keep) if args.swaps else []
+        todo = [r for r in todo if r["phrase"].split()[0] == "open" and r["phrase"].split()[-1] != "menu"]
+        todo = sorted(todo, key=element)[:args.limit or None]
+        prompt = NO_OPEN_PROMPT
+    done = {element(row) for row in read(out)} if out.exists() else set()
+    todo = [item for item in todo if element(item) not in done]
+    print(f"{args.mode}: {len(done)} done, {len(todo)} to do", flush=True)
+
+    def work(item: dict) -> list:
+        img = Image.open(lg.fetch(item["image"], cache)).convert("RGB")
+        phrase = lg.write(img, item["app"], item["label"], item["bbox"], prompt)
+        fits = lg.valid(phrase) and not (args.mode == "reword" and phrase.split()[0] == "open")
+        score, cost = lg.check(img, item["app"], item["label"], item["bbox"], phrase) if fits else (None, 0.0)
+        row = {key: item[key] for key in ("screen", "split", "app", "image", "size", "id", "bbox", "label", "category",
+                                          "icon_like")}
+        row.update({"phrase": phrase, "jev": score, "cost": cost, "pass": args.mode})
+        if args.mode == "swap":
+            row["replaces"] = item["replaces"]
+        else:
+            row["first"] = {"phrase": item["phrase"], "jev": item["jev"]}
+        return [row]
+
+    lg.run(todo, work, out, args.workers)
+
+
+if __name__ == "__main__":
+    main()

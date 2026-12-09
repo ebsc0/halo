@@ -13,7 +13,6 @@ import os
 import random
 import re
 import sys
-import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -29,7 +28,6 @@ SHARED_WITH_BENCHMARK = {"Blender", "PyCharm", "VSCode"}
 NOT_CLICKED = {"Information Display", "Visual Elements"}
 WRITER = "muse-ember-1.1"
 CHECKER = "typesafe/jev-1.14"
-lock = threading.Lock()
 Image.MAX_IMAGE_PIXELS = None
 
 
@@ -44,6 +42,64 @@ def ember(prompt: str, image) -> str:
     reply = rp.http_json(rp.META, {"Authorization": f"Bearer {os.environ['META_API_KEY']}",
                                     "Content-Type": "application/json"}, body, tries=8)
     return (reply["choices"][0]["message"].get("content") or "").strip()
+
+
+def fetch(path: str, cache: Path) -> str:
+    from huggingface_hub import hf_hub_download
+    return hf_hub_download(REPO, path, repo_type="dataset", token=os.environ["HF_TOKEN"], cache_dir=str(cache / "hf"))
+
+
+def write(img, app: str, label: str, box, prompt: str = rp.WRITE_PROMPT) -> str:
+    big, _ = rp.view(img, box)
+    return rp.clean(ember(prompt.format(app=app, label=label), big))
+
+
+def valid(phrase: str) -> bool:
+    return bool(phrase) and 2 <= len(phrase.split()) <= 8
+
+
+def check(img, app: str, label: str, box, phrase: str):
+    """Jev's probability that `phrase` fits the element, and the cost of the call. A failed call gives no score:
+    the phrase is kept and the score is filled in later."""
+    small, _ = rp.view(img, box, scale=1)
+    intro = f'Screenshot of part of the application "{app}". One element is outlined in red. Its label is "{label}".'
+    try:
+        reply = jc.decide([intro, {"type": "image_url", "image_url": {"url": jc.data_url(small)}},
+                           f'Instruction: "{phrase}"'], {"correct": {"type": "noul", "instructions": jc.CORRECT}})
+        return reply["answers"]["correct"]["noul"], reply["cost"] or 0.0
+    except Exception:  # noqa: BLE001
+        return None, 0.0
+
+
+def run(todo: list, work, out: Path, workers: int) -> None:
+    """Calls `work` on every item of `todo` in a thread pool and appends the rows it returns to `out`."""
+    started, counter = time.time(), {"rows": 0, "items": 0, "errors": 0, "unscored": 0, "cost": 0.0}
+
+    def guarded(item):
+        try:
+            return work(item), None
+        except Exception as error:  # noqa: BLE001
+            return None, repr(error)[:300]
+
+    with ThreadPoolExecutor(workers) as pool, out.open("a") as handle:
+        for rows, error in pool.map(guarded, todo):
+            counter["items"] += 1
+            if error:
+                counter["errors"] += 1
+                if counter["errors"] <= 5:
+                    print("error", error, flush=True)
+            else:
+                for row in rows:
+                    handle.write(json.dumps(row) + "\n")
+                    counter["rows"] += 0 if row.get("empty") else 1
+                    counter["unscored"] += 1 if row.get("phrase") and row.get("jev") is None else 0
+                    counter["cost"] += row.get("cost") or 0.0
+                handle.flush()
+            if counter["items"] % 200 == 0:
+                minutes = (time.time() - started) / 60
+                print(f"{counter['items']}/{len(todo)} done, {counter['rows']} phrases, {counter['unscored']} unscored, "
+                      f"{counter['errors']} errors, Jev ${counter['cost']:.2f}, {minutes:.0f} min", flush=True)
+    print(f"finished: {counter}", flush=True)
 
 
 def usable(element: dict, counts: dict, size) -> bool:
@@ -69,7 +125,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--workers", type=int, default=10)
     args = parser.parse_args()
-    from huggingface_hub import HfApi, hf_hub_download
+    from huggingface_hub import HfApi
 
     api = HfApi(token=os.environ["HF_TOKEN"])
     cache = Path(args.cache)
@@ -111,73 +167,35 @@ def main() -> None:
             done.add(json.loads(line)["screen"])
     todo = [s for s in plan["screens"] if s["path"] not in done]
     print(f"{len(done)} screens done, {len(todo)} to do", flush=True)
-    started, counter = time.time(), {"rows": 0, "screens": 0, "errors": 0, "cost": 0.0}
 
-    def work(screen: dict):
-        try:
-            elements = json.loads(Path(hf_hub_download(REPO, screen["path"], repo_type="dataset", token=os.environ["HF_TOKEN"],
-                                                        cache_dir=str(cache / "hf"))).read_text())
-            image_path = "images/" + screen["path"][len("data/"):-len(".json")] + ".png"
-            img = Image.open(hf_hub_download(REPO, image_path, repo_type="dataset", token=os.environ["HF_TOKEN"],
-                                             cache_dir=str(cache / "hf"))).convert("RGB")
-            counts = {}
-            for e in elements:
-                key = str(e.get("text", "")).strip().lower()
-                counts[key] = counts.get(key, 0) + 1
-            good = [e for e in elements if usable(e, counts, img.size)]
-            local = random.Random(f"{args.seed}:{screen['path']}")
-            rows = []
-            for want_icon in (True, False):
-                pool = [e for e in good if rp.icon_like(e["bbox"]) == want_icon]
-                if not pool:
-                    continue
-                target = local.choice(pool)
-                label = str(target["text"]).strip()
-                big, _ = rp.view(img, target["bbox"])
-                phrase = rp.clean(ember(rp.WRITE_PROMPT.format(app=screen["app"], label=label), big))
-                score, cost = None, 0.0
-                if phrase and 2 <= len(phrase.split()) <= 8:
-                    small, _ = rp.view(img, target["bbox"], scale=1)
-                    intro = (f'Screenshot of part of the application "{screen["app"]}". One element is outlined in red. '
-                             f'Its label is "{label}".')
-                    try:  # a failed check leaves the score empty, to be filled in later; the phrase is kept
-                        reply = jc.decide([intro, {"type": "image_url", "image_url": {"url": jc.data_url(small)}},
-                                           f'Instruction: "{phrase}"'],
-                                          {"correct": {"type": "noul", "instructions": jc.CORRECT}})
-                        score, cost = reply["answers"]["correct"]["noul"], reply["cost"] or 0.0
-                    except Exception:  # noqa: BLE001
-                        score = None
-                rows.append({"screen": screen["path"], "split": screen["split"], "app": screen["app"], "image": image_path,
-                             "size": list(img.size), "id": target.get("id"), "bbox": target["bbox"], "label": label,
-                             "category": target.get("category"), "icon_like": want_icon, "phrase": phrase,
-                             "jev": score, "cost": cost})
-            if not rows:  # no usable element: remember the screen so that a restart skips it
-                rows.append({"screen": screen["path"], "split": screen["split"], "app": screen["app"], "empty": True})
-            return rows, None
-        except Exception as error:  # noqa: BLE001
-            return None, repr(error)[:300]
+    def work(screen: dict) -> list:
+        elements = json.loads(Path(fetch(screen["path"], cache)).read_text())
+        image_path = "images/" + screen["path"][len("data/"):-len(".json")] + ".png"
+        img = Image.open(fetch(image_path, cache)).convert("RGB")
+        counts = {}
+        for e in elements:
+            key = str(e.get("text", "")).strip().lower()
+            counts[key] = counts.get(key, 0) + 1
+        good = [e for e in elements if usable(e, counts, img.size)]
+        local = random.Random(f"{args.seed}:{screen['path']}")
+        rows = []
+        for want_icon in (True, False):
+            pool = [e for e in good if rp.icon_like(e["bbox"]) == want_icon]
+            if not pool:
+                continue
+            target = local.choice(pool)
+            label = str(target["text"]).strip()
+            phrase = write(img, screen["app"], label, target["bbox"])
+            score, cost = check(img, screen["app"], label, target["bbox"], phrase) if valid(phrase) else (None, 0.0)
+            rows.append({"screen": screen["path"], "split": screen["split"], "app": screen["app"], "image": image_path,
+                         "size": list(img.size), "id": target.get("id"), "bbox": target["bbox"], "label": label,
+                         "category": target.get("category"), "icon_like": want_icon, "phrase": phrase,
+                         "jev": score, "cost": cost})
+        if not rows:  # no usable element: remember the screen so that a restart skips it
+            rows.append({"screen": screen["path"], "split": screen["split"], "app": screen["app"], "empty": True})
+        return rows
 
-    with ThreadPoolExecutor(args.workers) as pool, out.open("a") as handle:
-        for rows, error in pool.map(work, todo):
-            counter["screens"] += 1
-            if error:
-                counter["errors"] += 1
-                if counter["errors"] <= 5:
-                    print("error", error, flush=True)
-            else:
-                with lock:
-                    for row in rows:
-                        handle.write(json.dumps(row) + "\n")
-                        counter["rows"] += 0 if row.get("empty") else 1
-                        counter["cost"] += row.get("cost") or 0.0
-                    handle.flush()
-            if counter["screens"] % 200 == 0:
-                minutes = (time.time() - started) / 60
-                print(f"{counter['screens']}/{len(todo)} screens, {counter['rows']} phrases, {counter['errors']} errors, "
-                      f"Jev ${counter['cost']:.2f}, {minutes:.0f} min, {counter['screens'] / max(minutes, 0.01):.0f} screens/min",
-                      flush=True)
-    print(f"finished: {counter}", flush=True)
-
+    run(todo, work, out, args.workers)
 
 if __name__ == "__main__":
     main()
