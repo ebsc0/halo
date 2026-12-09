@@ -1,0 +1,50 @@
+# TML-d24-varloop-research (Inkling2LoopForConditionalGeneration, layers 6-17 looped; the checkpoint was trained
+# with 1 to 5 passes and its config runs 3) -- a LoRA SFT smoke run on image rows, one H200, EP1.
+# From examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml: the same model class, LoRA r16 on the text tower's
+# attention with every expert frozen. Unlike the recipe: image rows, which refuse packing, so each row is padded; the
+# assistant turn trains from after `<|message_model|><|content_text|>`, the prefix the evaluation prefills; every row
+# renders at reasoning effort `none`, as the evaluation does, so neither carries a thinking block.
+# Rows: competition/train/smoke_rows.py (200 GroundCUA screenshots at game.render_size, one click each), on the
+# halo-runs volume. Launch: competition/jobs/halo_sft_smoke_modal.py::train, which runs
+#   python scripts/training/sft.py competition/train/varloop-smoke-lora.yaml --report_to=none
+
+# --- Model ---
+model_name_or_path: thinkingmachines/TML-d24-varloop-research
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad token
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- LoRA (the default r=16, alpha 32, on the text tower's attention; the vision tower's also names q/k/v_proj) ---
+use_peft: true
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset (one image, the task and the click; the rows' other columns are dropped by the VLM map) ---
+dataset:
+- /mnt/halo/smoke/rows.jsonl
+conversation_field: prompt
+reasoning_effort_field: reasoning_effort  # "none" on every row: "Thinking effort level: 0", as the evaluation renders
+assistant_message_template: "<|message_model|><|content_text|>"  # the evaluation prefills this, so it is not trained
+dataset_num_proc: 4
+
+# --- Sequence (about 1,000 image tokens and 60 text tokens a row, two rows padded to one batch) ---
+packing: false
+max_length: 2048
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 5
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR (20 steps of 10 rows: the 200 rows once) ---
+learning_rate: 1.0e-04
+lr_scheduler_type: cosine
+warmup_steps: 2
+max_steps: 20
+
+# --- Checkpointing & logging ---
+output_dir: /mnt/halo/smoke/run
+save_strategy: steps
+save_steps: 20
+save_total_limit: 1
+eval_strategy: "no"
+logging_steps: 1
+report_to: none
