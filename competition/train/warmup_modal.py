@@ -105,12 +105,15 @@ def run_training(tag: str, max_steps: int, resume: bool, project: str, extra: li
     run = SCRATCH / "runs" / tag
     run.mkdir(parents=True, exist_ok=True)
     (SCRATCH / "tmp").mkdir(exist_ok=True)
-    command = ["python", "competition/train/sft_views.py", CONFIG, f"--output_dir={run}/out"]
-    if project:  # one W&B run per tag, which a resumed job carries on
-        command += ["--report_to=wandb", f"--project_name={project}", f"--run_name={tag}"]
-        os.environ.update({"WANDB_RUN_ID": tag, "WANDB_RESUME": "allow"})
-    else:
-        command += ["--report_to=none"]
+    config = Path("/workspace", CONFIG).read_text()
+    if project:  # Halo takes a tracker from the config file only, so the run gets its own copy that names it
+        if "\nreport_to: none\n" not in config:
+            raise ValueError(f"{CONFIG} no longer says `report_to: none`")
+        config = config.replace("\nreport_to: none\n", "\nreport_to: wandb\n")
+        os.environ.update({"WANDB_RUN_ID": tag, "WANDB_RESUME": "allow"})  # a resumed job carries on the same run
+    (run / "config.yaml").write_text(config)
+    command = ["python", "competition/train/sft_views.py", str(run / "config.yaml"), f"--output_dir={run}/out"]
+    command += [f"--project_name={project}", f"--run_name={tag}"] if project else []
     command += [f"--max_steps={max_steps}", "--logging_steps=1"] if max_steps else []
     command += ["--resume_from_checkpoint=true"] if resume else []
     command += extra
