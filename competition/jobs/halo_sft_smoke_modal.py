@@ -14,7 +14,12 @@ checkout's code at /workspace in place of the image's own Halo (`.git`, `.env` a
 - `modal run competition/jobs/halo_sft_smoke_modal.py::views`: the crop game's rows (`competition/train/rows.py`) on
   Halo's own data path: the token layout of a row of 3 views against its evaluation prompt, the moves' tokens, and a
   row of 5 views through `prepare_vlm_dataset` and `VLMDataCollator` under `varloop-views-lora.yaml` (CPU); writes
-  `smoke/views/check.json`."""
+  `smoke/views/check.json`.
+- `modal run competition/jobs/halo_sft_smoke_modal.py::views_rows`, then `::views_grad` and `::views_time` (both
+  `--detach`): the forward of `competition/zoom/views.py` under Halo's own load, through
+  `competition/train/check_views.py`: its loss and LoRA gradients against the stock forward, and a timed short run.
+- `modal run --detach competition/jobs/halo_sft_smoke_modal.py::views_train`: `competition/train/sft_views.py` on
+  `varloop-views-lora.yaml`, logged into `smoke/views/train/`."""
 
 import json
 import subprocess
@@ -25,7 +30,7 @@ import modal
 
 CONFIG = "competition/train/varloop-smoke-lora.yaml"
 VIEWS_CONFIG = "competition/train/varloop-views-lora.yaml"
-TRAINSET = "/mnt/halo/trainset/v0"  # the crop game's episode files and views
+TRAINSET = "/mnt/halo/trainset/v1"  # the crop game's episode files and views
 SCRATCH = Path("/mnt/halo")
 SMOKE = SCRATCH / "smoke"
 ROWS = SMOKE / "rows.jsonl"
@@ -159,27 +164,34 @@ def token_check() -> dict:
     return result
 
 
-@app.function(image=image, gpu="H200", cpu=16, memory=131072, volumes={str(SCRATCH): volume}, timeout=90 * 60)
-def train_run() -> int:
-    """`sft.py` on the smoke config, its output also in `smoke/job/train.log`, with `nvidia-smi` sampled every 5 s."""
+def run_logged(commands: list[list[str]], job: Path) -> list[int]:
+    """Each command in /workspace in turn, its output also in `<job>/train.log`, with `nvidia-smi` sampled every 5 s
+    into `<job>/nvidia_smi.csv`; the return codes, also in `<job>/exit.json`."""
     for sub in ("hf/datasets", "tmp"):
         (SCRATCH / sub).mkdir(parents=True, exist_ok=True)
-    JOB.mkdir(parents=True, exist_ok=True)
-    (JOB / "halo.json").write_text(json.dumps(imported_halo()))
-    started = time.time()
-    with open(JOB / "nvidia_smi.csv", "w") as smi, open(JOB / "train.log", "w") as log:
+    job.mkdir(parents=True, exist_ok=True)
+    (job / "halo.json").write_text(json.dumps(imported_halo()))
+    started, returncodes = time.time(), []
+    with open(job / "nvidia_smi.csv", "w") as smi, open(job / "train.log", "w") as log:
         sampler = subprocess.Popen(["nvidia-smi", "--query-gpu=timestamp,memory.used,utilization.gpu",
                                     "--format=csv,noheader", "-l", "5"], stdout=smi)
-        process = subprocess.Popen(["python", "scripts/training/sft.py", CONFIG, "--report_to=none"], cwd="/workspace",
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        for line in process.stdout:
-            print(line, end="", flush=True)
-            log.write(line)
-        returncode = process.wait()
+        for command in commands:
+            process = subprocess.Popen(command, cwd="/workspace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                       text=True)
+            for line in process.stdout:
+                print(line, end="", flush=True)
+                log.write(line)
+            returncodes.append(process.wait())
         sampler.terminate()
-    (JOB / "exit.json").write_text(json.dumps({"returncode": returncode, "seconds": time.time() - started}))
+    (job / "exit.json").write_text(json.dumps({"returncodes": returncodes, "seconds": time.time() - started}))
     volume.commit()
-    return returncode
+    return returncodes
+
+
+@app.function(image=image, gpu="H200", cpu=16, memory=131072, volumes={str(SCRATCH): volume}, timeout=90 * 60)
+def train_run() -> int:
+    """`sft.py` on the smoke config, logged into `smoke/job/`."""
+    return run_logged([["python", "scripts/training/sft.py", CONFIG, "--report_to=none"]], JOB)[0]
 
 
 @app.function(image=image, gpu="H200", cpu=8, memory=98304, volumes={str(SCRATCH): volume}, timeout=45 * 60)
@@ -359,6 +371,67 @@ def views_check() -> dict:
     return result
 
 
+VIEWS = SMOKE / "views"
+TIME_GAMES = 600  # the first games of the train episodes, one row each, for the timed run
+DATASET_LINE = "- /mnt/halo/trainset/v1/rows_train.jsonl\n"
+GC_LINES = "gradient_checkpointing_kwargs:\n  use_reentrant: true\n"
+
+
+def views_config(name: str, rows: Path, gradient_checkpointing: bool = True) -> Path:
+    """The views config on `rows`, with checkpointing on as it ships or off, written to `smoke/views/<name>.yaml`."""
+    text = Path("/workspace", VIEWS_CONFIG).read_text()
+    if DATASET_LINE not in text or GC_LINES not in text:
+        raise ValueError(f"{VIEWS_CONFIG} no longer holds the lines this job rewrites")
+    text = text.replace(DATASET_LINE, f"- {rows}\n")
+    if not gradient_checkpointing:
+        text = text.replace(GC_LINES, "gradient_checkpointing: false\n")
+    path = VIEWS / f"{name}.yaml"
+    path.write_text(text)
+    return path
+
+
+@app.function(image=image, cpu=4, memory=16384, volumes={str(SCRATCH): volume}, timeout=1200)
+def views_prep() -> dict:
+    """The rows and configs of the views checks, from the train episodes: `grad_rows.jsonl` (a row of one view, then
+    that view twice and three times) and `rows_600.jsonl` (`rows.py --rows-per-game 1` on the first games), with the
+    longest row any game's views give at three looks."""
+    import math
+    import sys
+
+    sys.path.insert(0, "/workspace/competition/train")
+    import rows as game_rows
+
+    VIEWS.mkdir(parents=True, exist_ok=True)
+    lines = Path(TRAINSET, "episodes_train.jsonl").read_text().splitlines()
+    games = [json.loads(line) for line in lines]
+    one = game_rows.game_rows(games[0], TRAINSET, [1])[0]
+    images, text = one["prompt"][0]["content"][:-1], one["prompt"][0]["content"][-1]
+    check_rows = []
+    for looks in (1, 2, 3):
+        row = json.loads(json.dumps(one))
+        row["prompt"][0]["content"] = [*images * looks, text]
+        row["id"] += f"-x{looks}"
+        check_rows.append(row)
+    (VIEWS / "grad_rows.jsonl").write_text("".join(json.dumps(row) + "\n" for row in check_rows))
+    (VIEWS / "episodes_head.jsonl").write_text("\n".join(lines[:TIME_GAMES]) + "\n")
+    result = subprocess.run(["python", "competition/train/rows.py", "--episodes", str(VIEWS / "episodes_head.jsonl"),
+                             "--out", str(VIEWS / "rows_600.jsonl"), "--rows-per-game", "1"], cwd="/workspace",
+                            capture_output=True, text=True, check=True)
+    widest = max(math.ceil(g["render"][0] / 40) * math.ceil(g["render"][1] / 40) for g in games)
+    configs = [views_config("grad-gc", VIEWS / "grad_rows.jsonl"),
+               views_config("grad-nogc", VIEWS / "grad_rows.jsonl", gradient_checkpointing=False),
+               views_config("time", VIEWS / "rows_600.jsonl")]
+    volume.commit()
+    return {"game": games[0]["id"], "grad_rows": [row["id"] for row in check_rows], "rows_600": result.stdout.strip(),
+            "image_tokens_per_view_max": widest, "configs": [str(path) for path in configs]}
+
+
+@app.function(image=image, gpu="H200", cpu=16, memory=131072, volumes={str(SCRATCH): volume}, timeout=90 * 60)
+def views_gpu(commands: list[list[str]], tag: str) -> list[int]:
+    """The commands in turn on one H200, logged into `smoke/views/<tag>/`, whose output directories must be new."""
+    return run_logged(commands, VIEWS / tag)
+
+
 def liger_ce_check() -> dict:
     """Whether the cross-entropy Halo routes `transformers.loss.loss_utils` through overwrites fp32 logits it is handed,
     as the model's own fp32 `.logits` are: the SFT trainer's entropy and token-accuracy metrics read them after it."""
@@ -400,6 +473,36 @@ def tokens() -> None:
 @app.local_entrypoint()
 def views() -> None:
     print(json.dumps(views_check.remote(), indent=1))
+
+
+@app.local_entrypoint()
+def views_rows() -> None:
+    print(json.dumps(views_prep.remote(), indent=1))
+
+
+@app.local_entrypoint()
+def views_grad() -> None:
+    """The gradient check, with checkpointing on, then off; `smoke/views/grad-{gc,nogc}.json`."""
+    commands = [["python", "competition/train/check_views.py", "grad", str(VIEWS / f"grad-{name}.json"),
+                 str(VIEWS / f"grad-{name}.yaml"), f"--output_dir={VIEWS}/grad-{name}-out", "--report_to=none"]
+                for name in ("gc", "nogc")]
+    print("spawned", views_gpu.spawn(commands, "grad").object_id)
+
+
+@app.local_entrypoint()
+def views_time(steps: int = 30) -> None:
+    """A timed run of `steps` steps on `rows_600.jsonl`; per micro-batch records in `smoke/views/time.jsonl`."""
+    command = ["python", "competition/train/check_views.py", "time", str(VIEWS / "time.jsonl"),
+               str(VIEWS / "time.yaml"), f"--output_dir={VIEWS}/time-out", f"--max_steps={steps}", "--logging_steps=1",
+               "--save_strategy=no", "--enable_efficiency_metrics=true", "--report_to=none"]
+    print("spawned", views_gpu.spawn([command], "time").object_id)
+
+
+@app.local_entrypoint()
+def views_train(config: str = VIEWS_CONFIG, tag: str = "train") -> None:
+    """`sft_views.py` on `config` (the views warm-up by default), logged into `smoke/views/<tag>/`."""
+    command = ["python", "competition/train/sft_views.py", config, "--report_to=none"]
+    print("spawned", views_gpu.spawn([command], tag).object_id)
 
 
 @app.local_entrypoint()

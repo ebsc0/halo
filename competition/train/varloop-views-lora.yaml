@@ -1,14 +1,15 @@
 # TML-d24-varloop-research -- the warm-up SFT on the crop game's rows (competition/train/rows.py): row k of a game
-# shows the views of passes 1 to k and answers with the move of pass k (competition/zoom/moves.py), or the click on
-# the last pass. One H200, EP1. Not run yet.
+# shows the view of pass k once per look so far and answers with the move of pass k (competition/zoom/moves.py), or
+# the click on the last pass. One H200, EP1. Not run yet.
 # From competition/train/varloop-smoke-lora.yaml, which ran: the same LoRA (r16 on the text tower's attention), the
 # same prefill `<|message_model|><|content_text|>` and reasoning effort `none` on every row.
-# A row carries 1 to 5 views of 924 to 992 image tokens each, 4,960 at most, plus about 100 text tokens. Image rows are
-# never packed or truncated: an over-long row raises at collation, so max_length has to hold the longest row. The
-# processor resizes nothing and sets no image limit, and min_pixels/max_pixels are refused for it.
-# As written, this trains the stock forward: each view is its own image block at its own positions. The pass-per-view
-# forward (competition/zoom/views.py) has to be installed by the script that launches it.
-# Launch: python scripts/training/sft.py competition/train/varloop-views-lora.yaml --report_to=none
+# A row carries 1 to 3 copies of one view of 928 to 975 image tokens (trainset/v1), 2,925 at most, plus under 100
+# text tokens. Image rows are never packed or truncated: an over-long row raises at collation, so max_length has to
+# hold the longest row; 4096 leaves room for longer instructions. The processor resizes nothing and sets no image
+# limit, and min_pixels/max_pixels are refused for it.
+# The pass-per-view forward (competition/zoom/views.py) runs a row of K copies at K passes over one view's positions;
+# competition/train/sft_views.py installs it. Plain sft.py would train each copy as its own image block.
+# Launch: python competition/train/sft_views.py competition/train/varloop-views-lora.yaml --report_to=none
 
 # --- Model ---
 model_name_or_path: thinkingmachines/TML-d24-varloop-research
@@ -20,9 +21,9 @@ use_peft: true
 lora_dropout: 0.0
 lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
 
-# --- Dataset (rows.py over trainset/v0/episodes_train.jsonl; the views are read where the rows name them) ---
+# --- Dataset (rows.py over trainset/v1/episodes_train.jsonl; the views are read where the rows name them) ---
 dataset:
-- /mnt/halo/trainset/v0/rows_train.jsonl
+- /mnt/halo/trainset/v1/rows_train.jsonl
 conversation_field: prompt
 reasoning_effort_field: reasoning_effort  # "none" on every row: "Thinking effort level: 0", as the evaluation renders
 assistant_message_template: "<|message_model|><|content_text|>"  # the evaluation prefills this
@@ -30,7 +31,7 @@ dataset_num_proc: 16
 
 # --- Sequence (one row a micro-batch, so a step's rows are never padded to the widest) ---
 packing: false
-max_length: 6144
+max_length: 4096
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 16
 gradient_checkpointing_kwargs:
@@ -46,7 +47,7 @@ num_train_epochs: 1.0
 output_dir: /mnt/halo/runs/varloop-views-lora
 save_strategy: steps
 save_steps: 250
-save_total_limit: 4
+save_total_limit: 12  # every checkpoint of one epoch, for the learning curve
 eval_strategy: "no"
 logging_steps: 10
 report_to: none

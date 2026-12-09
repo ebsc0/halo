@@ -3,7 +3,8 @@ into Halo chat rows. A game of K passes gives up to K rows. Row k shows the view
 the game has taken at it so far (the move `again` looks once more), so the number of images is the number of passes
 its answer is read after (`competition/zoom/views.py`). The views before it are left out: a new view starts the
 looped layers afresh, because the base model clicks far worse when the messages of a pass on another view reach it
-(`competition/jobs/views_probe.py`). Then comes the text of `varloop_passes_base.PROMPT` at the game's render size. The assistant text is the move of pass k as `competition/zoom/moves.py` writes it, as one text part; the
+(`competition/jobs/views_probe.py`). Then comes the text of `varloop_passes_base.PROMPT` at the game's render size.
+The assistant text is the move of pass k as `competition/zoom/moves.py` writes it, as one text part; the
 last pass writes the click. Every row renders at reasoning effort `none`. The rows name each view at `--image-root`,
 where training reads them: the episode files' own directory on the `halo-runs` volume.
 `python competition/train/rows.py --episodes episodes_dev.jsonl --out rows_dev.jsonl [--rows-per-game 2 --seed 7]`"""
@@ -47,12 +48,19 @@ def game_rows(game: dict, image_root: str, passes=None) -> list[dict]:
     return rows
 
 
-def drawn_passes(game: dict, rows_per_game: int | None, seed: int):
-    """`rows_per_game` pass indices of `game`, drawn without replacement and seeded by the game; None for all."""
+def drawn_passes(game: dict, rows_per_game: int | None, seed: int, again_weight: float = 1.0):
+    """`rows_per_game` pass indices of `game`, drawn without replacement and seeded by the game; None for all. A
+    pass that plays `again` is drawn `again_weight` times as often as another: whether to look again does not show
+    in the view, so such a row teaches less than a zoom or a click."""
     last = len(game["passes"])
     if rows_per_game is None or rows_per_game >= last:
         return None
-    return sorted(random.Random(f"{seed}:{game['id']}").sample(range(1, last + 1), rows_per_game))
+    rng, left, drawn = random.Random(f"{seed}:{game['id']}"), list(range(1, last + 1)), []
+    for _ in range(rows_per_game):
+        weights = [again_weight if game["passes"][k - 1]["move"] == "again" else 1.0 for k in left]
+        drawn.append(rng.choices(left, weights)[0])
+        left.remove(drawn[-1])
+    return sorted(drawn)
 
 
 def main() -> None:
@@ -61,22 +69,26 @@ def main() -> None:
     parser.add_argument("--out", required=True)
     parser.add_argument("--image-root", default="/mnt/halo/trainset/v1")
     parser.add_argument("--rows-per-game", type=int, default=None)
+    parser.add_argument("--again-weight", type=float, default=1.0)
     parser.add_argument("--seed", type=int, default=7)
     args = parser.parse_args()
     if args.rows_per_game is not None and args.rows_per_game < 1:
         raise SystemExit("--rows-per-game takes 1 or more")
     games = rows = 0
-    images = {}
+    images, kinds = {}, {}
     with open(args.episodes) as lines, open(args.out, "w") as out:
         for line in lines:
             game = json.loads(line)
             games += 1
-            for row in game_rows(game, args.image_root, drawn_passes(game, args.rows_per_game, args.seed)):
+            drawn = drawn_passes(game, args.rows_per_game, args.seed, args.again_weight)
+            for row in game_rows(game, args.image_root, drawn):
                 out.write(json.dumps(row) + "\n")
                 rows += 1
                 count = len(row["prompt"][0]["content"]) - 1
                 images[count] = images.get(count, 0) + 1
-    print(f"{games} games, {rows} rows; rows by image count: {dict(sorted(images.items()))}")
+                kind = moves.move_of(row["prompt"][1]["content"][0]["text"])[0].split(":")[0]
+                kinds[kind] = kinds.get(kind, 0) + 1
+    print(f"{games} games, {rows} rows; by image count: {dict(sorted(images.items()))}; by move: {dict(sorted(kinds.items()))}")
 
 
 if __name__ == "__main__":
