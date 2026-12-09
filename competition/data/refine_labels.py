@@ -1,14 +1,16 @@
 """Second pass over the raw labels that `label_groundcua.py` wrote. It adds rows to new files and changes none.
 `swap`: where one phrase was kept more than `--cap` times in one application, each extra row gets another element of
 the same screenshot, the one whose label that application has drawn least. `reword`: a kept phrase that starts with
-"open" and does not name a menu gets a second phrasing that starts with another verb. Muse Ember 1.1 writes and Jev
-scores, as in the first pass. Needs META_API_KEY, OPENROUTER_API_KEY and HF_TOKEN.
+"open" and does not name a menu gets a second phrasing that starts with another verb. `lengthen`: a seeded share of
+the kept elements, menus and window buttons left out, gets a longer instruction, of 6 to 8 or of 9 to 13 words. Muse Ember 1.1 writes and Jev scores, as
+in the first pass. Needs META_API_KEY, OPENROUTER_API_KEY and HF_TOKEN.
 `python competition/data/refine_labels.py swap --labels v0.jsonl --out swaps.jsonl --cache cache`"""
 
 import argparse
 import collections
 import json
 import random
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -19,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import label_groundcua as lg  # noqa: E402
 import rewrite_pilot as rp  # noqa: E402
 
+WINDOW_BUTTON = re.compile(r"\b(minimi[sz]e|maximi[sz]e|restore|close)\b.*\bwindow\b")
 STYLE_RULE = 'or the words "button", "icon" or "click".'
 NO_OPEN_PROMPT = rp.WRITE_PROMPT.replace(
     STYLE_RULE, STYLE_RULE[:-1] + ';\n- do not start with the verb "open": use another verb that fits what the element does.')
@@ -83,9 +86,11 @@ def pick_swaps(rows: list, extra: list, cache: Path, seed: int, workers: int) ->
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=("swap", "reword"))
+    parser.add_argument("mode", choices=("swap", "reword", "lengthen"))
     parser.add_argument("--labels", required=True, help="the raw labels of the first pass")
-    parser.add_argument("--swaps", help="reword: the rows of the swap pass, whose phrases are reworded too")
+    parser.add_argument("--swaps", help="reword, lengthen: the rows of the swap pass, which take part too")
+    parser.add_argument("--share", type=float, default=0.55, help="lengthen: share of the eligible elements")
+    parser.add_argument("--longest-share", type=float, default=0.28, help="lengthen: share of those at 9 to 13 words")
     parser.add_argument("--out", required=True)
     parser.add_argument("--cache", required=True)
     parser.add_argument("--keep", type=float, default=0.8, help="Jev score from which a phrase is kept")
@@ -111,8 +116,16 @@ def main() -> None:
         swapped = {element(row) for row in extra}
         todo = [r for r in kept(rows, args.keep) if element(r) not in swapped]
         todo += kept(read(args.swaps), args.keep) if args.swaps else []
-        todo = [r for r in todo if r["phrase"].split()[0] == "open" and r["phrase"].split()[-1] != "menu"]
-        todo = sorted(todo, key=element)[:args.limit or None]
+        if args.mode == "reword":
+            todo = [r for r in todo if r["phrase"].split()[0] == "open" and r["phrase"].split()[-1] != "menu"]
+            todo = sorted(todo, key=element)
+        else:  # a longer instruction for a menu or a window button would only be padding
+            todo = [r for r in todo if r["phrase"].split()[-1] != "menu" and not WINDOW_BUTTON.search(r["phrase"])]
+            print(f"{len(todo)} elements can take a longer instruction", flush=True)
+            rng = random.Random(args.seed)
+            todo = rng.sample(sorted(todo, key=element), round(args.share * len(todo)))
+            todo = [{**r, "band": "9to13" if rng.random() < args.longest_share else "6to8"} for r in todo]
+        todo = todo[:args.limit or None]
         prompt = NO_OPEN_PROMPT
     done = {element(row) for row in read(out)} if out.exists() else set()
     todo = [item for item in todo if element(item) not in done]
@@ -120,8 +133,9 @@ def main() -> None:
 
     def work(item: dict) -> list:
         img = Image.open(lg.fetch(item["image"], cache)).convert("RGB")
-        phrase = lg.write(img, item["app"], item["label"], item["bbox"], prompt)
-        fits = lg.valid(phrase) and not (args.mode == "reword" and phrase.split()[0] == "open")
+        longer = args.mode == "lengthen"
+        phrase = lg.write(img, item["app"], item["label"], item["bbox"], rp.LONG_PROMPTS[item["band"]] if longer else prompt)
+        fits = lg.valid(phrase, most=14 if longer else 8) and not (args.mode == "reword" and phrase.split()[0] == "open")
         score, cost = lg.check(img, item["app"], item["label"], item["bbox"], phrase) if fits else (None, 0.0)
         row = {key: item[key] for key in ("screen", "split", "app", "image", "size", "id", "bbox", "label", "category",
                                           "icon_like")}
@@ -130,6 +144,8 @@ def main() -> None:
             row["replaces"] = item["replaces"]
         else:
             row["first"] = {"phrase": item["phrase"], "jev": item["jev"]}
+        if longer:
+            row["band"] = item["band"]
         return [row]
 
     lg.run(todo, work, out, args.workers)

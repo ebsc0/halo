@@ -42,6 +42,8 @@ WRITERS = {  # name: (endpoint, model, tier)
     "gptterra": (OPENROUTER, "openai/gpt-6.1-terra", "stronger"),
     "gptsol": (OPENROUTER, "openai/gpt-6.2-sol", "stronger"),
     "ember11": (META, "muse-ember-1.1", "cheap"),
+    "ember11_6to8": (META, "muse-ember-1.1", "cheap"),
+    "ember11_9to13": (META, "muse-ember-1.1", "cheap"),
 }
 CHECKERS = {"nemotron": (NEBIUS, "nvidia/Nemotron-3.5-Super-VL"), "gemma3": (NEBIUS, "google/gemma-3-27b-it")}
 JUDGE = (OPENROUTER, "google/gemini-4-neon")
@@ -63,6 +65,38 @@ Trash -> delete the selected item
 Word Wrap -> turn on word wrap
 
 Reply with the instruction only."""
+
+_LONG_EXAMPLES = {
+    "6to8": ("make the selected text in the document bold", "add a new layer to the image",
+             "zoom in on the canvas for detail", "move the selected item to the trash",
+             "turn on word wrap in the editor"),
+    "9to13": ("make the text that is selected in the document bold",
+              "add a new empty layer on top of the current image",
+              "zoom in on the canvas to see the drawing in more detail",
+              "move the item that is selected in the list to the trash",
+              "turn on word wrap so that long lines fit in the editor"),
+}
+# Longer instructions, by band of words: the benchmark's instructions run to 6 words or more three times in ten.
+LONG_PROMPTS = {
+    band: f"""The image shows part of the application "{{app}}". One element is outlined in red. Its label in the \
+interface is "{{label}}".
+
+Write the instruction a user would give an assistant so that it clicks this element, the way a user writes when \
+being specific. Rules:
+- one instruction of {band.split("to")[0]} to {band.split("to")[1]} words that starts with a verb, in lowercase;
+- say what the user wants done and what it applies to, in this application's terms;
+- every detail must be true of this element on this screen: add nothing that the label and the image do not show;
+- do not fill the length with the application's name or with the words "application", "window" or "interface";
+- do not say where it is on the screen, what it looks like, or the words "button", "icon" or "click".
+
+Examples of the style (label -> instruction):
+""" + "\n".join(f"{label} -> {example}" for label, example in
+                 zip(("Bold", "New Layer", "Zoom In", "Trash", "Word Wrap"), examples)) + """
+
+Reply with the instruction only."""
+    for band, examples in _LONG_EXAMPLES.items()
+}
+WRITER_PROMPTS = {"ember11_6to8": LONG_PROMPTS["6to8"], "ember11_9to13": LONG_PROMPTS["9to13"]}  # others: WRITE_PROMPT
 
 CHECK_PROMPT = """The image shows part of the application "{app}". Several elements are outlined and numbered.
 
@@ -278,7 +312,8 @@ def main() -> None:
         item = by_n[int(n)]
         endpoint, model, _ = writers[writer]
         image, _ = view(screen(item), item["bbox"])
-        text, usage = chat(endpoint, model, WRITE_PROMPT.format(app=item["app"], label=item["label"]), image,
+        prompt = WRITER_PROMPTS.get(writer, WRITE_PROMPT)
+        text, usage = chat(endpoint, model, prompt.format(app=item["app"], label=item["label"]), image,
                            max_tokens=1500, temperature=0.3)
         return {"phrase": clean(text), "raw": text[:200], "cost": usage.get("cost")}
 

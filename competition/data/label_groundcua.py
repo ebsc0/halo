@@ -54,8 +54,8 @@ def write(img, app: str, label: str, box, prompt: str = rp.WRITE_PROMPT) -> str:
     return rp.clean(ember(prompt.format(app=app, label=label), big))
 
 
-def valid(phrase: str) -> bool:
-    return bool(phrase) and 2 <= len(phrase.split()) <= 8
+def valid(phrase: str, most: int = 8) -> bool:
+    return bool(phrase) and 2 <= len(phrase.split()) <= most
 
 
 def check(img, app: str, label: str, box, phrase: str):
