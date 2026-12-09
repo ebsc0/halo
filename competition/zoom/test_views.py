@@ -80,8 +80,9 @@ def test_one_image_k_times_is_upstream_at_k_passes(model, upstream_forward, pass
     torch.testing.assert_close(kept(got, passes), expected, atol=1e-5, rtol=1e-5)
 
 
-def test_passes_differ_and_depend_on_every_image(model, upstream_forward):
+def test_with_messages_every_image_reaches_the_output(model, upstream_forward, monkeypatch):
     first, second = pixels(1), pixels(2)
+    monkeypatch.setattr(views, "MESSAGES", "all")
 
     def run(*pictures):
         with torch.no_grad():
@@ -94,9 +95,9 @@ def test_passes_differ_and_depend_on_every_image(model, upstream_forward):
     assert not torch.allclose(both, upstream_logits(model, upstream_forward, second, 1), atol=1e-4)
 
 
-def test_with_no_messages_a_new_image_starts_afresh(model, upstream_forward, monkeypatch):
+def test_a_new_image_starts_afresh(model, upstream_forward):
     first, second = pixels(1), pixels(2)
-    monkeypatch.setattr(views, "MESSAGES", "none")
+    assert views.MESSAGES == "none"
     with torch.no_grad():
         got = model(input_ids=row(3), pixel_values=torch.cat([first, second, second]), image_grid_thw=grid(3),
                     use_cache=False).logits

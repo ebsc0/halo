@@ -2,8 +2,8 @@
 
 A view is a window of the screenshot named by its path from the whole screen: `()` is the whole screen and each
 number 1 to 9 picks one of the nine half-size windows of the view before it, a quarter apart, in reading order.
-Every view of a screenshot is shown at one size (`render_size`), so a pass through the looped layers can look at a
-different view over the same token positions. After each pass the player makes one move:
+Every view of a screenshot is shown at one size (`render_size`). After each pass through the looped layers the
+player makes one move:
 
 - `zoom:n` looks at window `n` of the current view,
 - `side:n` looks at window `n` of the view one step up, when the current window was the wrong one,
@@ -18,7 +18,7 @@ import random
 PATCH = 40  # pixels along one side of an image token
 BUDGET = 960  # image tokens a view is shown at
 MAX_UPSCALE = 4.0  # a view is never magnified past this, which bounds the depth
-MAX_PASSES = 5  # the checkpoint was trained with 1 to 5 passes through its looped layers
+MAX_PASSES = 6  # passes of one game: four views deep, with three looks at the last one
 MIN_TARGET_PX = 80  # the teacher zooms until the target's longer side is shown at least this large,
 MIN_TARGET_SHORT_PX = 20  # and its shorter side at least this large, so that a thin text label can be read
 

@@ -3,9 +3,11 @@
 Upstream runs the looped layers `loop_num_passes` times over one input. After `install()`, a row that holds K
 images runs K passes, and pass k looks at image k: the K image messages share the token positions of the first, so
 the sequence the layers see is as long as a row with one image. Every pass after the first restarts from the states
-that the layers before the loop compute for its own image, and takes the messages of the pass before it, as
-upstream's passes do. A row with one image repeated K times is upstream's forward at K passes, and a row with no
-image runs upstream's forward unchanged.
+that the layers before the loop compute for its own image. A pass on the image of the pass before it takes that
+pass's messages, as upstream's passes do, so a row with one image repeated K times is upstream's forward at K
+passes. A pass on a new image takes no messages and so starts afresh (`MESSAGES`): the base model clicks far worse
+when the messages of a pass on another view reach it (`competition/jobs/views_probe.py`). A row with no image runs
+upstream's forward unchanged.
 
 The output keeps the row's own length, with zeros at the positions of the images after the first, so labels, the
 loss and `logits_to_keep` work as they do upstream. Nothing is cached: a caller that generates decodes one token
@@ -18,7 +20,7 @@ import torch
 from transformers.models.inkling2_loop import modeling_inkling2_loop as modeling
 
 BEFORE, AFTER = 2, 1  # tokens of an image message around its image tokens: two that open it and one that closes it
-MESSAGES = "all"  # which positions take the last pass's messages when the image changes: "all", "text" or "none"
+MESSAGES = "none"  # which positions take the last pass's messages when the image changes: "none", "text" or "all"
 
 
 def image_messages(row: torch.Tensor, image_token_id: int) -> list[tuple[int, int]]:

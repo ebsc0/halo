@@ -1,7 +1,9 @@
-"""Turns the crop game's episode files (`trainset/v0/episodes_<split>.jsonl` from `competition/data/build_trainset.py`)
-into Halo chat rows. A game of K passes gives up to K rows. Row k shows the views of passes 1 to k as image parts, in
-order, so a view looked at again appears again. Then comes the text of `varloop_passes_base.PROMPT` at the game's
-render size. The assistant text is the move of pass k as `competition/zoom/moves.py` writes it, as one text part; the
+"""Turns the crop game's episode files (`trainset/v1/episodes_<split>.jsonl` from `competition/data/build_trainset.py`)
+into Halo chat rows. A game of K passes gives up to K rows. Row k shows the view of pass k as one image part per look
+the game has taken at it so far (the move `again` looks once more), so the number of images is the number of passes
+its answer is read after (`competition/zoom/views.py`). The views before it are left out: a new view starts the
+looped layers afresh, because the base model clicks far worse when the messages of a pass on another view reach it
+(`competition/jobs/views_probe.py`). Then comes the text of `varloop_passes_base.PROMPT` at the game's render size. The assistant text is the move of pass k as `competition/zoom/moves.py` writes it, as one text part; the
 last pass writes the click. Every row renders at reasoning effort `none`. The rows name each view at `--image-root`,
 where training reads them: the episode files' own directory on the `halo-runs` volume.
 `python competition/train/rows.py --episodes episodes_dev.jsonl --out rows_dev.jsonl [--rows-per-game 2 --seed 7]`"""
@@ -26,7 +28,10 @@ def game_rows(game: dict, image_root: str, passes=None) -> list[dict]:
     text = PROMPT.format(instruction=game["instruction"], w=w, h=h)
     rows = []
     for k in range(1, last + 1) if passes is None else passes:
-        images = [{"type": "image", "image": f"{image_root}/{one['image']}"} for one in played[:k]]
+        looks = 1  # passes on this view so far, this one included
+        while looks < k and played[k - 1 - looks]["path"] == played[k - 1]["path"]:
+            looks += 1
+        images = [{"type": "image", "image": f"{image_root}/{played[k - 1]['image']}"}] * looks
         move = played[k - 1]["move"]
         if (move == "click") != (k == last):
             raise ValueError(f"game {game['id']}: pass {k} of {last} plays {move}")
@@ -54,7 +59,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--episodes", required=True)
     parser.add_argument("--out", required=True)
-    parser.add_argument("--image-root", default="/mnt/halo/trainset/v0")
+    parser.add_argument("--image-root", default="/mnt/halo/trainset/v1")
     parser.add_argument("--rows-per-game", type=int, default=None)
     parser.add_argument("--seed", type=int, default=7)
     args = parser.parse_args()
