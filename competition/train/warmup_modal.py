@@ -7,7 +7,8 @@ crop game, with this checkout mounted over the Halo image's own.
 - `modal run --detach competition/train/warmup_modal.py::train --tag a` trains into `runs/<tag>/` on the volume and
   saves it every five minutes. `--max-steps 3` is a dry run, and `--resume` carries on from the newest checkpoint.
   The run logs to Weights & Biases through Halo, as run `<tag>` of `--project`: WANDB_API_KEY is read from the
-  local environment and passed as a secret of the job. `--no-track` logs nowhere."""
+  local environment and passed as a secret of the job. `--no-track` logs nowhere. `--extra "--lora_r=64
+  --lora_alpha=128"` passes further settings to Halo's SFT."""
 
 import json
 import os
@@ -100,7 +101,7 @@ def build_rows(rows_per_game: int, again_weight: float, seed: int) -> dict:
 
 @app.function(image=image, gpu="H200", cpu=8, memory=49152, volumes={str(SCRATCH): volume}, secrets=[tracker_key],
               timeout=14 * 3600)
-def run_training(tag: str, max_steps: int, resume: bool, project: str) -> int:
+def run_training(tag: str, max_steps: int, resume: bool, project: str, extra: list[str]) -> int:
     run = SCRATCH / "runs" / tag
     run.mkdir(parents=True, exist_ok=True)
     (SCRATCH / "tmp").mkdir(exist_ok=True)
@@ -112,6 +113,7 @@ def run_training(tag: str, max_steps: int, resume: bool, project: str) -> int:
         command += ["--report_to=none"]
     command += [f"--max_steps={max_steps}", "--logging_steps=1"] if max_steps else []
     command += ["--resume_from_checkpoint=true"] if resume else []
+    command += extra
     with (run / "train.log").open("a") as log:
         log.write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')} {' '.join(command)}\n")
         log.flush()
@@ -131,8 +133,8 @@ def rows(rows_per_game: int = 1, again_weight: float = 0.25, seed: int = 7) -> N
 
 @app.local_entrypoint()
 def train(tag: str, max_steps: int = 0, resume: bool = False, project: str = "halo-competition",
-          track: bool = True) -> None:
+          track: bool = True, extra: str = "") -> None:
     if track and not os.environ.get("WANDB_API_KEY"):
         raise SystemExit("WANDB_API_KEY is not set: load .env first, or pass --no-track to log nowhere")
     # `spawn`: a call the local process waits on is cancelled when that process loses its connection.
-    print("spawned", run_training.spawn(tag, max_steps, resume, project if track else "").object_id)
+    print("spawned", run_training.spawn(tag, max_steps, resume, project if track else "", extra.split()).object_id)
