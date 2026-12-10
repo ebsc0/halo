@@ -1,17 +1,21 @@
-"""Launches the supervised warm-up on Modal: Halo's SFT with one image per pass (`sft_views.py`) on the rows of the
-crop game, with this checkout mounted over the Halo image's own.
+"""Launches training runs on Modal: Halo's SFT (`sft_views.py`) or Halo's offline GRPO (`grpo_views.py`), both with one
+image per pass, on the crop game's data, with this checkout mounted over the Halo image's own.
 
 - `modal run competition/train/warmup_modal.py::rows` builds `trainset/v1/rows_train.jsonl` on the `halo-runs`
   volume with `rows.py` and checks every row against its game: the images exist, a row shows one view, a zoom or a
   sideways step goes to a window that holds the target, and a click lands inside it.
 - `modal run --detach competition/train/warmup_modal.py::train --tag a` trains into `runs/<tag>/` on the volume and
-  saves it every five minutes. `--max-steps 3` is a dry run, and `--resume` carries on from the newest checkpoint.
-  The run logs to Weights & Biases through Halo, as run `<tag>` of `--project`: WANDB_API_KEY is read from the
-  local environment and passed as a secret of the job. `--no-track` logs nowhere. `--extra "--lora_r=64
-  --lora_alpha=128"` passes further settings to Halo's SFT."""
+  saves it every five minutes. `--script sft` (the default) or `--script grpo` picks the trainer, `--config <path in
+  the repo>` its config (by default `varloop-views-lora.yaml` or `varloop-grpo-lora.yaml`), `--dataset <path on the
+  volume>` the data in place of the config's own, and `--init-adapter <path on the volume>` starts the LoRA from a
+  saved adapter. `--max-steps 3` is a dry run, and `--resume` carries on from the run's newest checkpoint, whose own
+  adapter it restores in place of `--init-adapter`'s. The run logs to Weights & Biases through Halo, as run `<tag>`
+  of `--project`: WANDB_API_KEY is read from the local environment and passed as a secret of the job. `--no-track`
+  logs nowhere. `--extra "--lora_r=64 --lora_alpha=128"` passes further settings to Halo."""
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -20,6 +24,8 @@ from pathlib import Path
 import modal
 
 CONFIG = "competition/train/varloop-views-lora.yaml"
+SCRIPTS = {"sft": ("competition/train/sft_views.py", CONFIG),
+           "grpo": ("competition/train/grpo_views.py", "competition/train/varloop-grpo-lora.yaml")}
 SCRATCH = Path("/mnt/halo")
 TRAINSET = SCRATCH / "trainset" / "v1"
 ROWS = TRAINSET / "rows_train.jsonl"  # the config's dataset
@@ -99,20 +105,39 @@ def build_rows(rows_per_game: int, again_weight: float, seed: int) -> dict:
     return record
 
 
+def run_config(source: str, track: bool, dataset: str) -> str:
+    """The run's own copy of the config `source`: naming the tracker, which Halo takes from the config file only, and
+    `dataset` in place of the config's one dataset. Raises where the config holds neither as this expects."""
+    config = Path("/workspace", source).read_text()
+    if track:
+        if "\nreport_to: none\n" not in config:
+            raise ValueError(f"{source} no longer says `report_to: none`")
+        config = config.replace("\nreport_to: none\n", "\nreport_to: wandb\n")
+    if dataset:
+        if not Path(dataset).is_file():
+            raise ValueError(f"--dataset {dataset} is not a file on the volume")
+        blocks = re.findall(r"^dataset:\n((?:- .*\n)+)", config, flags=re.MULTILINE)
+        if len(blocks) != 1 or blocks[0].count("\n") != 1:
+            raise ValueError(f"{source} must name one dataset, as `dataset:` and one `- <path>` line, to replace it")
+        config = config.replace(f"dataset:\n{blocks[0]}", f"dataset:\n- {dataset}\n")
+    return config
+
+
 @app.function(image=image, gpu="H200", cpu=8, memory=49152, volumes={str(SCRATCH): volume}, secrets=[tracker_key],
               timeout=14 * 3600)
-def run_training(tag: str, max_steps: int, resume: bool, project: str, extra: list[str]) -> int:
+def run_training(tag: str, max_steps: int, resume: bool, project: str, extra: list[str], script: str = "sft",
+                 config: str = "", init_adapter: str = "", dataset: str = "") -> int:
     run = SCRATCH / "runs" / tag
     run.mkdir(parents=True, exist_ok=True)
     (SCRATCH / "tmp").mkdir(exist_ok=True)
-    config = Path("/workspace", CONFIG).read_text()
-    if project:  # Halo takes a tracker from the config file only, so the run gets its own copy that names it
-        if "\nreport_to: none\n" not in config:
-            raise ValueError(f"{CONFIG} no longer says `report_to: none`")
-        config = config.replace("\nreport_to: none\n", "\nreport_to: wandb\n")
+    entry, default_config = SCRIPTS[script]
+    if init_adapter and not Path(init_adapter, "adapter_model.safetensors").is_file():
+        raise ValueError(f"--init-adapter {init_adapter} holds no adapter_model.safetensors")
+    (run / "config.yaml").write_text(run_config(config or default_config, bool(project), dataset))
+    if project:
         os.environ.update({"WANDB_RUN_ID": tag, "WANDB_RESUME": "allow"})  # a resumed job carries on the same run
-    (run / "config.yaml").write_text(config)
-    command = ["python", "competition/train/sft_views.py", str(run / "config.yaml"), f"--output_dir={run}/out"]
+    command = ["python", entry, str(run / "config.yaml"), f"--output_dir={run}/out"]
+    command += [f"--init_adapter={init_adapter}"] if init_adapter else []
     command += [f"--project_name={project}", f"--run_name={tag}"] if project else []
     command += [f"--max_steps={max_steps}", "--logging_steps=1"] if max_steps else []
     command += ["--resume_from_checkpoint=true"] if resume else []
@@ -136,8 +161,15 @@ def rows(rows_per_game: int = 1, again_weight: float = 0.25, seed: int = 7) -> N
 
 @app.local_entrypoint()
 def train(tag: str, max_steps: int = 0, resume: bool = False, project: str = "halo-competition",
-          track: bool = True, extra: str = "") -> None:
+          track: bool = True, extra: str = "", script: str = "sft", config: str = "", init_adapter: str = "",
+          dataset: str = "") -> None:
+    if script not in SCRIPTS:
+        raise SystemExit(f"--script is one of {sorted(SCRIPTS)}, not {script!r}")
+    if config and not Path(checkout, config).is_file():
+        raise SystemExit(f"--config {config} is not a file of the checkout")
     if track and not os.environ.get("WANDB_API_KEY"):
         raise SystemExit("WANDB_API_KEY is not set: load .env first, or pass --no-track to log nowhere")
     # `spawn`: a call the local process waits on is cancelled when that process loses its connection.
-    print("spawned", run_training.spawn(tag, max_steps, resume, project if track else "", extra.split()).object_id)
+    call = run_training.spawn(tag, max_steps, resume, project if track else "", extra.split(), script, config,
+                              init_adapter, dataset)
+    print("spawned", call.object_id)
