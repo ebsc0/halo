@@ -48,14 +48,15 @@ def game_rows(game: dict, image_root: str, passes=None) -> list[dict]:
     return rows
 
 
-def drawn_passes(game: dict, rows_per_game: int | None, seed: int, again_weight: float = 1.0):
+def drawn_passes(game: dict, rows_per_game: int | None, seed: int, again_weight: float = 1.0, used=frozenset()):
     """`rows_per_game` pass indices of `game`, drawn without replacement and seeded by the game; None for all. A
     pass that plays `again` is drawn `again_weight` times as often as another: whether to look again does not show
-    in the view, so such a row teaches less than a zoom or a click."""
+    in the view, so such a row teaches less than a zoom or a click. A pass whose row id is in `used` is not drawn."""
     last = len(game["passes"])
-    if rows_per_game is None or rows_per_game >= last:
-        return None
-    rng, left, drawn = random.Random(f"{seed}:{game['id']}"), list(range(1, last + 1)), []
+    left = [k for k in range(1, last + 1) if f"{game['id']}-{k}" not in used]
+    if rows_per_game is None or rows_per_game >= len(left):
+        return left if used else None
+    rng, drawn = random.Random(f"{seed}:{game['id']}"), []
     for _ in range(rows_per_game):
         weights = [again_weight if game["passes"][k - 1]["move"] == "again" else 1.0 for k in left]
         drawn.append(rng.choices(left, weights)[0])
@@ -70,24 +71,28 @@ def main() -> None:
     parser.add_argument("--image-root", default="/mnt/halo/trainset/v1")
     parser.add_argument("--rows-per-game", type=int, default=None)
     parser.add_argument("--again-weight", type=float, default=1.0)
+    parser.add_argument("--exclude", help="a rows file of an earlier run: its rows are not written again")
+    parser.add_argument("--limit", type=int, default=0, help="keep this many rows of the shuffled output")
     parser.add_argument("--seed", type=int, default=7)
     args = parser.parse_args()
     if args.rows_per_game is not None and args.rows_per_game < 1:
         raise SystemExit("--rows-per-game takes 1 or more")
     games = 0
+    used = frozenset(json.loads(line)["id"] for line in open(args.exclude)) if args.exclude else frozenset()
     images, kinds, written = {}, {}, []
     with open(args.episodes) as lines:
         for line in lines:
             game = json.loads(line)
             games += 1
-            drawn = drawn_passes(game, args.rows_per_game, args.seed, args.again_weight)
-            for row in game_rows(game, args.image_root, drawn):
-                written.append(json.dumps(row))
-                count = len(row["prompt"][0]["content"]) - 1
-                images[count] = images.get(count, 0) + 1
-                kind = moves.move_of(row["prompt"][1]["content"][0]["text"])[0].split(":")[0]
-                kinds[kind] = kinds.get(kind, 0) + 1
+            drawn = drawn_passes(game, args.rows_per_game, args.seed, args.again_weight, used)
+            written += [json.dumps(row) for row in game_rows(game, args.image_root, drawn)]
     random.Random(args.seed).shuffle(written)  # the episode files run application by application
+    written = written[:args.limit or None]
+    for row in map(json.loads, written):
+        count = len(row["prompt"][0]["content"]) - 1
+        images[count] = images.get(count, 0) + 1
+        kind = moves.move_of(row["prompt"][1]["content"][0]["text"])[0].split(":")[0]
+        kinds[kind] = kinds.get(kind, 0) + 1
     Path(args.out).write_text("\n".join(written) + "\n")
     print(f"{games} games, {len(written)} rows; by image count: {dict(sorted(images.items()))}; "
           f"by move: {dict(sorted(kinds.items()))}")

@@ -1,8 +1,9 @@
 """Launches training runs on Modal: Halo's SFT (`sft_views.py`) or Halo's offline GRPO (`grpo_views.py`), both with one
 image per pass, on the crop game's data, with this checkout mounted over the Halo image's own.
 
-- `modal run competition/train/warmup_modal.py::rows` builds `trainset/v1/rows_train.jsonl` on the `halo-runs`
-  volume with `rows.py` and checks every row against its game: the images exist, a row shows one view, a zoom or a
+- `modal run competition/train/warmup_modal.py::rows` builds `trainset/<--trainset>/<--name>.jsonl` on the
+  `halo-runs` volume with `rows.py` (v1 and `rows_train` by default; it never overwrites a rows file) and checks
+  every row against its game: the images exist, a row shows one view, a zoom or a
   sideways step goes to a window that holds the target, and a click lands inside it.
 - `modal run --detach competition/train/warmup_modal.py::train --tag a` trains into `runs/<tag>/` on the volume and
   saves it every five minutes. `--script sft` (the default) or `--script grpo` picks the trainer, `--config <path in
@@ -16,9 +17,11 @@ image per pass, on the crop game's data, with this checkout mounted over the Hal
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 import modal
@@ -27,8 +30,6 @@ CONFIG = "competition/train/varloop-views-lora.yaml"
 SCRIPTS = {"sft": ("competition/train/sft_views.py", CONFIG),
            "grpo": ("competition/train/grpo_views.py", "competition/train/varloop-grpo-lora.yaml")}
 SCRATCH = Path("/mnt/halo")
-TRAINSET = SCRATCH / "trainset" / "v1"
-ROWS = TRAINSET / "rows_train.jsonl"  # the config's dataset
 LEFT_OUT = {"Blender", "PyCharm", "VSCode"}  # applications the training data shares with ScreenSpot-Pro
 IGNORE = [".git", ".env", ".venv", ".pytest_cache", "**/__pycache__", "halo_competition_*.md", "checkpoints"]
 
@@ -94,13 +95,24 @@ def check_rows(rows_path: Path, episodes_path: Path) -> dict:
 
 
 @app.function(image=image, cpu=4, memory=16384, volumes={str(SCRATCH): volume}, timeout=3600)
-def build_rows(rows_per_game: int, again_weight: float, seed: int) -> dict:
-    command = ["python", "competition/train/rows.py", "--episodes", str(TRAINSET / "episodes_train.jsonl"),
-               "--out", str(ROWS), "--image-root", str(TRAINSET), "--rows-per-game", str(rows_per_game),
-               "--again-weight", str(again_weight), "--seed", str(seed)]
+def build_rows(trainset: str, name: str, rows_per_game: int, again_weight: float, seed: int, exclude: str,
+               limit: int) -> dict:
+    root = SCRATCH / "trainset" / trainset
+    out = root / f"{name}.jsonl"
+    if out.exists():
+        raise ValueError(f"{out} exists: a run may be reading it, so pick another --name")
+    command = ["python", "competition/train/rows.py", "--episodes", str(root / "episodes_train.jsonl"),
+               "--out", str(out), "--image-root", str(root), "--rows-per-game", str(rows_per_game),
+               "--again-weight", str(again_weight), "--seed", str(seed), "--limit", str(limit)]
+    command += ["--exclude", exclude] if exclude else []
     subprocess.run(command, cwd="/workspace", check=True)
-    record = {"command": command[1:], **check_rows(ROWS, TRAINSET / "episodes_train.jsonl")}
-    ROWS.with_suffix(".json").write_text(json.dumps(record, indent=1))
+    record = {"command": command[1:], **check_rows(out, root / "episodes_train.jsonl")}
+    if exclude:  # no row of the earlier run may come back
+        earlier = {json.loads(line)["id"] for line in open(exclude)}
+        record["rows_also_in_exclude"] = sum(json.loads(line)["id"] in earlier for line in out.open())
+        if record["rows_also_in_exclude"]:
+            raise ValueError(f"{record['rows_also_in_exclude']} rows of {out} are also in {exclude}")
+    out.with_suffix(".json").write_text(json.dumps(record, indent=1))
     volume.commit()
     return record
 
@@ -126,10 +138,20 @@ def run_config(source: str, track: bool, dataset: str) -> str:
 @app.function(image=image, gpu="H200", cpu=8, memory=49152, volumes={str(SCRATCH): volume}, secrets=[tracker_key],
               timeout=14 * 3600)
 def run_training(tag: str, max_steps: int, resume: bool, project: str, extra: list[str], script: str = "sft",
-                 config: str = "", init_adapter: str = "", dataset: str = "") -> int:
+                 config: str = "", init_adapter: str = "", dataset: str = "", launch: str = "") -> int:
     run = SCRATCH / "runs" / tag
     run.mkdir(parents=True, exist_ok=True)
     (SCRATCH / "tmp").mkdir(exist_ok=True)
+    # Modal runs a job again from the start when it preempts its container. The launch id tells that apart from a
+    # new launch under a tag that is taken: the first carries on from the newest checkpoint, the second is refused.
+    out, mark = run / "out", run / "launch.json"
+    again = mark.exists() and json.loads(mark.read_text())["launch"] == launch
+    if out.exists() and any(out.iterdir()) and not (resume or again):
+        raise ValueError(f"runs/{tag} holds another run: pick a new --tag, or pass --resume to carry it on")
+    if again and not any(out.glob("checkpoint-*")):
+        shutil.rmtree(out, ignore_errors=True)  # preempted before its first checkpoint: start again
+    resume = resume or (again and any(out.glob("checkpoint-*")))
+    mark.write_text(json.dumps({"launch": launch}))
     entry, default_config = SCRIPTS[script]
     if init_adapter and not Path(init_adapter, "adapter_model.safetensors").is_file():
         raise ValueError(f"--init-adapter {init_adapter} holds no adapter_model.safetensors")
@@ -155,14 +177,16 @@ def run_training(tag: str, max_steps: int, resume: bool, project: str, extra: li
 
 
 @app.local_entrypoint()
-def rows(rows_per_game: int = 1, again_weight: float = 0.25, seed: int = 7) -> None:
-    print(json.dumps(build_rows.remote(rows_per_game, again_weight, seed), indent=1))
+def rows(trainset: str = "v1", name: str = "rows_train", rows_per_game: int = 1, again_weight: float = 0.25,
+         seed: int = 7, exclude: str = "", limit: int = 0) -> None:
+    record = build_rows.remote(trainset, name, rows_per_game, again_weight, seed, exclude, limit)
+    print(json.dumps(record, indent=1))
 
 
 @app.local_entrypoint()
 def train(tag: str, max_steps: int = 0, resume: bool = False, project: str = "halo-competition",
           track: bool = True, extra: str = "", script: str = "sft", config: str = "", init_adapter: str = "",
-          dataset: str = "") -> None:
+          dataset: str = "", launch: str = "") -> None:
     if script not in SCRIPTS:
         raise SystemExit(f"--script is one of {sorted(SCRIPTS)}, not {script!r}")
     if config and not Path(checkout, config).is_file():
@@ -171,5 +195,5 @@ def train(tag: str, max_steps: int = 0, resume: bool = False, project: str = "ha
         raise SystemExit("WANDB_API_KEY is not set: load .env first, or pass --no-track to log nowhere")
     # `spawn`: a call the local process waits on is cancelled when that process loses its connection.
     call = run_training.spawn(tag, max_steps, resume, project if track else "", extra.split(), script, config,
-                              init_adapter, dataset)
+                              init_adapter, dataset, launch or uuid.uuid4().hex)  # --launch: to test a restart
     print("spawned", call.object_id)
