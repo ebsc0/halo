@@ -11,6 +11,8 @@ name; a new one is a function with the signature of `oracle_zoom` and an entry t
 - `full`: the whole screenshot at full size, its longer side at most 4,096 pixels: the base model's best single look.
 - `oracle-zoom`: a DIAGNOSTIC that reads the true box, never a result. Each view `game.teacher` plays from the box is
   its own call, and the click is the last view's: the ceiling of a perfect zoom policy.
+- `click-zoom`: a training-free rival of `zoom`: the model's own click on a view picks the window to zoom into
+  (`--depth` times, every call at `--looks` passes), and the click on the last view is scored.
 - `zoom`: the crop game played by the model, one call per pass. Each call shows the current view at as many passes as
   the looks at it so far, and its first generated token is the move (`competition/zoom/moves.py`): a digit zooms, a
   capital A-I steps sideways, `=` looks again, anything else is a click, read as the other policies read theirs. The
@@ -114,7 +116,8 @@ def full_view(size) -> View:
 @dataclass(frozen=True)
 class FirstToken:
     """Limits on the first generated token: never one of `forbidden`, only one of `allowed` unless that is None,
-    the likeliest such token if `greedy`, and the answer ends after it when it is one of `stop_after`."""
+    the likeliest such token if `greedy` or else one drawn at temperature 1, and the answer ends after it when it is
+    one of `stop_after`. The token is chosen under these limits whether the rest of the answer is sampled or not."""
 
     forbidden: frozenset = frozenset()
     allowed: frozenset | None = None
@@ -142,14 +145,16 @@ def first_token_hooks(first: FirstToken, start: int, token_id: Callable[[str], i
                 banned[:, allowed] = False
             banned[:, forbidden] = True
             scores = scores.masked_fill(banned, -math.inf)
-            if first.greedy:
-                scores = torch.full_like(scores, -math.inf).scatter(-1, scores.argmax(-1, keepdim=True), 0.0)
-            return scores
+            chosen = (scores.argmax(-1, keepdim=True) if first.greedy
+                      else torch.multinomial(torch.softmax(scores.float(), -1), 1))
+            return torch.full_like(scores, -math.inf).scatter(-1, chosen, 0.0)
+
+    stop_ids = torch.tensor(sorted(stop_after), dtype=torch.long)
 
     class Stop(StoppingCriteria):
         def __call__(self, input_ids, scores, **kwargs):
-            done = input_ids.shape[1] == start + 1 and int(input_ids[0, -1]) in stop_after
-            return torch.full((input_ids.shape[0],), done, dtype=torch.bool, device=input_ids.device)
+            moved = torch.isin(input_ids[:, -1], stop_ids.to(input_ids.device))
+            return moved & (input_ids.shape[1] == start + 1)  # per row: its first token was a move
 
     return Limit(), Stop()
 
@@ -166,8 +171,8 @@ def hit(point, box) -> bool:
 class Clicker:
     """The model behind one forced answer per call. `answer` is in the shown image's pixels, `look` in the screen's."""
 
-    def __init__(self, model, processor, text_model):
-        self.model, self.processor, self.text_model = model, processor, text_model
+    def __init__(self, model, processor, text_model, sample: bool = True):
+        self.model, self.processor, self.text_model, self.sample = model, processor, text_model, sample
         self.layer_calls = {"all": 0, "first": 0}
         if text_model is not None:
             for n, layer in enumerate(text_model.layers):
@@ -193,12 +198,18 @@ class Clicker:
 
     def answer(self, image: Image.Image, instruction: str, passes: int, seed: int,
                first: FirstToken | None = None) -> dict:
+        return self.answers(image, instruction, passes, seed, first)[0]
+
+    def answers(self, image: Image.Image, instruction: str, passes: int, seed: int, first: FirstToken | None = None,
+                n: int = 1, sample: bool | None = None) -> list[dict]:
+        """`n` answers to one prompt, drawn in one batch of `n` identical rows; `sample` overrides the clicker's own
+        choice of sampling or argmax for this call."""
         import torch
 
         text = PROMPT.format(instruction=instruction, w=image.width, h=image.height)
         messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": text}]}]
         prompt = self.processor.apply_chat_template(messages, tokenize=False, reasoning_effort="none") + PREFILL
-        enc = self.processor(images=[image], text=[prompt], return_tensors="pt")
+        enc = self.processor(images=[image] * n, text=[prompt] * n, return_tensors="pt")
         tokens = int((enc["input_ids"][0] == self.processor.image_token_id).sum())
         enc = {k: v.to(self.model.device) for k, v in enc.items()}
         enc["pixel_values"] = enc["pixel_values"].to(self.model.dtype)
@@ -210,28 +221,41 @@ class Clicker:
             hooks = {"logits_processor": [limit], "stopping_criteria": [stop]}
         torch.manual_seed(seed)
         started = time.time()
+        sample = self.sample if sample is None else sample
         with torch.no_grad():
-            out = self.model.generate(**enc, do_sample=True, temperature=1.0, top_p=1.0, max_new_tokens=MAX_NEW_TOKENS,
-                                      eos_token_id=STOP_ID, pad_token_id=self.processor.tokenizer.pad_token_id, **hooks)
-        ids = out[0, enc["input_ids"].shape[1]:].tolist()
+            drawn = {"do_sample": True, "temperature": 1.0, "top_p": 1.0} if sample else {"do_sample": False}
+            out = self.model.generate(**enc, **drawn, max_new_tokens=MAX_NEW_TOKENS, eos_token_id=STOP_ID,
+                                      pad_token_id=self.processor.tokenizer.pad_token_id, **hooks)
         seconds = time.time() - started
         calls = self.layer_calls
         assert calls["first"] and calls["all"] == per_forward * calls["first"], (passes, calls)
-        tok = self.processor.tokenizer
-        reply = tok.decode(ids, skip_special_tokens=False).split("<|end_message|>")[0].strip()
-        moved = first is not None and len(ids) == 1 and tok.decode(ids) in first.stop_after
-        return {"text": reply[:80], "first": tok.decode(ids[:1]), "point": parse_point(reply), "image_tokens": tokens,
-                "new_tokens": len(ids), "stopped": STOP_ID in ids or moved, "seconds": round(seconds, 3)}
+        tok, replies = self.processor.tokenizer, []
+        for row in out[:, enc["input_ids"].shape[1]:].tolist():
+            moved = first is not None and tok.decode(row[:1]) in first.stop_after
+            ids = row[:1] if moved else row[:row.index(STOP_ID) + 1] if STOP_ID in row else row
+            reply = tok.decode(ids, skip_special_tokens=False).split("<|end_message|>")[0].strip()
+            replies.append({"text": reply[:80], "first": tok.decode(ids[:1]), "point": parse_point(reply),
+                            "image_tokens": tokens, "new_tokens": len(ids), "stopped": STOP_ID in ids or moved,
+                            "seconds": round(seconds, 3)})
+        return replies
 
     def look(self, image: Image.Image, view: View, instruction: str, passes: int, seed: int,
              first: FirstToken | None = None) -> dict:
-        reply = self.answer(view.render(image), instruction, passes, seed, first)
-        point = None if reply["point"] is None else view.to_screen(reply["point"])
-        return {**reply, "shown_point": reply["point"], "point": point, "view": [round(v, 2) for v in view.box],
-                "shown": list(view.shown)}
+        return self.looks(image, view, instruction, passes, seed, first)[0]
+
+    def looks(self, image: Image.Image, view: View, instruction: str, passes: int, seed: int,
+              first: FirstToken | None = None, n: int = 1, sample: bool | None = None) -> list[dict]:
+        """`answers` on `view` of `image`, each point mapped back to the screen's pixels."""
+        out = []
+        for reply in self.answers(view.render(image), instruction, passes, seed, first, n, sample):
+            point = None if reply["point"] is None else view.to_screen(reply["point"])
+            out.append({**reply, "shown_point": reply["point"], "point": point,
+                        "view": [round(v, 2) for v in view.box], "shown": list(view.shown)})
+        return out
 
 
-def load_clicker(model_id: str, processor_id: str, adapter: str | None, attn: str) -> tuple[Clicker, dict]:
+def load_clicker(model_id: str, processor_id: str, adapter: str | None, attn: str,
+                 sample: bool = True) -> tuple[Clicker, dict]:
     import torch
     import transformers
 
@@ -249,9 +273,18 @@ def load_clicker(model_id: str, processor_id: str, adapter: str | None, attn: st
     if adapter:
         from peft import PeftModel
 
-        model = PeftModel.from_pretrained(model, adapter).merge_and_unload().eval()
+        from peft.utils import get_peft_model_state_dict, load_peft_weights
+
+        model = PeftModel.from_pretrained(model, adapter)
+        saved, live = load_peft_weights(adapter, device="cpu"), get_peft_model_state_dict(model)
+        if set(saved) != set(live) or not all(torch.equal(saved[k].to(live[k]), live[k]) for k in saved):
+            raise SystemExit(f"{adapter}: the model holds {len(live)} adapter tensors, the file {len(saved)}, and they "
+                             f"differ: {sorted(set(saved) ^ set(live))[:4]}")
+        nonzero = sum(bool(v.abs().sum()) for k, v in saved.items() if "lora_B" in k)
+        model = model.merge_and_unload().eval()
         weights = sorted(Path(adapter).glob("adapter_model.*"))
         env["adapter_sha256"] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in weights}
+        env["adapter_tensors"] = {"loaded": len(saved), "nonzero_lora_B": nonzero}
     if attn == "inkling2_relative_flex":
         from halo.models.attention.inkling2_relative_flex import warm_inkling2_relative_flex_kernels
 
@@ -264,9 +297,9 @@ def load_clicker(model_id: str, processor_id: str, adapter: str | None, attn: st
                 "attn_implementation": model.config._attn_implementation,
                 "experts_implementation": getattr(model.config, "_experts_implementation", None),
                 "loop_num_passes_loaded": texts[0].config.loop_num_passes,
-                "sampling": {"do_sample": True, "temperature": 1.0, "top_p": 1.0, "top_k": gen.top_k,
+                "sampling": {"do_sample": sample, "temperature": 1.0, "top_p": 1.0, "top_k": gen.top_k,
                              "max_new_tokens": MAX_NEW_TOKENS, "stop_id": STOP_ID}})
-    return Clicker(model, processor, texts[0]), env
+    return Clicker(model, processor, texts[0], sample), env
 
 
 def hub_commit(repo: str) -> str | None:
@@ -364,10 +397,42 @@ def zoom(clicker: Clicker, image: Image.Image, item: dict, passes: int, seed: in
             "passes": len(calls), "loop_passes": sum(c["looks"] for c in calls), "lost": not calls[-1]["in_view"]}
 
 
+def nearest_window(size, path: tuple, point) -> int:
+    """The window of the nine of the view at `path` whose centre is nearest `point` (screen pixels); ties go to the
+    lowest index."""
+    def distance(n: int) -> float:
+        x0, y0, x1, y1 = game.window(size, (*path, n))
+        return math.hypot((x0 + x1) / 2 - point[0], (y0 + y1) / 2 - point[1])
+
+    return min(range(1, 10), key=lambda n: (distance(n), n))
+
+
+def click_zoom(clicker: Clicker, image: Image.Image, item: dict, passes: int, seed: int, looks: str = "1",
+               depth: int = 1) -> dict:
+    """A training-free rival of `zoom`: on each view the model clicks at `looks` passes, and the game zooms into the
+    window whose centre is nearest that click, `depth` times (fewer below `game.max_depth`), then scores the click on
+    the last view. An answer with no point ends the game there. `passes` is not used."""
+    size, box, looks = image.size, item["bbox"], int(looks)
+    if (depth + 1) * looks > game.MAX_PASSES:
+        raise SystemExit(f"click-zoom: {depth} zooms and a click at {looks} passes each pass {game.MAX_PASSES}")
+    path, calls = (), []
+    while True:
+        call = clicker.look(image, game_view(size, path), item["instruction"], looks, seed + len(calls))
+        last = len(calls) == depth or len(path) == game.max_depth(size) or call["point"] is None
+        move = "click" if last else f"zoom:{nearest_window(size, path, call['point'])}"
+        calls.append({"step": len(calls) + 1, "path": list(path), "looks": looks, "move": move,
+                      "in_view": game.holds(game.window(size, path), box), **call})
+        if last:
+            break
+        path = (*path, int(move.partition(":")[2]))
+    return {"point": calls[-1]["point"], "calls": calls, "moves": [c["move"] for c in calls],
+            "passes": looks * len(calls), "loop_passes": looks * len(calls), "lost": not calls[-1]["in_view"]}
+
+
 POLICIES: dict[str, Policy] = {"single": one_look(game_view), "full": one_look(full_view), "oracle-zoom": oracle_zoom,
-                               "zoom": zoom}
+                               "zoom": zoom, "click-zoom": click_zoom}
 DIAGNOSTICS = {"oracle-zoom"}  # policies that read the true box
-OPTIONS = {"zoom": ("looks", "moves_by")}  # the keywords a policy takes from the command line
+OPTIONS = {"zoom": ("looks", "moves_by"), "click-zoom": ("looks", "depth")}  # keywords a policy takes from the CLI
 
 
 @dataclass(frozen=True)
@@ -566,9 +631,22 @@ def summarize(rows_by_seed: dict[int, list[dict]], n_items: int, keys: tuple[str
             "loop_passes_per_item": round(statistics.mean(r["loop_passes"] for r in games), 3),
             "lost_target": sum(r["lost"] for r in games),
             "missed_click": sum(not r["hit"] and not r["lost"] for r in games),
-            "moves": dict(collections.Counter(move.split(":")[0] for r in games for move in r["moves"]))}
+            "moves": dict(collections.Counter(move.split(":")[0] for r in games for move in r["moves"])),
+            "zooms_that_kept_the_target": zoom_keeps(games)}
     return {"items": n_items, "keys": list(keys), "complete_seeds": complete, "per_seed": per_seed,
             "over_seeds": over, "cost": cost}
+
+
+def zoom_keeps(rows: list[dict]) -> dict:
+    """Of the zooms played from a view that held the target, by the depth of that view: how many there were and the
+    share whose window still held it."""
+    played = collections.defaultdict(list)
+    for row in rows:
+        for before, after in itertools.pairwise(row["calls"]):
+            if before["move"].startswith("zoom") and before["in_view"]:
+                played[len(before["path"])].append(after["in_view"])
+    return {depth: {"zooms": len(kept), "kept": round(sum(kept) / len(kept), 4)}
+            for depth, kept in sorted(played.items())}
 
 
 def report(out: Path, items: list[dict], seeds: int, keys: tuple[str, str]) -> dict:
@@ -611,9 +689,13 @@ def main() -> None:
     parser.add_argument("--data", default="screenspot-pro", help="screenspot-pro, or a training-set episodes file")
     parser.add_argument("--tile-cache", help="the Hugging Face cache of the GroundCUA tiles, with --data <file>")
     parser.add_argument("--passes", type=int, default=3, help="passes through the looped layers in every call")
-    parser.add_argument("--looks", choices=("model", "1", "2", "3"), default="model", help="zoom: looks before a click")
+    parser.add_argument("--looks", choices=("model", "1", "2", "3"), default="model",
+                        help="zoom: looks at a view before a click; click-zoom: passes of each of its calls")
+    parser.add_argument("--depth", type=int, default=1, help="click-zoom: zooms before the click it scores")
     parser.add_argument("--moves", dest="moves_by", choices=("sample", "greedy"), default="sample",
                         help="zoom: how the first token, the move, is chosen")
+    parser.add_argument("--click", choices=("sample", "greedy"), default="sample",
+                        help="how the answer's tokens are decoded: drawn at temperature 1 (the recipe), or by argmax")
     parser.add_argument("--seeds", type=int, default=3, help="seeds 0 to N-1")
     parser.add_argument("--only-seed", type=int, help="play this seed alone (one container per seed)")
     parser.add_argument("--shard", default="0/1", help="K/N: play every Nth item from the Kth")
@@ -643,8 +725,9 @@ def main() -> None:
     options = {key: getattr(args, key) for key in OPTIONS.get(args.policy, ())}
     play = functools.partial(POLICIES[args.policy], **options)
     config = {"model": args.model, "processor": args.processor or args.model, "adapter": args.adapter,
-              "policy": args.policy, "options": options, "passes": None if args.policy == "zoom" else args.passes,
-              "attn": args.attn, "prompt": PROMPT, "prefill": PREFILL,
+              "policy": args.policy, "options": options,
+              "passes": None if args.policy in ("zoom", "click-zoom") else args.passes,
+              "attn": args.attn, "click": args.click, "prompt": PROMPT, "prefill": PREFILL,
               "dataset": source.name, "dataset_revision": source.revision}
     out.mkdir(parents=True, exist_ok=True)
     saved = out / "config.json"
@@ -658,7 +741,7 @@ def main() -> None:
     assert all(0 <= s < args.seeds for s in seeds), (args.only_seed, args.seeds)
     assert 0 <= shard[0] < shard[1], args.shard
     stop_at = time.time() + 60 * args.max_minutes
-    clicker, env = load_clicker(args.model, config["processor"], args.adapter, args.attn)
+    clicker, env = load_clicker(args.model, config["processor"], args.adapter, args.attn, args.click == "sample")
     env.update(passes_asserted=args.passes, layer_calls_per_forward=clicker.set_passes(args.passes),
                peak_rss_gib_after_load=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20, 1))
     for seed in seeds:

@@ -20,6 +20,9 @@ class MarkerClicker(ssp.Clicker):
         super().__init__(None, None, None)
         self.seen = []
 
+    def answers(self, image, instruction, passes, seed, first=None, n=1, sample=None):
+        return [self.answer(image, instruction, passes, seed, first) for _ in range(n)]
+
     def answer(self, image, instruction, passes, seed, first=None):
         self.seen.append({"size": image.size, "passes": passes, "seed": seed, "first": first})
         red, green, _ = image.split()
@@ -336,13 +339,15 @@ def test_the_first_token_hooks_hold_a_real_generate_to_the_limits():
     torch.manual_seed(0)
     model = transformers.GPT2LMHeadModel(transformers.GPT2Config(n_layer=1, n_embd=16, n_head=2, vocab_size=40)).eval()
     names = {c: i for i, c in enumerate("()=123456789ABCDEFGHI")}
+    PAD = 39  # noqa: N806 - generate would mask this id in an input without an attention mask
     prompt = torch.tensor([[30, 31, 32]])
 
-    def generate(first, seed):
+    def generate(first, seed, sample=True):
         limit, stop = ssp.first_token_hooks(first, prompt.shape[1], names.__getitem__)
         torch.manual_seed(seed)
-        out = model.generate(prompt, do_sample=True, temperature=1.0, top_p=1.0, top_k=0, max_new_tokens=5,
-                             logits_processor=[limit], stopping_criteria=[stop], pad_token_id=0)
+        drawn = {"do_sample": True, "temperature": 1.0, "top_p": 1.0, "top_k": 0} if sample else {"do_sample": False}
+        out = model.generate(prompt, **drawn, max_new_tokens=5, logits_processor=[limit], stopping_criteria=[stop],
+                             pad_token_id=PAD)
         return out[0, prompt.shape[1]:].tolist()
 
     moves_only = ssp.FirstToken(forbidden=frozenset("1"), allowed=frozenset("12="), stop_after=ssp.MOVES)
@@ -355,6 +360,25 @@ def test_the_first_token_hooks_hold_a_real_generate_to_the_limits():
     best = max("12=", key=lambda t: logits[names[t]])
     greedy = ssp.FirstToken(allowed=frozenset("12="), greedy=True, stop_after=ssp.MOVES)
     assert {generate(greedy, seed)[0] for seed in range(10)} == {names[best]}
+    # a batch of rows: each row whose first token is a move ends there, the others go on
+    limit, stop = ssp.first_token_hooks(ssp.FirstToken(allowed=frozenset("1("), stop_after=ssp.MOVES),
+                                        prompt.shape[1], names.__getitem__)
+    torch.manual_seed(3)
+    batch = prompt.repeat(16, 1)
+    out = model.generate(batch, attention_mask=torch.ones_like(batch), do_sample=True, top_k=0, max_new_tokens=5,
+                         logits_processor=[limit], stopping_criteria=[stop], pad_token_id=PAD)[:, prompt.shape[1]:]
+    moved, clicked = out[out[:, 0] == names["1"]], out[out[:, 0] == names["("]]
+    assert len(moved) and len(clicked) and len(moved) + len(clicked) == 16
+    assert (moved[:, 1:] == PAD).all() and (clicked[:, 1:] != PAD).any()
+    # a greedy click: the first token is still drawn under the limits, and the rest is the argmax after it
+    greedy_rest = [generate(ssp.FirstToken(forbidden=ssp.MOVES), seed, sample=False) for seed in range(40)]
+    firsts = {ids[0] for ids in greedy_rest}
+    assert len(firsts) > 1 and not firsts & {names[t] for t in ssp.MOVES}
+    for ids in greedy_rest:
+        given = torch.tensor([[30, 31, 32, ids[0]]])
+        rest = model.generate(given, attention_mask=torch.ones_like(given), do_sample=False, max_new_tokens=4,
+                              pad_token_id=PAD)
+        assert ids[1:] == rest[0, 4:].tolist()
 
 
 def test_the_prompt_is_the_one_training_rows_use():
@@ -364,3 +388,40 @@ def test_the_prompt_is_the_one_training_rows_use():
     prompt = next(node.value for node in ast.parse(source).body if isinstance(node, ast.Assign)
                   and getattr(node.targets[0], "id", None) == "PROMPT")
     assert ast.literal_eval(prompt) == ssp.PROMPT  # competition/train/rows.py imports it from there
+
+
+def test_the_nearest_window_takes_the_lowest_index_on_a_tie():
+    size = (3840, 2160)
+    assert ssp.nearest_window(size, (), (1920, 1080)) == 5 and ssp.nearest_window(size, (), (0, 0)) == 1
+    assert ssp.nearest_window(size, (), (1440, 540)) == 1  # as near window 1's centre as window 2's
+    assert ssp.nearest_window(size, (9,), (3839, 2159)) == 9
+
+
+def test_click_zoom_follows_the_models_own_clicks():
+    size, box = (3840, 2160), (1000, 1000, 1028, 1028)
+    clicker = MarkerClicker()
+    played = ssp.POLICIES["click-zoom"](clicker, screen(size, box), item(0, size, box), 3, 10, looks="2", depth=2)
+    assert [m.split(":")[0] for m in played["moves"]] == ["zoom", "zoom", "click"] and ssp.hit(played["point"], box)
+    assert [s["passes"] for s in clicker.seen] == [2, 2, 2] and played["passes"] == 6 and not played["lost"]
+    assert [s["seed"] for s in clicker.seen] == [10, 11, 12] and clicker.seen[0]["first"] is None
+    first_zoom = int(played["moves"][0].split(":")[1])
+    assert first_zoom == ssp.nearest_window(size, (), ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2))
+    with pytest.raises(SystemExit):
+        ssp.POLICIES["click-zoom"](clicker, screen(size, box), item(0, size, box), 3, 10, looks="2", depth=3)
+
+
+def test_click_zoom_stops_at_the_deepest_view():
+    size, box = (1280, 720), (600, 300, 640, 330)
+    played = ssp.POLICIES["click-zoom"](MarkerClicker(), screen(size, box), item(0, size, box), 3, 0, looks="1",
+                                        depth=5)
+    assert len(played["moves"]) == game.max_depth(size) + 1 and played["moves"][-1] == "click"
+
+
+def test_zoom_keeps_count_the_zooms_that_held_the_target():
+    def call(depth, move, in_view):
+        return {"path": [1] * depth, "move": move, "in_view": in_view}
+
+    rows = [{"calls": [call(0, "zoom:1", True), call(1, "zoom:2", True), call(2, "click", True)]},
+            {"calls": [call(0, "zoom:1", True), call(1, "side:2", False), call(1, "click", True)]},
+            {"calls": [call(0, "zoom:3", False), call(1, "click", False)]}]
+    assert ssp.zoom_keeps(rows) == {0: {"zooms": 2, "kept": 0.5}, 1: {"zooms": 1, "kept": 1.0}}
