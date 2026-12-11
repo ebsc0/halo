@@ -62,6 +62,7 @@ def main() -> None:
     parser.add_argument("--attempts", type=int, default=6, help="tries, for a node that fails to pull the image")
     parser.add_argument("--out", action="append", default=[], help="LOCAL=BUCKET pairs that hf_run.py keeps")
     parser.add_argument("--secret", action="append", default=[], help="a further environment variable to pass")
+    parser.add_argument("--image", default=IMAGE)
     args = parser.parse_args(argv[:split])
     token = os.environ["HF_TOKEN"]
     if args.action == "logs":
@@ -83,7 +84,7 @@ def main() -> None:
     secrets = {key: os.environ[key] for key in ("HF_TOKEN", "WANDB_API_KEY", *args.secret) if os.environ.get(key)}
     if missing := [key for key in args.secret if key not in secrets]:
         raise SystemExit(f"--secret {missing} is not set in the environment")
-    job = hub.run_job(image=IMAGE, command=["bash", "-lc", script], flavor=args.flavor, timeout=args.timeout,
+    job = hub.run_job(image=args.image, command=["bash", "-lc", script], flavor=args.flavor, timeout=args.timeout,
                       env=ENV, secrets=secrets, name=args.name, attempts=args.attempts, token=token,
                       volumes=[hub.Volume(type="bucket", source=BUCKET, mount_path=MOUNT)])
     print("job", job.id, job.status.stage, file=sys.stderr)
