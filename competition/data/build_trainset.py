@@ -571,8 +571,10 @@ def render_canvas(job) -> tuple:
 
 def render(args) -> None:
     out = Path(args.out)
-    canvases = views_of(out)
-    mine = [c for name, c in sorted(canvases.items()) if int(name, 16) % args.shards == args.shard]
+    canvases, skip = views_of(out), set(Path(args.skip_listed).read_text().split()) if args.skip_listed else set()
+    mine = [c | {"views": {n: p for n, p in c["views"].items() if n not in skip}}
+            for name, c in sorted(canvases.items()) if int(name, 16) % args.shards == args.shard]
+    mine = [c for c in mine if c["views"]]
     jobs = [(c["recipe"], c["views"], out, args.cache, Path(args.base) if args.base else None) for c in mine]
     total = collections.Counter()
     with Pool(args.workers) as pool:
@@ -656,6 +658,7 @@ def main() -> None:
     two.add_argument("--shard", type=int, default=0)
     two.add_argument("--shards", type=int, default=1)
     two.add_argument("--base", help="an earlier set whose views are copied, not rendered again")
+    two.add_argument("--skip-listed", help="a file naming views that are done elsewhere, one per line")
     two.set_defaults(func=render)
     three = steps.add_parser("stats")
     three.add_argument("--prune", action="store_true", help="delete the views that no episode uses")
