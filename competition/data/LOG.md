@@ -451,3 +451,66 @@ Modal billed $3.05 for the app `trainset-build` on Dec 9 up to 13:07 EST, for ev
 - Tiles are resampled twice, once to their scale and once to the view, both with Lanczos.
 - The check by eye covers 40 canvases of v1, and an element of another tile that fits the instruction under a
   different label is still not caught.
+
+## Training set v2, Dec 9 to 11
+
+v2 adds a second draw of targets to v1's training games, which stay as they are. Icon-like targets were the weak class
+of the warm-up, so the draw is on the same 20,000 training screens. v1's development split is copied unchanged. The set
+is on the private bucket `ebsco/halo-runs` under `trainset/v2/`.
+
+### Second draw and its labels
+
+`refine_labels.py more` took one more icon-like and one more other element on each training screen, among the
+usable elements not labelled yet, the label its application had drawn least first. It drew 36,974 elements on 19,853
+screens, 17,152 of them icon-like. Muse Ember 1.1 wrote and Jev scored, as in the first pass. At a Jev score of 0.8
+it kept 24,558 (66.4%; the first pass kept 76.5%): 12,289 of the icon-like elements (71.6%) and 12,269 of the others
+(61.9%). `reword` gave a second phrasing to the 4,290 kept phrases that start with "open" and name no menu (3,899
+kept). `lengthen` wrote longer phrasings for a seeded share of the kept elements, menus and window buttons left out:
+6,487 of 7,332 kept in the band of 6 to 8 words at 0.8, and 2,037 of 2,752 in the band of 9 to 13 words at 0.85.
+A third band, of 12 to 16 words, has 1,451 of 2,000 kept at 0.85. This band had no pilot of its own: its prompt is
+that of the 9-to-13 band with examples of its length, and its cut-off is that band's.
+
+Ember allows this key 150 requests a minute, which set the pace: about 2.4 items a second. The Modal workspace hit
+its spend limit on Dec 9 at 20:47 EST, while `more` was at 30,768 rows. The rest of `more`, and all of `reword` and
+`lengthen`, ran on the laptop from the same plan of picks, and each finished file was uploaded once. Jev cost $1.87,
+$0.22 and $0.62. The files, `groundcua_ember_v0_more.jsonl`, `..._more_reworded.jsonl` and `..._more_long.jsonl`, have
+SHA-256 `75ea0905…`, `f883f8c0…` and `91279fa0…`.
+
+### Instructions
+
+The new targets take their instructions by v1's method, with v1's training instructions counted first. The word
+counts, the 20% cap on bare labels, the 8% cap on a first word, the cap of 3 per application and instruction and the
+74% lowercase share therefore hold over the whole of v2. A new target with no option within these limits is left
+out, which happened to 1,405 of 24,558. Instructions from the 12-to-16 band are capped at 2% of the targets, and 917
+(1.9%) were used.
+
+| Words | v2 training set | ScreenSpot-Pro |
+|---|---|---|
+| 1 to 5 | 5.3, 13.6, 21.0, 18.5, 11.5% | 5.9, 14.5, 20.4, 17.4, 11.4% |
+| 6 to 10 | 10.8, 6.8, 4.6, 2.1, 2.0% | 10.9, 6.6, 5.1, 2.1, 1.9% |
+| 11, 12, 13 or more | 1.5, 0.75, 1.56% | 1.5, 0.7, 1.5% |
+
+Bare labels are 20.0% of the training instructions, and 74.0% start lowercase. "open" heads 6.6%, and the median is
+4 words. Of the new targets' instructions, 10,164 are phrases, 6,336 long phrasings, 4,648 bare labels and 2,005
+reworded phrases.
+
+### Canvases, games and views
+
+The new targets' canvases and games are made as v1's: the benchmark's screen sizes, scaled tiles, and 60%, 20% and
+20% of games from the whole canvas, inside and at a wrong window. 48.5% of the new targets are icon-like, which brings
+v2 to 45.4% against v1's 42.5%, and 817 are window controls. `episodes_train.jsonl` holds 80,618 games over 48,370
+targets. Its first 42,029 lines are v1's, byte for byte (SHA-256 of the file `c8b79567…`). The plan ran on the laptop
+at commit `34c1f028`.
+
+The views of the new games, 75,930, were rendered by eight CPU jobs on Hugging Face (`build_trainset_hf.py`, Dec 11,
+13:51 to 14:13 EST), and all of them are in `trainset/v2/views`. 9 of them belong to canvases equal to v1 canvases
+and were copied from `trainset/v1/views`. The views of v1's games are in `trainset/v1/views`, under the same names.
+A first attempt also rendered 21,413 of v1's views into `trainset/v2/views`, and a sample of 6 is pixel-identical to
+v1's.
+
+### Known limits of v2
+
+- The 12-to-16 band was not graded against a judge; only Jev's cut-off of 0.85 screens it.
+- The second draw prefers the labels an application has drawn least, which include more poor targets, so its phrases
+  pass the check less often than the first pass's.
+- Old games keep their images in `trainset/v1/views` and new ones in `trainset/v2/views`.
