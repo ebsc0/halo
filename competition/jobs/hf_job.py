@@ -21,7 +21,7 @@ import tarfile
 import huggingface_hub as hub
 
 BUCKET = "ebsco/halo-runs"
-IMAGE = "public.ecr.aws/whitecircle/halo:hopper-1.3.0"
+IMAGE = "ghcr.io/ebsc0/halo:hopper-1.3.0"  # a copy of public.ecr.aws/whitecircle/halo:hopper-1.3.0, whose registry limits pulls
 MOUNT = "/mnt/halo"
 ENV = {"PYTHONPATH": "/workspace", "HF_HOME": "/work/hf", "HF_DATASETS_CACHE": "/work/hf/datasets",
        "TMPDIR": "/work/tmp", "HALO_DATA_ROOT": "/work", "CUDA_DEVICE_MAX_CONNECTIONS": "1",
