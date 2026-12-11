@@ -3,15 +3,19 @@ bucket mounted at /mnt/halo, where the data, the checkpoints and the results liv
 
 - `python competition/jobs/hf_job.py run --name sft-eval --flavor h200 --timeout 3h
   --out /work/out/x=/mnt/halo/ssp/eval/x -- python competition/eval/screenspot_pro.py ... --out /work/out/x`
-  packs the committed tree (`git archive HEAD`, so commit first), uploads it to the bucket and starts the job. The
+  packs the working tree (tracked and untracked files, as they are on disk), uploads it to the bucket and starts
+  the job. The
   command runs from /workspace, over the image's own Halo, through `hf_run.py`, which saves each `--out` pair.
 - `... logs <job id>` prints a job's log, `... status [<job id>]` its stage, or the stages of the latest jobs.
 HF_TOKEN and WANDB_API_KEY are read from the local environment and passed as secrets of the job."""
 
 import argparse
+import hashlib
+import io
 import os
 import subprocess
 import sys
+import tarfile
 
 import huggingface_hub as hub
 
@@ -24,15 +28,22 @@ ENV = {"PYTHONPATH": "/workspace", "HF_HOME": "/work/hf", "HF_DATASETS_CACHE": "
 
 
 def upload_code(token: str) -> str:
-    """The committed tree as one archive on the bucket, named by its commit. Returns its path under the mount."""
-    if subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout:
-        raise SystemExit("the tree has uncommitted changes: commit first, so that a job runs a commit")
+    """The working tree as one archive on the bucket: every file git tracks or would track, as it is on disk, since
+    several people edit this checkout at once. It is named by its commit and by a hash of its content, so a job's
+    code can be told from the commit's. Returns its path under the mount."""
+    files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True, check=True).stdout.split("\n")
+    files = sorted(name for name in files if name and os.path.isfile(name))
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        for name in files:
+            archive.add(name)
+    content = hashlib.sha1()
+    for name in files:
+        content.update(name.encode() + b"\0" + open(name, "rb").read())
     commit = subprocess.run(["git", "rev-parse", "--short=10", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-    name = f"code/{commit}.tar.gz"
-    held = {entry.path for entry in hub.list_bucket_tree(BUCKET, prefix="code/", token=token)}
-    if name not in held:
-        archive = subprocess.run(["git", "archive", "--format=tar.gz", "HEAD"], capture_output=True, check=True).stdout
-        hub.batch_bucket_files(BUCKET, add=[(archive, name)], token=token)
+    name = f"code/{commit}-{content.hexdigest()[:10]}.tar.gz"
+    if name not in {entry.path for entry in hub.list_bucket_tree(BUCKET, prefix="code/", token=token)}:
+        hub.batch_bucket_files(BUCKET, add=[(buffer.getvalue(), name)], token=token)
     return f"{MOUNT}/{name}"
 
 
