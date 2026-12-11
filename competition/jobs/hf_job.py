@@ -47,7 +47,7 @@ def main() -> None:
     parser.add_argument("--name", default="halo")
     parser.add_argument("--flavor", default="h200")
     parser.add_argument("--timeout", default="2h")
-    parser.add_argument("--attempts", type=int, default=3, help="tries, for a node that fails to pull the image")
+    parser.add_argument("--attempts", type=int, default=6, help="tries, for a node that fails to pull the image")
     parser.add_argument("--out", action="append", default=[], help="LOCAL=BUCKET pairs that hf_run.py keeps")
     args = parser.parse_args(argv[:split])
     token = os.environ["HF_TOKEN"]
