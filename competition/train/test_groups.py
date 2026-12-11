@@ -101,3 +101,16 @@ def test_the_merge_keeps_the_groups_that_teach_and_counts_the_rest(tmp_path, mon
     assert stats["moves_drawn"] == {"click": 7, "zoom": 3}
     assert stats["mean_return_by_move"]["zoom"] == round((0.96 - 0.04 + 0.96) / 3, 4)
     assert stats["states_with_the_target_lost"] == 0.0 and stats["game_hit"] == 1.0
+
+
+def test_views_are_named_where_training_reads_them(tmp_path, monkeypatch):
+    targets, source = groups.training_targets(episodes(tmp_path, monkeypatch), None, 40, 0)
+    out = tmp_path / "local"
+    played = groups.play(ScriptedPolicy([["(hit)"] * 3]), targets[0], source.open_image(targets[0]), 0, out, 3, 0.02,
+                         image_root="/mnt/halo/rl/r9")
+    image = played["states"][0]["group"]["prompt"][0]["content"][0]["image"]
+    assert image == "/mnt/halo/rl/r9/views/train-abc/whole.png"
+    assert (out / "views" / "train-abc" / "whole.png").exists()
+    (out / "targets-shard0of1.jsonl").write_text(json.dumps(played) + "\n")
+    groups.merge(out, tmp_path / "merged")
+    assert (tmp_path / "merged" / "stats.json").exists() and not (out / "stats.json").exists()

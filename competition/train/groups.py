@@ -17,7 +17,18 @@ Inside the Halo image, from the root of the checkout:
 `python competition/train/groups.py --episodes /mnt/halo/trainset/v1/episodes_train.jsonl --adapter <checkpoint>
     --targets 40 --out /mnt/halo/rl/<round> --tile-cache /mnt/halo/labels/cache/hf [--shard K/N]`
 writes one line per target (its game and its groups) to `<out>/targets-shard<K>of<N>.jsonl`, and a rerun skips the
-targets there. `--merge` writes `<out>/groups.jsonl` (the kept groups) and `<out>/stats.json` from every shard."""
+targets there. `--shard 0,1/4` plays two shards side by side, one process each. `--image-root` names the place the
+views will be read from in training when `--out` is a local directory copied there (Hugging Face jobs). `--merge`
+writes `groups.jsonl` (the kept groups) and `stats.json` from every shard, to `--merge-out` or `<out>`.
+
+On Hugging Face Jobs (`competition/jobs/hf_job.py`), one job per pair of shards writes to its local disk, which
+`hf_run.py` copies to the bucket, and a CPU job merges:
+`hf_job.py run --name rl-r1-0 --flavor h200 --timeout 4h --out /work/out/rl=/mnt/halo/rl/r1 -- python
+    competition/train/groups.py --episodes /mnt/halo/trainset/v1/episodes_train.jsonl --adapter
+    /mnt/halo/runs/a/out/checkpoint-2250 --targets 2000 --out /work/out/rl --image-root /mnt/halo/rl/r1
+    --tile-cache /work/tiles --shard 0,1/8`
+`hf_job.py run --name rl-r1-merge --flavor cpu-upgrade --timeout 30m --out /work/out/m=/mnt/halo/rl/r1/merged --
+    python competition/train/groups.py --merge --out /mnt/halo/rl/r1 --merge-out /work/out/m`"""
 
 import argparse
 import collections
@@ -25,6 +36,7 @@ import dataclasses
 import json
 import random
 import statistics
+import subprocess
 import sys
 import time
 import zlib
@@ -67,8 +79,8 @@ def view_name(target_id: str, path) -> str:
 class Target:
     """One target's game: draws answers at a state, and plays greedily from a state to its click."""
 
-    def __init__(self, clicker: ssp.Clicker, item: dict, image, seed: int, out: Path):
-        self.clicker, self.item, self.image, self.out = clicker, item, image, out
+    def __init__(self, clicker: ssp.Clicker, item: dict, image, seed: int, out: Path, image_root: str):
+        self.clicker, self.item, self.image, self.out, self.image_root = clicker, item, image, out, image_root
         self.size, self.box, self.seed, self.calls = image.size, item["bbox"], seed, 0
         self.greedy_ends: dict[State, tuple[bool, int]] = {}
 
@@ -103,14 +115,17 @@ class Target:
         passes.append({"path": list(state.path), "move": "click", "image": name})  # the move does not reach the prompt
         rendered = {"id": self.item["id"], "instruction": self.item["instruction"], "passes": passes, "click": [0, 0],
                     "render": list(game.render_size(self.size))}
-        prompt = training_rows.game_rows(rendered, str(self.out), passes=[len(passes)])[0]["prompt"][:1]
+        prompt = training_rows.game_rows(rendered, self.image_root, passes=[len(passes)])[0]["prompt"][:1]
         assert len(prompt[0]["content"]) - 1 == state.looks, (prompt, state)
         return prompt
 
 
-def play(clicker: ssp.Clicker, item: dict, image, seed: int, out: Path, group: int, pass_cost: float) -> dict:
-    """One target: its sampled game, and one group per state of it."""
-    target, state, played, states = Target(clicker, item, image, seed, out), State(1, (), 1, None), [], []
+def play(clicker: ssp.Clicker, item: dict, image, seed: int, out: Path, group: int, pass_cost: float,
+         image_root: str | None = None) -> dict:
+    """One target: its sampled game, and one group per state of it. Its views are saved under `out` and named in the
+    prompts under `image_root` (`out` by default), where training will read them."""
+    target = Target(clicker, item, image, seed, out, image_root or str(out))
+    state, played, states = State(1, (), 1, None), [], []
     started = time.time()
     while True:
         replies = target.draw(state, group, greedy=False)
@@ -147,7 +162,10 @@ def training_targets(episodes: str, tile_cache: str | None, count: int, seed: in
     return targets[:count], source
 
 
-def merge(out: Path) -> dict:
+def merge(out: Path, merged: Path | None = None) -> dict:
+    """Writes the kept groups of every shard under `out` and their stats to `merged` (`out` by default)."""
+    merged = merged or out
+    merged.mkdir(parents=True, exist_ok=True)
     done = [target for path in sorted(out.glob("targets-shard*.jsonl")) for target in ssp.read_rows(path).values()]
     states = [state for target in done for state in target["states"]]
     kinds = collections.defaultdict(list)
@@ -156,7 +174,7 @@ def merge(out: Path) -> dict:
             kinds[move.split(":")[0]].append(value)
     kept = [state["group"] for state in states if state["kept"]]
     random.Random(0).shuffle(kept)
-    (out / "groups.jsonl").write_text("".join(json.dumps(group) + "\n" for group in kept))
+    (merged / "groups.jsonl").write_text("".join(json.dumps(group) + "\n" for group in kept))
     stats = {"targets": len(done), "states": len(states), "groups_kept": len(kept),
              "groups_dropped": len(states) - len(kept),
              "groups_kept_per_target": round(len(kept) / max(1, len(done)), 3),
@@ -168,14 +186,14 @@ def merge(out: Path) -> dict:
              "seconds_per_state": round(sum(t["seconds"] for t in done) / max(1, len(states)), 3),
              "seconds_per_target": round(statistics.mean(t["seconds"] for t in done), 2) if done else None,
              "calls_per_target": round(statistics.mean(t["calls"] for t in done), 2) if done else None}
-    (out / "stats.json").write_text(json.dumps(stats, indent=1))
+    (merged / "stats.json").write_text(json.dumps(stats, indent=1))
     print(json.dumps(stats, indent=1))
     return stats
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--episodes", required=True, help="a training-set episodes file of the training split")
+    parser.add_argument("--episodes", help="a training-set episodes file of the training split")
     parser.add_argument("--out", required=True)
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--adapter", help="the policy's LoRA adapter, merged into the model")
@@ -183,22 +201,37 @@ def main() -> None:
     parser.add_argument("--group", type=int, default=6)
     parser.add_argument("--pass-cost", type=float, default=0.02)
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--shard", default="0/1", help="K/N: play every Nth target from the Kth")
+    parser.add_argument("--shard", default="0/1",
+                        help="K/N: play every Nth target from the Kth; K1,K2/N plays those shards side by side")
     parser.add_argument("--tile-cache", help="the Hugging Face cache of the GroundCUA tiles")
+    parser.add_argument("--image-root", help="where training reads the views that land in --out (default --out)")
     parser.add_argument("--merge", action="store_true", help="write groups.jsonl and stats.json from every shard")
+    parser.add_argument("--merge-out", help="where --merge writes them (default --out)")
     args = parser.parse_args()
     out = Path(args.out)
     if out == ssp.REPO or ssp.REPO in out.resolve().parents:
         raise SystemExit(f"{out} is inside the repository; samples stay outside it")
     if args.merge:
-        merge(out)
+        merge(out, Path(args.merge_out) if args.merge_out else None)
         return
-    k, n = (int(part) for part in args.shard.split("/"))
+    if not args.episodes:
+        raise SystemExit("--episodes is needed to play")
+    shards, n = args.shard.split("/")
+    if "," in shards:  # one process per shard, each with its own copy of the model
+        flag = sys.argv.index("--shard")
+        children = [subprocess.Popen([sys.executable, __file__, *sys.argv[1:flag + 1], f"{k}/{n}",
+                                      *sys.argv[flag + 2:]]) for k in shards.split(",")]
+        codes = [child.wait() for child in children]
+        if any(codes):
+            raise SystemExit(f"shard processes exited {codes}")
+        return
+    k, n = int(shards), int(n)
     targets, source = training_targets(args.episodes, args.tile_cache, args.targets, args.seed)
     out.mkdir(parents=True, exist_ok=True)
     settings = {"episodes": args.episodes, "episodes_sha256": source.revision, "model": args.model,
                 "adapter": args.adapter, "targets": args.targets, "group": args.group, "pass_cost": args.pass_cost,
-                "seed": args.seed, "prompt": ssp.PROMPT, "limits": "screenspot_pro.zoom_limits, looks model"}
+                "seed": args.seed, "prompt": ssp.PROMPT, "limits": "screenspot_pro.zoom_limits, looks model",
+                "image_root": args.image_root or str(out)}
     saved = out / "settings.json"
     if saved.exists() and json.loads(saved.read_text()) != settings:
         raise SystemExit(f"{out} holds samples of other settings: {saved.read_text()}")
@@ -212,7 +245,8 @@ def main() -> None:
     with path.open("a") as handle:
         for count, item in enumerate(mine, 1):
             seed = zlib.crc32(f"{args.seed}:{item['id']}".encode())
-            target = play(clicker, item, source.open_image(item), seed, out, args.group, args.pass_cost)
+            target = play(clicker, item, source.open_image(item), seed, out, args.group, args.pass_cost,
+                          args.image_root)
             handle.write(json.dumps(target) + "\n")
             handle.flush()
             kept = sum(state["kept"] for state in target["states"])
