@@ -11,7 +11,8 @@ storage bucket (mounted at /mnt/halo) and copies an earlier one in first, so a r
   python competition/train/hf_train.py rows --name rows_s2 --image-root <trainset dir>
   --part episodes=<file>,skip-games-in=<file>,limit=25000 --part episodes=<file>,exclude=<rows>,limit=2500`
   writes one shuffled rows file from its parts, each `rows.py` on an episode file (`skip-games-in`: leave out the
-  games another episode file holds; `exclude`: rows of an earlier run), every row checked against its game."""
+  games another episode file holds; `exclude`: rows of an earlier run; `image-root`: where this part's views are,
+  `--image-root` by default), every row checked against its game."""
 
 import argparse
 import json
@@ -25,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from train_run import CHECKOUT, SCRIPTS, check_rows, run_logged, training_command  # noqa: E402
 
-PART_KEYS = {"episodes", "skip-games-in", "exclude", "limit"}
+PART_KEYS = {"episodes", "skip-games-in", "exclude", "limit", "image-root"}
 
 
 def train(args) -> int:
@@ -53,7 +54,7 @@ def part_rows(spec: str, index: int, args, work: Path) -> tuple[list[str], dict]
         episodes.write_text("\n".join(kept) + "\n")
     out = work / f"part-{index}.jsonl"
     command = ["python", "competition/train/rows.py", "--episodes", str(episodes), "--out", str(out),
-               "--image-root", args.image_root, "--rows-per-game", str(args.rows_per_game),
+               "--image-root", fields.get("image-root", args.image_root), "--rows-per-game", str(args.rows_per_game),
                "--again-weight", str(args.again_weight), "--seed", str(args.seed), "--limit", fields.get("limit", "0")]
     command += ["--exclude", fields["exclude"]] if "exclude" in fields else []
     printed = subprocess.run(command, cwd=CHECKOUT, check=True, capture_output=True, text=True).stdout.strip()
