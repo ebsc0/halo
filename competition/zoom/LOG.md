@@ -52,3 +52,28 @@ current view once per look so far and answers with the move (`competition/train/
 at that many passes. One game takes at most six passes: four views deep, with three looks at the last one.
 
 Passing messages across views could still pay after training. That is untested here.
+
+## The reward for RL, Dec 11
+
+The first design of the reward was 1 for a click inside the target, less 0.02 for every pass of the game, so that
+the model would take another pass only when it bought more than 2 points of hit rate. `competition/train/groups.py`
+samples the games: the policy plays from the whole canvas with sampled moves, and at every state it visits it
+draws six answers, each scored by the outcome of its game.
+
+A smoke run on 40 training targets (rank-16 model, step 2,250) kept 101 groups. In 62 of them every answer had hit
+(42 groups) or every answer had missed (20), so the six rewards differed only by their pass counts, by 0.02 or 0.04.
+Halo's offline GRPO divides each group's rewards by the group's own standard deviation (`z_norm`), which scales
+that difference to the size of a hit against a miss. Summed over the answers, those 62 groups push "click" up by
+104 units of advantage and push "look again" down by 69 and "zoom" down by 30. The 39 groups that held both a hit
+and a miss push the other way: "look again" up by 9, "zoom" up by 4 and "click" down by 12. So the cost per pass,
+meant as a tie-breaker, would have been most of the training signal, and it says to click sooner, against both the
+hit-or-miss signal and the measurement that more looks at a view help.
+
+Decision: the reward is 1 for a hit and 0 for a miss, with no cost per pass. A group whose six answers all get the
+same reward is dropped, which leaves about one group a game. The number of passes is then bounded only by the
+game's limits, and each result reports passes per item beside the hit rate.
+
+The RL games are played on targets that no supervised row used: 5,029 whole-canvas games of second-draw targets
+whose games were not drawn for round 2 (`rl/episodes_unseen_whole.jsonl` on the bucket), so that the mistakes RL
+learns from are mistakes on unseen targets.
+
