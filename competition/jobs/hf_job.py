@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import io
 import os
+import shlex
 import subprocess
 import sys
 import tarfile
@@ -60,6 +61,7 @@ def main() -> None:
     parser.add_argument("--timeout", default="2h")
     parser.add_argument("--attempts", type=int, default=6, help="tries, for a node that fails to pull the image")
     parser.add_argument("--out", action="append", default=[], help="LOCAL=BUCKET pairs that hf_run.py keeps")
+    parser.add_argument("--secret", action="append", default=[], help="a further environment variable to pass")
     args = parser.parse_args(argv[:split])
     token = os.environ["HF_TOKEN"]
     if args.action == "logs":
@@ -75,10 +77,12 @@ def main() -> None:
     hub.create_bucket(BUCKET, private=True, exist_ok=True, token=token)
     code = upload_code(token)
     outs = " ".join(f"--out {pair}" for pair in args.out)
-    quoted = " ".join(f"'{part}'" if any(c in part for c in " *?$\"|&;<>()") else part for part in command)
+    quoted = " ".join(shlex.quote(part) for part in command)
     script = (f"set -euo pipefail; mkdir -p /work/tmp /work/hf; tar xzf {code} -C /workspace; cd /workspace; "
               f"python competition/jobs/hf_run.py {outs} -- {quoted}")
-    secrets = {key: os.environ[key] for key in ("HF_TOKEN", "WANDB_API_KEY") if os.environ.get(key)}
+    secrets = {key: os.environ[key] for key in ("HF_TOKEN", "WANDB_API_KEY", *args.secret) if os.environ.get(key)}
+    if missing := [key for key in args.secret if key not in secrets]:
+        raise SystemExit(f"--secret {missing} is not set in the environment")
     job = hub.run_job(image=IMAGE, command=["bash", "-lc", script], flavor=args.flavor, timeout=args.timeout,
                       env=ENV, secrets=secrets, name=args.name, attempts=args.attempts, token=token,
                       volumes=[hub.Volume(type="bucket", source=BUCKET, mount_path=MOUNT)])
