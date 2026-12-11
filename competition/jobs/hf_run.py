@@ -23,7 +23,7 @@ def copy_changed(source: Path, dest: Path) -> int:
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         partial = target.with_name(target.name + ".part")
-        shutil.copyfile(path, partial)
+        shutil.copy2(path, partial)  # with its time, so a file copied in from the bucket is not copied back
         partial.replace(target)
         copied += 1
     return copied
