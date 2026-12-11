@@ -37,15 +37,19 @@ def upload_code(token: str) -> str:
 
 
 def main() -> None:
+    # Everything after the first lone `--` is the job's command; the options before it are this launcher's.
+    argv = sys.argv[1:]
+    split = argv.index("--") if "--" in argv else len(argv)
+    command = argv[split + 1:]
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("run", "logs", "status"))
     parser.add_argument("job", nargs="?")
     parser.add_argument("--name", default="halo")
     parser.add_argument("--flavor", default="h200")
     parser.add_argument("--timeout", default="2h")
+    parser.add_argument("--attempts", type=int, default=3, help="tries, for a node that fails to pull the image")
     parser.add_argument("--out", action="append", default=[], help="LOCAL=BUCKET pairs that hf_run.py keeps")
-    parser.add_argument("command", nargs=argparse.REMAINDER)
-    args = parser.parse_args()
+    args = parser.parse_args(argv[:split])
     token = os.environ["HF_TOKEN"]
     if args.action == "logs":
         print("\n".join(hub.fetch_job_logs(job_id=args.job, token=token)))
@@ -55,7 +59,6 @@ def main() -> None:
         for job in jobs:
             print(job.id, job.status.stage, job.flavor, " ".join(job.command or [])[-110:])
         return
-    command = args.command[1:] if args.command[:1] == ["--"] else args.command
     if not command:
         raise SystemExit("no command after --")
     hub.create_bucket(BUCKET, private=True, exist_ok=True, token=token)
@@ -66,7 +69,7 @@ def main() -> None:
               f"python competition/jobs/hf_run.py {outs} -- {quoted}")
     secrets = {key: os.environ[key] for key in ("HF_TOKEN", "WANDB_API_KEY") if os.environ.get(key)}
     job = hub.run_job(image=IMAGE, command=["bash", "-lc", script], flavor=args.flavor, timeout=args.timeout,
-                      env=ENV, secrets=secrets, name=args.name, token=token,
+                      env=ENV, secrets=secrets, name=args.name, attempts=args.attempts, token=token,
                       volumes=[hub.Volume(type="bucket", source=BUCKET, mount_path=MOUNT)])
     print("job", job.id, job.status.stage, file=sys.stderr)
     print(job.id)
