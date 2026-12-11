@@ -408,16 +408,18 @@ def nearest_window(size, path: tuple, point) -> int:
 
 
 def click_zoom(clicker: Clicker, image: Image.Image, item: dict, passes: int, seed: int, looks: str = "1",
-               depth: int = 1) -> dict:
+               depth: int = 1, forbid_moves: bool = False) -> dict:
     """A training-free rival of `zoom`: on each view the model clicks at `looks` passes, and the game zooms into the
     window whose centre is nearest that click, `depth` times (fewer below `game.max_depth`), then scores the click on
-    the last view. An answer with no point ends the game there. `passes` is not used."""
+    the last view. An answer with no point ends the game there. With `forbid_moves` no call may start with a move
+    token, for a model trained to write moves. `passes` is not used."""
     size, box, looks = image.size, item["bbox"], int(looks)
     if (depth + 1) * looks > game.MAX_PASSES:
         raise SystemExit(f"click-zoom: {depth} zooms and a click at {looks} passes each pass {game.MAX_PASSES}")
+    clicks_only = FirstToken(forbidden=MOVES) if forbid_moves else None
     path, calls = (), []
     while True:
-        call = clicker.look(image, game_view(size, path), item["instruction"], looks, seed + len(calls))
+        call = clicker.look(image, game_view(size, path), item["instruction"], looks, seed + len(calls), clicks_only)
         last = len(calls) == depth or len(path) == game.max_depth(size) or call["point"] is None
         move = "click" if last else f"zoom:{nearest_window(size, path, call['point'])}"
         calls.append({"step": len(calls) + 1, "path": list(path), "looks": looks, "move": move,
@@ -432,7 +434,7 @@ def click_zoom(clicker: Clicker, image: Image.Image, item: dict, passes: int, se
 POLICIES: dict[str, Policy] = {"single": one_look(game_view), "full": one_look(full_view), "oracle-zoom": oracle_zoom,
                                "zoom": zoom, "click-zoom": click_zoom}
 DIAGNOSTICS = {"oracle-zoom"}  # policies that read the true box
-OPTIONS = {"zoom": ("looks", "moves_by"), "click-zoom": ("looks", "depth")}  # keywords a policy takes from the CLI
+OPTIONS = {"zoom": ("looks", "moves_by"), "click-zoom": ("looks", "depth", "forbid_moves")}  # keywords from the CLI
 
 
 @dataclass(frozen=True)
@@ -692,6 +694,7 @@ def main() -> None:
     parser.add_argument("--looks", choices=("model", "1", "2", "3"), default="model",
                         help="zoom: looks at a view before a click; click-zoom: passes of each of its calls")
     parser.add_argument("--depth", type=int, default=1, help="click-zoom: zooms before the click it scores")
+    parser.add_argument("--forbid-moves", action="store_true", help="click-zoom: no call may start with a move token")
     parser.add_argument("--moves", dest="moves_by", choices=("sample", "greedy"), default="sample",
                         help="zoom: how the first token, the move, is chosen")
     parser.add_argument("--click", choices=("sample", "greedy"), default="sample",

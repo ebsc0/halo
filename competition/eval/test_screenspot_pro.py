@@ -425,3 +425,12 @@ def test_zoom_keeps_count_the_zooms_that_held_the_target():
             {"calls": [call(0, "zoom:1", True), call(1, "side:2", False), call(1, "click", True)]},
             {"calls": [call(0, "zoom:3", False), call(1, "click", False)]}]
     assert ssp.zoom_keeps(rows) == {0: {"zooms": 2, "kept": 0.5}, 1: {"zooms": 1, "kept": 1.0}}
+
+
+def test_click_zoom_can_forbid_the_move_tokens_of_a_trained_model():
+    size, box = (3840, 2160), (1000, 1000, 1028, 1028)
+    clicker = MarkerClicker()
+    played = ssp.POLICIES["click-zoom"](clicker, screen(size, box), item(0, size, box), 3, 0, looks="1", depth=2,
+                                        forbid_moves=True)
+    assert all(seen["first"].forbidden == ssp.MOVES and seen["first"].allowed is None for seen in clicker.seen)
+    assert ssp.hit(played["point"], box) and len(clicker.seen) == 3

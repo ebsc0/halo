@@ -2,8 +2,11 @@
 read from the local environment and passed as secrets of this run only. From the root of the checkout, with `.env`
 loaded: `modal run --detach competition/data/label_groundcua_modal.py` for the first pass (`label_groundcua.py`), and
 with `--stage refine` for the second (`refine_labels.py`: swap, then reword) or `--stage lengthen` for the longer
-instructions. Rows land on the `halo-runs` volume under `labels/`, as `groundcua_ember_<tag>.jsonl`, `..._swaps.jsonl`,
-`..._reworded.jsonl` and `..._long.jsonl`."""
+instructions. `--stage more` draws two more elements on each training screen, and `--stage more-refine` rewords and
+lengthens their phrases, after a rerun of `more` for the items that failed; `--after <log>` waits until that run
+has finished; `--limit` runs a trial of that many items into `labels/trials/`. Rows land on the `halo-runs`
+volume under `labels/`, as `groundcua_ember_<tag>.jsonl`, `..._swaps.jsonl`, `..._reworded.jsonl`, `..._long.jsonl`,
+`..._more.jsonl`, `..._more_reworded.jsonl` and `..._more_long.jsonl`."""
 
 import os
 import subprocess
@@ -24,9 +27,13 @@ secret = modal.Secret.from_dict({key: os.environ.get(key, "") for key in ("META_
 
 
 @app.function(image=image, cpu=8, memory=16384, volumes={SCRATCH: volume}, secrets=[secret], timeout=20 * 3600)
-def run(commands: list, log_name: str) -> str:
-    """Runs the commands one after the other, stops at the first that fails, and saves the volume every minute."""
-    Path(SCRATCH, "labels").mkdir(parents=True, exist_ok=True)
+def run(commands: list, log_name: str, after: str = "") -> str:
+    """Runs the commands one after the other, stops at the first that fails, and saves the volume every minute. With
+    `after`, it first waits until that log under `labels/` says its run finished."""
+    while after and "finished:" not in Path(SCRATCH, "labels", after).read_text():
+        time.sleep(60)
+        volume.reload()
+    Path(SCRATCH, "labels", "trials").mkdir(parents=True, exist_ok=True)
     with Path(SCRATCH, "labels", log_name).open("a") as handle:
         for command in commands:
             process = subprocess.Popen(command, cwd="/root", stdout=handle, stderr=subprocess.STDOUT)
@@ -40,9 +47,13 @@ def run(commands: list, log_name: str) -> str:
 
 
 @app.local_entrypoint()
-def main(stage: str = "label", train_screens: int = 20000, workers: int = 10, tag: str = "v0") -> None:
+def main(stage: str = "label", train_screens: int = 20000, workers: int = 10, tag: str = "v0", limit: int = 0,
+         longest_count: int = 2000, after: str = "") -> None:
     folder = f"{SCRATCH}/labels"
     raw, shared = f"{folder}/groundcua_ember_{tag}.jsonl", ["--cache", f"{folder}/cache", "--workers", str(workers)]
+    swaps, more = f"{folder}/groundcua_ember_{tag}_swaps.jsonl", f"{folder}/groundcua_ember_{tag}_more"
+    if limit:
+        more, shared = f"{folder}/trials/groundcua_ember_{tag}_more-limit{limit}", [*shared, "--limit", str(limit)]
     if stage == "label":
         commands = [["python", "/root/label_groundcua.py", "--out", raw, "--train-screens", str(train_screens), *shared]]
     elif stage == "refine":
@@ -50,11 +61,22 @@ def main(stage: str = "label", train_screens: int = 20000, workers: int = 10, ta
         commands = [["python", "/root/refine_labels.py", "swap", "--labels", raw, "--out", swaps, *shared],
                     ["python", "/root/refine_labels.py", "reword", "--labels", raw, "--swaps", swaps,
                      "--out", f"{folder}/groundcua_ember_{tag}_reworded.jsonl", *shared]]
+    elif stage == "more":
+        commands = [["python", "/root/refine_labels.py", "more", "--labels", raw, "--swaps", swaps,
+                     "--plan", f"{folder}/cache/plan-seed7-{train_screens}.json", "--out", f"{more}.jsonl", *shared]]
+    elif stage == "more-refine":  # `more` first, which redoes only the items that failed
+        commands = [["python", "/root/refine_labels.py", "more", "--labels", raw, "--swaps", swaps,
+                     "--plan", f"{folder}/cache/plan-seed7-{train_screens}.json", "--out", f"{more}.jsonl", *shared],
+                    ["python", "/root/refine_labels.py", "reword", "--labels", raw, "--rows", f"{more}.jsonl",
+                     "--out", f"{more}_reworded.jsonl", *shared],
+                    ["python", "/root/refine_labels.py", "lengthen", "--labels", raw, "--rows", f"{more}.jsonl",
+                     "--longest-count", str(longest_count), "--out", f"{more}_long.jsonl", *shared]]
     elif stage == "lengthen":
         commands = [["python", "/root/refine_labels.py", "lengthen", "--labels", raw,
                      "--swaps", f"{folder}/groundcua_ember_{tag}_swaps.jsonl",
                      "--out", f"{folder}/groundcua_ember_{tag}_long.jsonl", *shared]]
     else:
-        raise SystemExit(f"unknown stage {stage!r}: use label, refine or lengthen")
+        raise SystemExit(f"unknown stage {stage!r}: use label, refine, lengthen, more or more-refine")
     # `spawn`: a call the local process waits on is cancelled when that process loses its connection.
-    print("spawned", run.spawn(commands, f"groundcua_ember_{tag}_{stage}.log").object_id)
+    log = f"groundcua_ember_{tag}_{stage}" + (f"-limit{limit}" if limit else "") + ".log"
+    print("spawned", run.spawn(commands, log, after).object_id)

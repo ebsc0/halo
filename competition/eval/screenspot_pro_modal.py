@@ -143,8 +143,9 @@ def main(tag: str, policy: str, passes: int = 3, seeds: int = 3, model: str = MO
          data: str = "screenspot-pro", ids: str = "", limit: int = 0, attn: str = "eager", minutes: float = 120.0,
          processes: int = 1, pack: bool = False, looks: str = "model", moves: str = "sample",
          click: str = "sample", data_name: str = "", track: bool = True, log_only: bool = False,
-         depth: int = 1, containers: int = 1, only_seed: int = -1) -> None:
-    played = {"zoom": f"zoom-looks{looks}-{moves}", "click-zoom": f"click-zoom-d{depth}-l{looks}"}.get(
+         depth: int = 1, containers: int = 1, only_seed: int = -1, forbid_moves: bool = False) -> None:
+    played = {"zoom": f"zoom-looks{looks}-{moves}",
+              "click-zoom": f"click-zoom-d{depth}-l{looks}{'-clickonly' if forbid_moves else ''}"}.get(
         policy, f"{policy}-p{passes}")
     suffix = ("" if attn == "eager" else f"-{attn}") + ("" if click == "sample" else f"-click{click}")
     out = f"{SCRATCH}/ssp/eval/{tag}/{played}{suffix}"
@@ -153,6 +154,7 @@ def main(tag: str, policy: str, passes: int = 3, seeds: int = 3, model: str = MO
     argv += ["--adapter", adapter] if adapter else []
     argv += ["--looks", looks, "--moves", moves] if policy == "zoom" else []
     argv += ["--looks", looks, "--depth", str(depth)] if policy == "click-zoom" else []
+    argv += ["--forbid-moves"] if policy == "click-zoom" and forbid_moves else []
     if data != "screenspot-pro":
         data = str(Path(SCRATCH, data))
         argv += ["--data", data, "--tile-cache", TILES]

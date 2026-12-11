@@ -31,12 +31,14 @@ runs the three on Modal.
 
 import argparse
 import collections
+import copy
 import hashlib
 import json
 import math
 import os
 import random
 import re
+import shutil
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from multiprocessing import Pool
@@ -94,32 +96,56 @@ def best(rows: list, key, score, cap: int) -> list:
     return [r for group in groups.values() for r in sorted(group, key=lambda r: (-score(r), r["screen"]))[:cap]]
 
 
+def as_target(row: dict, reworded: dict) -> dict:
+    """A kept row as a target: its short phrasing, its reworded one if that was kept, and whether it is a window's
+    own control."""
+    phrasings = [{"text": row["phrase"], "jev": row["jev"], "kind": "phrase"}]
+    if element(row) in reworded:
+        phrasings.append({"text": reworded[element(row)]["phrase"], "jev": reworded[element(row)]["jev"],
+                          "kind": "reworded"})
+    control = bool(CONTROL_LABEL.fullmatch(row["label"].strip().lower())
+                   or any(CONTROL_PHRASE.match(p["text"].lower()) for p in phrasings))
+    return ({key: row[key] for key in ("screen", "image", "size", "bbox", "label", "app", "split", "icon_like",
+                                       "category")}
+            | {"source": row.get("pass", "first"), "phrasings": phrasings, "window_control": control})
+
+
+def add_long(targets: list, path: Path, keep_long: dict) -> None:
+    """Adds to each target its long phrasings of `path` kept by `keep_long`, after the window controls are known, so
+    that canvases do not depend on them."""
+    ours = {element(t): t for t in targets}
+    for row in read(path):
+        if element(row) in ours and row.get("phrase") and (row.get("jev") or 0) >= keep_long[row["band"]]:
+            ours[element(row)]["phrasings"].append({"text": row["phrase"], "jev": row["jev"], "kind": "long",
+                                                    "band": row["band"]})
+
+
 def select(labels: Path, tag: str, keep: float, cap: int, keep_long: dict | None) -> list:
     """Step 1: the targets, each with one or two short phrasings and, with `keep_long`, the long ones kept."""
     first = kept(read(labels / f"groundcua_ember_{tag}.jsonl"), keep)
     swaps = kept(read(labels / f"groundcua_ember_{tag}_swaps.jsonl"), keep)
     reworded = {element(r): r for r in kept(read(labels / f"groundcua_ember_{tag}_reworded.jsonl"), keep)}
     rows = best(first, lambda r: (r["app"], r["phrase"]), lambda r: r["jev"], cap) + swaps
-    targets = []
-    for row in rows:
-        phrasings = [{"text": row["phrase"], "jev": row["jev"], "kind": "phrase"}]
-        if element(row) in reworded:
-            phrasings.append({"text": reworded[element(row)]["phrase"], "jev": reworded[element(row)]["jev"],
-                              "kind": "reworded"})
-        control = bool(CONTROL_LABEL.fullmatch(row["label"].strip().lower())
-                       or any(CONTROL_PHRASE.match(p["text"].lower()) for p in phrasings))
-        targets.append({key: row[key] for key in ("screen", "image", "size", "bbox", "label", "app", "split",
-                                                  "icon_like", "category")}
-                       | {"source": row.get("pass", "first"), "phrasings": phrasings, "window_control": control})
+    targets = [as_target(row, reworded) for row in rows]
     if len({element(t) for t in targets}) != len(targets):
         raise SystemExit("an element is a target twice")
     targets = best(targets, lambda t: (t["app"], t["phrasings"][-1]["text"]), lambda t: t["phrasings"][-1]["jev"], cap)
-    if keep_long is not None:  # after the cap and the window controls, so that canvases do not depend on them
-        ours = {element(t): t for t in targets}
-        for row in read(labels / f"groundcua_ember_{tag}_long.jsonl"):
-            if element(row) in ours and row.get("phrase") and (row.get("jev") or 0) >= keep_long[row["band"]]:
-                ours[element(row)]["phrasings"].append({"text": row["phrase"], "jev": row["jev"], "kind": "long",
-                                                        "band": row["band"]})
+    if keep_long is not None:
+        add_long(targets, labels / f"groundcua_ember_{tag}_long.jsonl", keep_long)
+    return sorted(targets, key=element)
+
+
+def select_more(labels: Path, tag: str, keep: float, keep_long: dict) -> list:
+    """The targets of the second draw (`refine_labels.py more`), with their reworded and long phrasings. Their cap per
+    application is left to step 2, which counts the instructions already taken."""
+    old = {element(r) for name in ("", "_swaps") for r in read(labels / f"groundcua_ember_{tag}{name}.jsonl")
+           if not r.get("empty")}
+    rows = kept(read(labels / f"groundcua_ember_{tag}_more.jsonl"), keep)
+    if old & {element(r) for r in rows} or len({element(r) for r in rows}) != len(rows):
+        raise SystemExit("the second draw repeats an element")
+    reworded = {element(r): r for r in kept(read(labels / f"groundcua_ember_{tag}_more_reworded.jsonl"), keep)}
+    targets = [as_target(row, reworded) for row in rows]
+    add_long(targets, labels / f"groundcua_ember_{tag}_more_long.jsonl", keep_long)
     return sorted(targets, key=element)
 
 
@@ -142,24 +168,34 @@ def word_bin(text: str) -> int:
 
 
 def instructions(targets: list, rng: random.Random, cap: int, max_labels: float, max_first_word: float,
-                 first_word_weight: float, lowercase: float, words: list) -> dict:
+                 first_word_weight: float, lowercase: float, words: list, prior: list = (), strict: bool = False,
+                 max_band: dict | None = None, total: int = 0) -> dict:
     """Step 2: for each target, in a seeded random order, the option (its bare label or one of its phrasings) whose
     length is furthest below the share `words` asks for, so far, as a fraction of that share, less
     `first_word_weight` times the fraction of `max_first_word` its first word has used. An option is skipped while
-    its first word heads `max_first_word` of the targets, while bare labels are `max_labels` of them, or while the
-    same instruction has been taken `cap` times in the application. Ties go to a phrase. A target with no
-    option within these limits drops the limit on labels first, then the one on first words, then the one per
-    application. Then enough phrases are capitalised that `lowercase` of the instructions start lowercase. Sets
-    `chosen`, `instruction`, `instruction_kind`, `capitalised` and `jev`, and returns how many targets dropped
-    each limit."""
-    n, total = len(targets), sum(words)
-    want = [w / total * n for w in words]
+    its first word heads `max_first_word` of the targets, while bare labels are `max_labels` of them, while the
+    same instruction has been taken `cap` times in the application, or while its band of long phrasings holds its
+    share of `max_band`. Ties go to a phrase. A target with no option within these limits drops the limit on labels
+    first, then the one on first words, then the one per application, or with `strict` is left out (its `chosen` is
+    None). The episodes in `prior` (an earlier set's games from the whole canvas) count towards every share and
+    limit, and their instructions stay as they are. Shares are of `total` targets, by default all of them. Then
+    enough phrases are capitalised that `lowercase` of all the instructions start lowercase. Sets `chosen`,
+    `instruction`, `instruction_kind`, `capitalised` and `jev`, and returns how many targets dropped each limit or
+    were left out."""
+    n, max_band = total or len(targets) + len(prior), max_band or {}
+    want = [w / sum(words) * n for w in words]
     have, used, heads, dropped = [0] * len(words), collections.Counter(), collections.Counter(), collections.Counter()
-    labels, limits = 0, ("labels", "first word", "per application")  # dropped in this order
+    bands = collections.Counter()
+    for g in prior:
+        have[word_bin(g["instruction"])] += 1
+        used[g["app"], g["instruction"].lower()] += 1
+        heads[first_word(g["instruction"])] += 1
+    labels, limits = sum(g["instruction_kind"] == "label" for g in prior), ("labels", "first word", "per application")
 
-    def within(o: dict, app: str, drop: int) -> bool:
+    def within(o: dict, app: str, drop: int) -> bool:  # the limits in the order they are dropped, the band's last
         checks = (o["kind"] != "label" or labels < max_labels * n, heads[first_word(o["text"])] < max_first_word * n,
-                  used[app, o["text"].lower()] < cap)
+                  used[app, o["text"].lower()] < cap,
+                  o.get("band") not in max_band or bands[o["band"]] < max_band[o["band"]] * n)
         return all(checks[drop:])
 
     def score(o: dict) -> tuple:
@@ -171,21 +207,29 @@ def instructions(targets: list, rng: random.Random, cap: int, max_labels: float,
     rng.shuffle(order)
     for t in order:
         options = [{"text": t["label"], "kind": "label", "jev": t["phrasings"][0]["jev"]}, *t["phrasings"]]
-        for drop in range(len(limits) + 1):  # with all limits dropped, every option is free
+        for drop in range(1 if strict else len(limits) + 2):  # with every limit dropped, every option is free
             free = [o for o in options if within(o, t["app"], drop)]
             if free:
                 break
+        if not free:  # only with `strict`
+            t["chosen"] = None
+            dropped["left out"] += 1
+            continue
         dropped.update(limits[:drop])
         chosen = max(free, key=score)
         t["chosen"] = chosen
         have[word_bin(chosen["text"])] += 1
         used[t["app"], chosen["text"].lower()] += 1
         heads[first_word(chosen["text"])] += 1
+        bands[chosen.get("band")] += 1
         labels += chosen["kind"] == "label"
-    phrased = [t for t in order if t["chosen"]["kind"] != "label" and t["chosen"]["text"][0].islower()]
-    low = len(phrased) + sum(t["chosen"]["kind"] == "label" and t["label"][0].islower() for t in targets)
-    upper = {id(t) for t in rng.sample(phrased, max(0, min(len(phrased), round(low - lowercase * n))))}
-    for t in targets:
+    placed = [t for t in targets if t["chosen"] is not None]
+    phrased = [t for t in order if t["chosen"] and t["chosen"]["kind"] != "label" and t["chosen"]["text"][0].islower()]
+    low = (len(phrased) + sum(t["chosen"]["kind"] == "label" and t["label"][0].islower() for t in placed)
+           + sum(g["instruction"][0].islower() for g in prior))
+    upper = {id(t) for t in rng.sample(phrased, max(0, min(len(phrased), round(low - lowercase * (len(prior)
+                                                                                                   + len(placed))))))}
+    for t in placed:
         text = t["chosen"]["text"]
         t["capitalised"] = id(t) in upper
         t["instruction"] = text[0].upper() + text[1:] if t["capitalised"] else text
@@ -405,18 +449,36 @@ def plan(args) -> None:
     out, labels = Path(args.out), Path(args.labels)
     out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(args.seed)
-    targets = select(labels, args.tag, args.keep, args.cap, args.keep_long if args.long else None)
-    print(f"{len(targets)} targets selected", flush=True)
-    splits, forced = sorted({t["split"] for t in targets}), {}
-    for split in splits:  # each split is balanced on its own
-        forced[split] = instructions([t for t in targets if t["split"] == split], rng, args.cap, args.max_labels,
-                                     args.max_first_word, args.first_word_weight, args.lowercase, args.words)
-    every = {split: wording([t for t in targets if t["split"] == split]) | {"limits_dropped": forced[split]}
-             for split in splits}
+    limits = (args.cap, args.max_labels, args.max_first_word, args.first_word_weight, args.lowercase, args.words)
+    base, prior_lines, prior = Path(args.base) if args.base else None, [], []
+    if base:  # the base set's games stay as they are, and the second draw is added to its training games
+        prior_lines = (base / "episodes_train.jsonl").read_text().splitlines()
+        prior = [g for g in map(json.loads, prior_lines) if g["start"] == "whole"]
+        targets = select_more(labels, args.tag, args.keep, args.keep_long)
+        print(f"{len(targets)} targets of the second draw selected, {len(prior)} in the base set", flush=True)
+        trial = copy.deepcopy(targets)  # a first round counts the targets left out, so that shares are of the rest
+        instructions(trial, random.Random(f"{args.seed}:trial"), *limits, prior=prior, strict=True,
+                     max_band=args.max_band)
+        total = len(prior) + sum(t["chosen"] is not None for t in trial)
+        forced = {"train": instructions(targets, rng, *limits, prior=prior, strict=True, max_band=args.max_band,
+                                        total=total)}
+        targets = [t for t in targets if t["chosen"] is not None]
+        every = {"train": wording(prior + targets) | {"limits_dropped": forced["train"]}}
+    else:
+        targets = select(labels, args.tag, args.keep, args.cap, args.keep_long if args.long else None)
+        print(f"{len(targets)} targets selected", flush=True)
+        forced = {split: instructions([t for t in targets if t["split"] == split], rng, *limits,
+                                      max_band=args.max_band)
+                  for split in sorted({t["split"] for t in targets})}  # each split is balanced on its own
+        every = {split: wording([t for t in targets if t["split"] == split]) | {"limits_dropped": dropped}
+                 for split, dropped in forced.items()}
+    splits = sorted({t["split"] for t in targets})
     print("instructions of every selected target:", json.dumps(every), flush=True)
     if args.limit:
         targets = sorted(rng.sample(targets, args.limit), key=element)
     index_path = out / "screens.json"
+    if not index_path.exists() and base and (base / "screens.json").exists():
+        shutil.copyfile(base / "screens.json", index_path)
     if not index_path.exists():
         index_path.write_text(json.dumps(screen_index(labels, args.tag, args.cache, args.workers)))
     screens = json.loads(index_path.read_text())
@@ -449,16 +511,27 @@ def plan(args) -> None:
         played.sort(key=lambda g: g["id"])
         part = out / f"episodes_{split}.jsonl.part"  # renamed when complete, so that a reader never sees half a file
         with part.open("w") as handle:
+            for line in prior_lines if split == "train" else ():  # the base set's lines, byte for byte
+                handle.write(line + "\n")
             for one in played:
                 handle.write(json.dumps(one) + "\n")
         part.rename(out / f"episodes_{split}.jsonl")
         games += played
+    added = games[:]
+    if base:  # the base set's games count in the statistics, and its other splits are copied as they are
+        games += [json.loads(line) for line in prior_lines]
+        for path in sorted(base.glob("episodes_*.jsonl")):
+            if path.name != "episodes_train.jsonl":
+                shutil.copyfile(path, out / path.name)
+                games += read(out / path.name)
     tile_draws = {split: shares(c, sum(c.values())) | {"draws": sum(c.values())} for split, c in draws.items()}
     stats = {"source": {"repo": REPO, "revision": REVISION, "labels_tag": args.tag}, "selected": every,
              "tile_draws": tile_draws, "canvas_size_redraws": dict(redraws),
              "flags": {k: v for k, v in vars(args).items() if k not in ("func",)},
              "all": describe(games), **{split: describe([g for g in games if g["split"] == split])
                                         for split in sorted({g["split"] for g in games})}}
+    if base:
+        stats["added"] = describe(added) if added else {}
     (out / "stats.json").write_text(json.dumps(stats, indent=1))
     print(json.dumps(stats["all"], indent=1), flush=True)
 
@@ -475,10 +548,17 @@ def views_of(out: Path) -> dict:
 
 
 def render_canvas(job) -> tuple:
-    """Builds one canvas from its recipe and saves each of its views that is not on disk yet."""
-    recipe, views, out, cache = job
+    """Saves each view of one canvas that is not on disk yet: a copy of the base set's file where it has one, else
+    rendered from the canvas, built from its recipe."""
+    recipe, views, out, cache, base = job
     size = tuple(recipe["size"])
-    shown, todo = game.render_size(size), {name: path for name, path in views.items() if not (out / name).exists()}
+    todo = {name: path for name, path in views.items() if not (out / name).exists()}
+    for name in [name for name in todo if base and (base / name).exists()]:  # the same name is the same image
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base / name, out / (name + ".part"))
+        (out / (name + ".part")).rename(out / name)
+        del todo[name]
+    shown = game.render_size(size)
     if todo:
         board = compose(recipe, cache)
         for name, path in todo.items():
@@ -493,7 +573,7 @@ def render(args) -> None:
     out = Path(args.out)
     canvases = views_of(out)
     mine = [c for name, c in sorted(canvases.items()) if int(name, 16) % args.shards == args.shard]
-    jobs = [(c["recipe"], c["views"], out, args.cache) for c in mine]
+    jobs = [(c["recipe"], c["views"], out, args.cache, Path(args.base) if args.base else None) for c in mine]
     total = collections.Counter()
     with Pool(args.workers) as pool:
         for done, (views, made, size) in enumerate(pool.imap_unordered(render_canvas, jobs, chunksize=4), 1):
@@ -544,8 +624,12 @@ def main() -> None:
     one.add_argument("--keep", type=float, default=0.8, help="Jev score from which a phrase is kept")
     one.add_argument("--cap", type=int, default=3, help="times one instruction may appear in one application")
     one.add_argument("--long", action="store_true", help="add the long phrasings of the third pass")
-    one.add_argument("--keep-long", type=numbers_by_name, default={"6to8": 0.8, "9to13": 0.85},
+    one.add_argument("--keep-long", type=numbers_by_name, default={"6to8": 0.8, "9to13": 0.85, "12to16": 0.85},
                      help="Jev score from which a long phrasing is kept, per band")
+    one.add_argument("--max-band", type=numbers_by_name, default={"12to16": 0.02},
+                     help="most targets whose instruction comes from a band of long phrasings")
+    one.add_argument("--base", help="an earlier set whose games stay as they are: the second draw is added to its "
+                                    "training games, and its other splits are copied")
     one.add_argument("--words", type=numbers, default=list(BENCHMARK_WORDS),
                      help="shares of instructions of 1, 2, ... words, the last for that many and more")
     one.add_argument("--max-labels", type=float, default=0.2, help="most targets whose instruction is the bare label")
@@ -571,6 +655,7 @@ def main() -> None:
     two = steps.add_parser("render")
     two.add_argument("--shard", type=int, default=0)
     two.add_argument("--shards", type=int, default=1)
+    two.add_argument("--base", help="an earlier set whose views are copied, not rendered again")
     two.set_defaults(func=render)
     three = steps.add_parser("stats")
     three.add_argument("--prune", action="store_true", help="delete the views that no episode uses")
