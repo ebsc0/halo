@@ -31,7 +31,8 @@ training file: Bash, Brackets, Chromium, Element, LibreOffice Calc, Mastodon, Mo
 | `rows/rows_round1.jsonl` | the 42,029 chat rows of supervised round 1 |
 | `rows/rows_round2.jsonl` | the 27,500 chat rows of supervised round 2 |
 | `rl/groups.jsonl`, `rl/groups_like.jsonl` | the groups of the reinforcement-learning runs: a state, six sampled answers, their rewards |
-| `views/*.tar` | the images the rows and groups name, as PNG, each a view of a canvas at about 960 image tokens |
+| `views/*.tar` | the 64,321 images the rows and groups name (19 GB), as PNG, each a view of a canvas at about 960 image tokens |
+| `views/index.jsonl` | one line per image: its path and the tar that holds it |
 | `labels/*.jsonl` | the instruction labels the games were built from (also in `ebsco/groundcua-action-phrases-raw`) |
 
 A game is one line: the canvas recipe (which GroundCUA screenshots are tiled where, and its size), the target's box
@@ -41,6 +42,9 @@ canvas can be rebuilt from its recipe with `competition/data/build_trainset.py`.
 A row is one decision: the current view, once per look so far, then the prompt, and the move as the answer. A move
 is a digit `1` to `9` (zoom into that window), a capital `A` to `I` (step sideways), `=` (look again) or `(x, y)`
 (click, in the view's pixels).
+
+An image path in a row or a group starts with `/mnt/halo/`, where the images were mounted during training. The part
+after it is the image's path inside its tar: unpack the tars into one folder and replace the prefix with it.
 
 ## How it was made
 
