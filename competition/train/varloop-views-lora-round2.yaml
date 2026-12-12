@@ -1,0 +1,48 @@
+# TML-d24-varloop-research -- supervised training on the crop game's rows, round 2 of the submitted adapter: the
+# settings of varloop-views-lora.yaml on 25,000 rows of targets round 1 never saw and 2,500 of its unused rows, at
+# half the learning rate, from round 1's last checkpoint. One H200, EP1, about 5 hours (1,719 steps).
+# Launch: python competition/train/sft_views.py competition/train/varloop-views-lora-round2.yaml --report_to=none \
+#             --init_adapter=<round 1's output_dir>/checkpoint-2627
+
+# --- Model ---
+model_name_or_path: thinkingmachines/TML-d24-varloop-research
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad token
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+
+# --- LoRA (on the text tower's attention; the vision tower's also names q/k/v_proj) ---
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset (hf_train.py rows over trainset/v2/episodes_train.jsonl; the views are read where the rows name them) ---
+dataset:
+- /mnt/halo/rows/s2/rows_s2.jsonl
+conversation_field: prompt
+reasoning_effort_field: reasoning_effort  # "none" on every row: "Thinking effort level: 0", as the evaluation renders
+assistant_message_template: "<|message_model|><|content_text|>"  # the evaluation prefills this
+dataset_num_proc: 16
+
+# --- Sequence (one row a micro-batch, so a step's rows are never padded to the widest) ---
+packing: false
+max_length: 4096
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 16
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+# --- Optimizer & LR ---
+learning_rate: 5.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 50
+num_train_epochs: 1.0
+
+# --- Checkpointing & logging (eval off; the evaluation is its own command) ---
+output_dir: /mnt/halo/runs/varloop-views-lora-round2
+save_strategy: steps
+save_steps: 250
+save_total_limit: 12  # every checkpoint of one epoch, for the learning curve
+eval_strategy: "no"
+logging_steps: 10
+report_to: none

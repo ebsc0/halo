@@ -1,14 +1,15 @@
-# TML-d24-varloop-research -- the warm-up SFT on the crop game's rows (competition/train/rows.py): row k of a game
-# shows the view of pass k once per look so far and answers with the move of pass k (competition/zoom/moves.py), or
-# the click on the last pass. One H200, EP1. Not run yet.
-# From competition/train/varloop-smoke-lora.yaml, which ran: the same LoRA (r16 on the text tower's attention), the
-# same prefill `<|message_model|><|content_text|>` and reasoning effort `none` on every row.
-# A row carries 1 to 3 copies of one view of 928 to 975 image tokens (trainset/v1), 2,925 at most, plus under 100
-# text tokens. Image rows are never packed or truncated: an over-long row raises at collation, so max_length has to
-# hold the longest row; 4096 leaves room for longer instructions. The processor resizes nothing and sets no image
-# limit, and min_pixels/max_pixels are refused for it.
+# TML-d24-varloop-research -- supervised training on the crop game's rows (competition/train/rows.py), round 1 of
+# the submitted adapter: row k of a game shows the view of pass k once per look so far and answers with the move of
+# pass k (competition/zoom/moves.py), or the click on the last pass. One H200, EP1, about 8 hours (2,627 steps).
+# Round 2 is varloop-views-lora-round2.yaml, from this run's last checkpoint.
+# The prefill `<|message_model|><|content_text|>` and reasoning effort `none` are on every row, as in the evaluation.
+# A row carries 1 to 3 copies of one view of 928 to 975 image tokens, 2,925 at most, plus under 100 text tokens.
+# Image rows are never packed or truncated: an over-long row raises at collation, so max_length has to hold the
+# longest row; 4096 leaves room for longer instructions. The processor resizes nothing and sets no image limit, and
+# min_pixels/max_pixels are refused for it.
 # The pass-per-view forward (competition/zoom/views.py) runs a row of K copies at K passes over one view's positions;
 # competition/train/sft_views.py installs it. Plain sft.py would train each copy as its own image block.
+# The rows and their images: competition/data/fetch_dataset.py lays them out under /mnt/halo.
 # Launch: python competition/train/sft_views.py competition/train/varloop-views-lora.yaml --report_to=none
 
 # --- Model ---
@@ -16,8 +17,10 @@ model_name_or_path: thinkingmachines/TML-d24-varloop-research
 pad_token: "<|endoftext|>"  # the release's tokenizer names no pad token
 moe_balancing: none  # the experts are frozen, so there is no routing to balance
 
-# --- LoRA (the default r=16, alpha 32, on the text tower's attention; the vision tower's also names q/k/v_proj) ---
+# --- LoRA (on the text tower's attention; the vision tower's also names q/k/v_proj) ---
 use_peft: true
+lora_r: 64
+lora_alpha: 128
 lora_dropout: 0.0
 lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
 

@@ -44,7 +44,8 @@ is a digit `1` to `9` (zoom into that window), a capital `A` to `I` (step sidewa
 (click, in the view's pixels).
 
 An image path in a row or a group starts with `/mnt/halo/`, where the images were mounted during training. The part
-after it is the image's path inside its tar: unpack the tars into one folder and replace the prefix with it.
+after it is the image's path inside its tar. `python competition/data/fetch_dataset.py --to <folder>` in the
+repository downloads the files, unpacks the tars and writes the rows with the folder in place of the prefix.
 
 ## How it was made
 
