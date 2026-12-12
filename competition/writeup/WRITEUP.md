@@ -22,7 +22,8 @@ Every row is all 1,581 items of `likaixin/ScreenSpot-Pro` on one H200, and a cli
 
 Three limits belong beside the number.
 
-- The checkpoint's card reports 72% at three passes when the model writes its reasoning first. The no-reasoning mode after training is still below that. [[pending: with-reasoning measurement]]
+- The checkpoint's card reports 72% at three passes when the model writes its reasoning first. The no-reasoning mode after training is still below that. It is also about a hundred times quicker: on 13 benchmark items the untrained model with reasoning took 213 seconds and 1,245 generated tokens per answer on the same H200 and hit 8, and the crop game hit 9 of the same 13 at about 2 seconds each. Thirteen items are too few to compare accuracy.
+- The adapter is for the crop game only. With it the model no longer writes reasoning: asked to reason on 40 benchmark items, it answered at once every time.
 - The gain comes from supervised training. Reinforcement learning with a sparse reward added 1.6 points on my own development split and lost 1.1 on the benchmark, as the section on reinforcement learning describes.
 - The comparison in compute is close to even with the training-free zoom: the crop game makes more calls and reads more image tokens, and each call is shorter because a move is one token.
 
@@ -144,12 +145,12 @@ Over all five attempts the model hit 31 of 41 steps. The untrained model, asked 
 
 ## Limits
 
-- The model after training is below the same checkpoint's reported score with written reasoning.
+- The model after training is below the same checkpoint's reported score with written reasoning, and the adapter removes that mode. With the adapter and reasoning switched on, the model opened no thinking block on 40 of 40 benchmark items, a quarter of its answers were move tokens, and it hit 14. I did not measure what the adapter does to prompts that are not about clicking.
 - One training run stands behind each number. No setting was repeated with another seed.
 - The development split comes from the same source as the training data. It ranked the supervised models in the order the benchmark later confirmed for the one model I ran there, and it misjudged reinforcement learning.
 - About 4% of the kept instructions are wrong, estimated from 175 graded phrases.
 - Deep views are magnified up to four times, so the model clicks on blurred pixels there.
-- I measured ScreenSpot-Pro only. I did not measure what the adapter does to other tasks.
+- I measured ScreenSpot-Pro and my development split only.
 
 ## How to reproduce
 

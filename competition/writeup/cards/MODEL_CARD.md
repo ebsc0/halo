@@ -65,7 +65,9 @@ current view. Every call shows one view at about 960 image tokens, with the answ
 
 ## Limits
 
-- Measured on ScreenSpot-Pro and on a development split of GroundCUA applications only. Other tasks, and the
-  model's reasoning mode with this adapter, were not measured. [[pending: with-reasoning check]]
+- Use it for the crop game only. With the adapter the model no longer writes reasoning: with reasoning switched on
+  it opened no thinking block on 40 of 40 benchmark items and hit 14. For any other use, load the base model
+  without the adapter.
+- Measured on ScreenSpot-Pro and on a development split of GroundCUA applications only.
 - It loses the target while zooming on about a quarter of the benchmark's items.
 - One training run; no repeat with another seed.
