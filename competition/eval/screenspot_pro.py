@@ -34,8 +34,10 @@ the results break down by `icon_like` and `application` in place of `ui_type` an
 
 `--adapter <dir or Hub repository>` merges a PEFT LoRA adapter into the model first, and `--model` may itself name
 an adapter, which then stands for its base model with that adapter. Without `--policy`, a model with an adapter
-plays `zoom` and a model without one plays the strongest method we found that needs no training, `click-zoom` with
-two zooms and two looks, so that one command scores the base model and a post-trained one:
+plays `zoom` with greedy moves and a greedy click, and a model without one plays the strongest method we found that
+needs no training, `click-zoom` with two zooms, two looks and sampled clicks, so that one command scores the base
+model and a post-trained one. The play is then fixed: `--moves`, `--click`, `--looks` and `--depth` apply only with
+`--policy`.
 
     python competition/eval/screenspot_pro.py --model <the base model, or an adapter of it> --out /scratch/ssp-eval/x
 
@@ -731,8 +733,16 @@ def print_results(results: dict) -> None:
     print(f"cost: {results['cost']}")
 
 
-# The strongest training-free method on our development split: what a model without an adapter plays by default.
-TRAINING_FREE = {"policy": "click-zoom", "depth": 2, "looks": "2"}
+# What a model plays when no --policy is given. One with an adapter plays the crop game with its likeliest move and
+# click, the play its reported score was measured with. One without plays the strongest method we found that needs no
+# training, with clicks drawn at temperature 1 as the model's recipe says.
+POST_TRAINED = {"policy": "zoom", "looks": "model", "moves_by": "greedy", "click": "greedy"}
+TRAINING_FREE = {"policy": "click-zoom", "depth": 2, "looks": "2", "click": "sample"}
+
+
+def default_play(has_adapter: bool) -> dict:
+    """The policy and its options for a model, when the command line names no policy."""
+    return dict(POST_TRAINED if has_adapter else TRAINING_FREE)
 
 
 def resolve_model(model: str, adapter: str | None) -> tuple[str, str | None]:
@@ -798,7 +808,7 @@ def main() -> None:
         raise SystemExit("--model is needed to play")
     args.model, args.adapter = resolve_model(args.model, args.adapter)
     if args.policy is None:
-        for key, value in ({"policy": "zoom"} if args.adapter else TRAINING_FREE).items():
+        for key, value in default_play(bool(args.adapter)).items():
             setattr(args, key, value)
         print(f"policy: {args.policy} (the model has {'an' if args.adapter else 'no'} adapter)", flush=True)
     options = {key: getattr(args, key) for key in OPTIONS.get(args.policy, ())}

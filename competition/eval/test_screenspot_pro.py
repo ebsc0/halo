@@ -529,3 +529,9 @@ def test_a_model_that_is_an_adapter_stands_for_its_base(tmp_path):
     assert ssp.resolve_model(str(adapter), None) == ("some/base", str(adapter))
     assert ssp.resolve_model(str(plain), None) == (str(plain), None)
     assert ssp.resolve_model(str(plain), str(adapter)) == (str(plain), str(adapter))
+
+
+def test_the_default_play_is_the_one_each_score_was_measured_with():
+    assert ssp.default_play(True) == {"policy": "zoom", "looks": "model", "moves_by": "greedy", "click": "greedy"}
+    assert ssp.default_play(False) == {"policy": "click-zoom", "depth": 2, "looks": "2", "click": "sample"}
+    assert ssp.default_play(True) is not ssp.POST_TRAINED  # a copy: a caller may change it
