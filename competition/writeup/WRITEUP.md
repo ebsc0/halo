@@ -1,0 +1,188 @@
+# Post-training a looped model to click by zooming
+
+Team lead: @ebsc0
+
+An entry for the White Circle Halo Competition, track `ft-inkling`. Code, model and data: [[links at publishing]].
+
+## Result
+
+`thinkingmachines/TML-d24-varloop-research` answers a ScreenSpot-Pro item with a few one-token moves and a click, and writes no reasoning. After post-training it hits 60.9% of the 1,581 targets. Before training its best single look hits 44.6%. The best method I found that needs no training, zooming twice towards the model's own click, hits 51.7%.
+
+| Method | Trained | Hit | Text | Icon | Model calls | Loop passes | Image tokens | Seconds |
+|---|---|---|---|---|---|---|---|---|
+| One look at the whole screen, shrunk to a view | no | 30.3 ± 0.6 | 40.5 | 13.9 | 1 | 3 | 944 | 1.8 |
+| One look at the whole screen, full size | no | 44.6 ± 0.7 | 56.3 | 25.7 | 1 | 3 | 3,402 | 4.1 |
+| Zoom twice by the model's own click | no | 51.7 ± 0.9 | 61.8 | 35.5 | 3 | 6 | 2,832 | 3.9 |
+| Crop game | yes | 60.9 | 70.6 | 45.0 | 3.9 | 4.8 | 3,684 | 2.0 |
+| Crop game, three looks before each click | yes | 61.7 | 71.2 | 46.2 | 5.0 | 8.0 | 4,711 | 3.0 |
+
+Every row is all 1,581 items of `likaixin/ScreenSpot-Pro` on one H200, and a click counts when it lands inside the target's box. The untrained rows are the mean and standard deviation of three seeds under the model's own recipe, which samples at temperature 1. The trained rows are one run each with greedy decoding, which is deterministic. Calls, passes, tokens and seconds are per item; seconds are model time. [[pending: like-for-like decoding]]
+
+{{fig:results}}
+
+Three limits belong beside the number.
+
+- The checkpoint's card reports 72% at three passes when the model writes its reasoning first. The no-reasoning mode after training is still below that. [[pending: with-reasoning measurement]]
+- The gain comes from supervised training. Reinforcement learning added 1.6 points on my own development split and lost 1.1 on the benchmark, as the section on reinforcement learning describes.
+- The comparison in compute is close to even with the training-free zoom: the crop game makes more calls and reads more image tokens, and each call is shorter because a move is one token.
+
+## The problem
+
+ScreenSpot-Pro has 1,581 instructions on screenshots of 26 professional applications. The screens have a median of 4.1 megapixels, and the targets are small: a median of 111 pixels for text and 28 pixels for icons. The model reads one image token per 40 by 40 pixels, so a 4K screenshot is 5,184 tokens and an icon is less than one token wide.
+
+The checkpoint has 24 layers, and layers 6 to 17 form a loop that it can run one to five times. Each pass after the first starts again from the states before the loop and receives gated messages from the pass before it. When the model may not write reasoning, these passes are the only place where it can spend more computation on an answer. On 80 items, with the whole screen shrunk to about 960 image tokens, it hit 16% at one pass and 28% to 30% at two to five passes.
+
+Pixels limit it more than passes do. On the same 80 items, a half-size window that holds the target, shown at the same 960 tokens, raised the hit rate from 44% at one pass to 68% at five. So the plan was to teach the model to choose its own windows.
+
+## Method
+
+### The crop game
+
+A **view** is a window of the screenshot, shown at about 960 image tokens whatever its size. Every view has nine half-size windows inside it, a quarter apart. The model looks at a view and writes one token:
+
+- a digit from 1 to 9 zooms into that window;
+- a capital letter from A to I steps sideways to another window at the same depth, for when the last zoom lost the target;
+- `=` looks at the same view once more, with one more pass through the loop;
+- `(` starts the click, `(x, y)`, in the view's pixels.
+
+A game has at most six moves and at most three looks at one view, and a view is never magnified past four times. Each move is one call of the unchanged model, with the answer forced to start without a thinking block. A new view starts the loop at one pass, and a look again runs the same view at one more pass, which is how the checkpoint was pretrained to use its passes.
+
+{{fig:game}}
+
+The first design showed a new view at each pass inside one forward and kept the loop's messages across views. A probe on 145 games of the development split stopped that. With the teacher's views, the untrained model hit 68.3% after one pass on the last view alone. It hit 13.8% when the messages of a pass on another view reached every position, and 44.1% when they reached the text positions only. So a new view starts afresh.
+
+### Training data
+
+The source is `ServiceNow/GroundCUA` (MIT): 51,175 screenshots of 87 open-source desktop applications with a box and a name for each element. I left out the three applications it shares with the benchmark, Blender, PyCharm and VSCode, and held out eight applications as a development split: Bash, Brackets, Chromium, Element, LibreOffice Calc, Mastodon, Mozilla Firefox and QGIS. No ScreenSpot-Pro image or text went into training or into a prompt. Only counts of the benchmark shaped the data.
+
+GroundCUA names its elements ("Bold"), and the benchmark gives short actions. Muse Ember 1.1 wrote an action phrase for each chosen element from a crop with the element outlined, and the Jev decision model scored whether the phrase fits that element. I kept phrases that scored 0.8 or more. Both were chosen in a pilot: fourteen writers on 200 elements, graded by Gemini 4 Neon, whose grades I checked by hand on 69 phrases and agreed with on 93%. Muse Ember's phrases were 10.3% wrong on their own and 4.3% wrong among the 80% that Jev kept. Over all passes the two models wrote and scored 120,183 phrases, for $6.09 of Jev calls.
+
+The instructions and the screens follow the benchmark's counts:
+
+- Instruction lengths follow its histogram, with a median of four words and 30.1% at six words or more against 30.3%.
+- No first word is far above the benchmark's most common one ("open", 7.2%), 74% start lowercase, and 20% are bare labels.
+- Each target's screenshot is tiled with screenshots of other applications into a canvas of one of the benchmark's eight screen sizes. The canvases have a median of 4.15 megapixels, and a target covers 0.035% of its canvas against 0.04% in the benchmark.
+
+A teacher that knows the target's box plays the game on every canvas. It zooms until the target is shown at least 80 pixels long and 20 pixels high, looks again up to twice, and clicks the centre. Six games in ten start at the whole canvas, two at a view on the way and two at a wrong window, which teaches the sideways step. The first set has 25,217 training targets in 42,029 games. A second draw of elements on the same screens brought it to 48,370 targets in 80,618 games. The development split has 1,083 targets.
+
+### Supervised training with Halo
+
+Training ran through Halo 1.3.0's SFT with LoRA of rank 64 on the attention projections of the text tower, about 31 million trainable parameters beside 26.4 billion frozen ones, on one H200.
+
+A training row shows the current view once per look so far and asks for the next move. Halo's data path, loss and trainers stayed as they are. The one new piece is a wrapper of the model's forward (`competition/zoom/views.py`): when a row holds K copies of an image, it folds them onto one span of positions and runs K passes. Under Halo's own load the wrapped forward gave the same loss as Halo's forward at K passes, and LoRA gradients that agree to bf16 rounding (bitwise at one pass, cosine 0.9997 or more at two and three).
+
+Round 1 trained on 42,029 rows, one per game of the first set, for 2,627 steps of 16 rows at a peak learning rate of 1e-4. Round 2 continued from it on 27,500 rows, 25,000 of them from the second draw's targets, for 1,719 steps at 5e-5. The two rounds took about 14 hours on one H200.
+
+{{fig:curve}}
+
+### Evaluation
+
+`competition/eval/screenspot_pro.py` scores a model in one command. Each way of playing is a policy in a registry, the game's limits are enforced by masking the first generated token, and every run records calls, passes, image tokens and seconds per item.
+
+Every choice was made on the development split: the LoRA rank, the number of rounds, when to stop reinforcement learning, and which model went to the benchmark. The benchmark was used to report, with one exception that I name here: the benchmark result of the first reinforcement-learning run decided whether a second round was worth its cost.
+
+## Results
+
+### By application group
+
+| Group | One look, full size | Zoom by own click | Crop game |
+|---|---|---|---|
+| CAD | 27.2 | 33.1 | 48.7 |
+| Creative | 42.9 | 54.0 | 56.6 |
+| Development | 40.7 | 50.1 | 58.5 |
+| OS | 40.0 | 50.3 | 58.2 |
+| Office | 63.3 | 65.4 | 80.0 |
+| Scientific | 56.2 | 58.5 | 66.5 |
+| All | 44.6 | 51.7 | 60.9 |
+
+### Where it fails
+
+On the benchmark the trained model loses the target while zooming on 409 items (25.9%) and keeps it in view but misses the click on 222 (14.0%). Its first zoom keeps the target 81.9% of the time and its second 88.4%. On the development split the same two figures are 87.6% and 93.8%, so the benchmark's screens cost it most at the first zoom. [[pending: oracle zoom and no-zoom rows]]
+
+### What each part added
+
+| Change | Measured on | Before | After | Items gained, lost |
+|---|---|---|---|---|
+| LoRA rank 16 to rank 64, round 1 | development, 300 targets | 72.3 | 78.0 | |
+| Round 2 on the second draw | development, 1,083 targets | 75.4 | 76.9 | 52, 36 |
+| Three looks before each click | development, 1,083 targets | 76.9 | 77.0 | |
+| Three looks before each click | benchmark | 60.9 | 61.7 | 28, 15 |
+
+The development split is easier than the benchmark: the same model scores 76.9% there and 60.9% on ScreenSpot-Pro.
+
+## Reinforcement learning
+
+The reward is sparse: 1 when the final click lands in the target's box, and 0 otherwise. The trained model played 3,000 games on training targets that no supervised row had used, with sampled moves. At every state of a game it drew six answers, and each answer was scored by the outcome of its game. Halo's offline GRPO then trained the same LoRA on these groups, each answer weighed against the others of its group.
+
+Two faults in my first setup are worth recording, because both came from how a group's rewards are compared.
+
+- A cost of 0.02 per pass was meant as a tie-breaker. Halo's GRPO divides a group's rewards by their own spread, so in the 62 of 101 sampled groups where every answer hit or every answer missed, that 0.02 became a signal as large as a hit against a miss, and it said to click sooner. I removed the cost before the run.
+- Clicks earn less than moves on average (0.54 against 0.67 for a look again), so across the 2,351 groups the click answers carried a net 312 units of negative advantage. The loss pushes down every token of an answer, so the digits and brackets of a click were pushed down for the whole run.
+
+{{fig:rl}}
+
+The run showed both the gain and the damage. At step 100 the model scored 78.5% on the development split against 76.9% before, with 46 targets gained and 29 lost, because it had learned to look again before clicking. By step 300 the click no longer parsed and the score was 19.9%. Scoring four checkpoints of the run, and not only its end, is what made step 100 usable.
+
+On the benchmark the step-100 model scored 59.8%, which is 1.1 points below the supervised model and 1.9 below the supervised model with three looks. It lost the target on 476 items against 409. The gain on my own applications did not carry over.
+
+[[pending: the corrected run, where clicks are compared only with clicks and moves with moves]]
+
+## Demo
+
+[[pending: demo]]
+
+## Limits
+
+- The model after training is below the same checkpoint's reported score with written reasoning.
+- One training run stands behind each number. No setting was repeated with another seed.
+- The development split comes from the same source as the training data. It ranked the supervised models in the order the benchmark later confirmed for the one model I ran there, and it misjudged reinforcement learning.
+- About 4% of the kept instructions are wrong, estimated from 175 graded phrases.
+- Deep views are magnified up to four times, so the model clicks on blurred pixels there.
+- I measured ScreenSpot-Pro only. I did not measure what the adapter does to other tasks.
+
+## How to reproduce
+
+All commands run from the root of the checkout inside Halo's image `public.ecr.aws/whitecircle/halo:hopper-1.3.0` on one GPU with at least 64 GB.
+
+```bash
+# The trained model on ScreenSpot-Pro (about 35 minutes on an H200 with two shards)
+python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research \
+  --adapter <adapter> --policy zoom --looks model --moves greedy --click greedy --seeds 1 --out /tmp/ssp-trained
+
+# The base model: one look at full size, and the training-free zoom
+python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research \
+  --policy full --passes 3 --seeds 3 --out /tmp/ssp-full
+python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research \
+  --policy click-zoom --depth 2 --looks 2 --seeds 3 --out /tmp/ssp-rival
+```
+
+The data, the training and the reinforcement-learning runs are rebuilt by the scripts under `competition/data` and `competition/train`; `competition/data/LOG.md` and `competition/zoom/LOG.md` give each step with its numbers.
+
+## Third-party models and datasets
+
+| Name | Version | Licence | Use |
+|---|---|---|---|
+| `thinkingmachines/TML-d24-varloop-research` | commit `422ff4f8` | Apache-2.0 | the model that is post-trained |
+| `ServiceNow/GroundCUA` | commit `5d6845b0` | MIT | source of the training and development screenshots |
+| `likaixin/ScreenSpot-Pro` | commit `210e78d3` | MIT (card) | the benchmark, for evaluation only |
+| Halo | 1.3.0, `competition` branch at `d1828363` | | training framework |
+| transformers, PEFT, TRL | 5.24.1, 0.22.0, 1.14.2 | Apache-2.0 | as shipped in Halo's image |
+| Muse Ember 1.1 (`muse-ember-1.1`, Meta Model API) | Dec 2026 | | wrote the instructions |
+| Jev (`typesafe/jev-1.14`, OpenRouter) | 1.14 | | scored the instructions |
+| Gemini 4 Neon (`google/gemini-4-neon`, OpenRouter) | Nov 2026 | | judged the labelling pilot |
+
+Thirteen other models wrote phrases in the labelling pilot only; `competition/data/LOG.md` lists them.
+
+## Platforms used
+
+| Platform | What ran there | How much |
+|---|---|---|
+| Modal | the base model's measurements, the rank-16 training run, the first labelling jobs | [[pending]] |
+| Hugging Face Jobs, buckets and Hub | both rounds of the rank-64 training, the evaluations, the games and training of reinforcement learning; storage of data and checkpoints | [[pending]] |
+| NVIDIA Brev | evaluations on an H200 [[pending]] | [[pending]] |
+| Meta Model API | Muse Ember 1.1 wrote 120,183 instruction phrases | free tier |
+| OpenRouter | Jev scored every phrase; Gemini 4 Neon and four writers in the pilot | [[pending]] |
+| Nebius Token Factory | nine open models wrote phrases in the pilot | [[pending]] |
+| Weights & Biases | training curves | free tier |
+
+The work was done with coding agents in the pi harness: Claude Fable 5.2 as the lead, and Claude Opus 5.5, GPT 6.2 Astra, GPT 6.2 Sol, Gemini 4 Neon and DeepSeek V4.1 Flash as teammates for search, review, data and evaluation code.

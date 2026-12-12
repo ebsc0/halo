@@ -1,0 +1,374 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Post-training a looped model to click by zooming</title><style>
+body { font: 16px/1.55 system-ui, sans-serif; color: #1b1f24; max-width: 820px; margin: 2.5rem auto; padding: 0 1.2rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; } h2 { margin-top: 2.2rem; border-bottom: 1px solid #d8dee4; padding-bottom: .2rem; }
+table { border-collapse: collapse; font-size: .86rem; margin: 1rem 0; display: block; overflow-x: auto; }
+th, td { border: 1px solid #d8dee4; padding: .3rem .55rem; text-align: left; } th { background: #f6f8fa; }
+code { background: #f6f8fa; padding: .1rem .3rem; border-radius: 3px; font-size: .88em; }
+pre { background: #f6f8fa; padding: .8rem; overflow-x: auto; border-radius: 4px; } pre code { padding: 0; }
+figure { margin: 1.4rem 0; } figcaption { font-size: .85rem; color: #6a737d; margin-top: .3rem; }
+svg { width: 100%; height: auto; } .pending { background: #fff3cd; padding: 0 .3rem; }
+</style></head><body><h1>Post-training a looped model to click by zooming</h1>
+<p>Team lead: @ebsc0</p>
+<p>An entry for the White Circle Halo Competition, track <code>ft-inkling</code>. Code, model and data: <span class="pending">[links at publishing]</span>.</p>
+<h2>Result</h2>
+<p><code>thinkingmachines/TML-d24-varloop-research</code> answers a ScreenSpot-Pro item with a few one-token moves and a click, and writes no reasoning. After post-training it hits 60.9% of the 1,581 targets. Before training its best single look hits 44.6%. The best method I found that needs no training, zooming twice towards the model's own click, hits 51.7%.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Trained</th>
+<th>Hit</th>
+<th>Text</th>
+<th>Icon</th>
+<th>Model calls</th>
+<th>Loop passes</th>
+<th>Image tokens</th>
+<th>Seconds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One look at the whole screen, shrunk to a view</td>
+<td>no</td>
+<td>30.3 ± 0.6</td>
+<td>40.5</td>
+<td>13.9</td>
+<td>1</td>
+<td>3</td>
+<td>944</td>
+<td>1.8</td>
+</tr>
+<tr>
+<td>One look at the whole screen, full size</td>
+<td>no</td>
+<td>44.6 ± 0.7</td>
+<td>56.3</td>
+<td>25.7</td>
+<td>1</td>
+<td>3</td>
+<td>3,402</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td>Zoom twice by the model's own click</td>
+<td>no</td>
+<td>51.7 ± 0.9</td>
+<td>61.8</td>
+<td>35.5</td>
+<td>3</td>
+<td>6</td>
+<td>2,832</td>
+<td>3.9</td>
+</tr>
+<tr>
+<td>Crop game</td>
+<td>yes</td>
+<td>60.9</td>
+<td>70.6</td>
+<td>45.0</td>
+<td>3.9</td>
+<td>4.8</td>
+<td>3,684</td>
+<td>2.0</td>
+</tr>
+<tr>
+<td>Crop game, three looks before each click</td>
+<td>yes</td>
+<td>61.7</td>
+<td>71.2</td>
+<td>46.2</td>
+<td>5.0</td>
+<td>8.0</td>
+<td>4,711</td>
+<td>3.0</td>
+</tr>
+</tbody>
+</table>
+<p>Every row is all 1,581 items of <code>likaixin/ScreenSpot-Pro</code> on one H200, and a click counts when it lands inside the target's box. The untrained rows are the mean and standard deviation of three seeds under the model's own recipe, which samples at temperature 1. The trained rows are one run each with greedy decoding, which is deterministic. Calls, passes, tokens and seconds are per item; seconds are model time. <span class="pending">[pending: like-for-like decoding]</span></p>
+<figure><svg viewBox="0 0 700 222" role="img" aria-label="ScreenSpot-Pro, all 1,581 items, no written reasoning. Grey bars are the untrained model, green bars the post-trained one. The dashed line is the checkpoint's card figure when it writes its reasoning first." font-family="system-ui, sans-serif"><line x1="300.0" y1="18" x2="300.0" y2="196" stroke="#d8dee4"/><text x="300.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">0%</text><line x1="390.0" y1="18" x2="390.0" y2="196" stroke="#d8dee4"/><text x="390.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">20%</text><line x1="480.0" y1="18" x2="480.0" y2="196" stroke="#d8dee4"/><text x="480.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">40%</text><line x1="570.0" y1="18" x2="570.0" y2="196" stroke="#d8dee4"/><text x="570.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">60%</text><line x1="660.0" y1="18" x2="660.0" y2="196" stroke="#d8dee4"/><text x="660.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">80%</text><text x="290.0" y="41.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">One look, whole screen shrunk to a view</text><rect x="300" y="26" width="136.3" height="20" rx="2" fill="#8b949e"/><text x="442.4" y="41.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">30.3</text><text x="290.0" y="75.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">One look, whole screen at full size</text><rect x="300" y="60" width="200.7" height="20" rx="2" fill="#8b949e"/><text x="506.7" y="75.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">44.6</text><text x="290.0" y="109.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">Zoom twice by the model's own click</text><rect x="300" y="94" width="232.7" height="20" rx="2" fill="#8b949e"/><text x="538.6" y="109.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">51.7</text><text x="290.0" y="143.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">Crop game</text><rect x="300" y="128" width="274.1" height="20" rx="2" fill="#0b6e4f"/><text x="580.0" y="143.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">60.9</text><text x="290.0" y="177.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">Crop game, three looks before each click</text><rect x="300" y="162" width="277.7" height="20" rx="2" fill="#0b6e4f"/><text x="583.7" y="177.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">61.7</text><line x1="624.0" y1="18" x2="624.0" y2="196" stroke="#b3261e" stroke-dasharray="4 3"/><text x="624.0" y="14.0" font-size="11" fill="#b3261e" text-anchor="middle" font-weight="normal">with written reasoning (card)</text></svg><figcaption>ScreenSpot-Pro, all 1,581 items, no written reasoning. Grey bars are the untrained model, green bars the post-trained one. The dashed line is the checkpoint's card figure when it writes its reasoning first.</figcaption></figure>
+<p>Three limits belong beside the number.</p>
+<ul>
+<li>The checkpoint's card reports 72% at three passes when the model writes its reasoning first. The no-reasoning mode after training is still below that. <span class="pending">[pending: with-reasoning measurement]</span></li>
+<li>The gain comes from supervised training. Reinforcement learning added 1.6 points on my own development split and lost 1.1 on the benchmark, as the section on reinforcement learning describes.</li>
+<li>The comparison in compute is close to even with the training-free zoom: the crop game makes more calls and reads more image tokens, and each call is shorter because a move is one token.</li>
+</ul>
+<h2>The problem</h2>
+<p>ScreenSpot-Pro has 1,581 instructions on screenshots of 26 professional applications. The screens have a median of 4.1 megapixels, and the targets are small: a median of 111 pixels for text and 28 pixels for icons. The model reads one image token per 40 by 40 pixels, so a 4K screenshot is 5,184 tokens and an icon is less than one token wide.</p>
+<p>The checkpoint has 24 layers, and layers 6 to 17 form a loop that it can run one to five times. Each pass after the first starts again from the states before the loop and receives gated messages from the pass before it. When the model may not write reasoning, these passes are the only place where it can spend more computation on an answer. On 80 items, with the whole screen shrunk to about 960 image tokens, it hit 16% at one pass and 28% to 30% at two to five passes.</p>
+<p>Pixels limit it more than passes do. On the same 80 items, a half-size window that holds the target, shown at the same 960 tokens, raised the hit rate from 44% at one pass to 68% at five. So the plan was to teach the model to choose its own windows.</p>
+<h2>Method</h2>
+<h3>The crop game</h3>
+<p>A <strong>view</strong> is a window of the screenshot, shown at about 960 image tokens whatever its size. Every view has nine half-size windows inside it, a quarter apart. The model looks at a view and writes one token:</p>
+<ul>
+<li>a digit from 1 to 9 zooms into that window;</li>
+<li>a capital letter from A to I steps sideways to another window at the same depth, for when the last zoom lost the target;</li>
+<li><code>=</code> looks at the same view once more, with one more pass through the loop;</li>
+<li><code>(</code> starts the click, <code>(x, y)</code>, in the view's pixels.</li>
+</ul>
+<p>A game has at most six moves and at most three looks at one view, and a view is never magnified past four times. Each move is one call of the unchanged model, with the answer forced to start without a thinking block. A new view starts the loop at one pass, and a look again runs the same view at one more pass, which is how the checkpoint was pretrained to use its passes.</p>
+<figure><svg viewBox="0 0 720 180" role="img" aria-label="One game. The target is the red dot. Every view is shown at about 960 image tokens, so the target grows as the window shrinks. Each step is one call of the model that writes one token, or the click." font-family="system-ui, sans-serif"><text x="20.0" y="22.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">The whole screen</text><rect x="20" y="34" width="200" height="112" fill="#f6f8fa" stroke="#1b1f24"/><rect x="20.0" y="34" width="100.0" height="56" fill="none" stroke="#d8dee4" stroke-width="1"/><rect x="70.0" y="34" width="100.0" height="56" fill="none" stroke="#d8dee4" stroke-width="1"/><rect x="120.0" y="34" width="100.0" height="56" fill="none" stroke="#d8dee4" stroke-width="1"/><rect x="20.0" y="62" width="100.0" height="56" fill="none" stroke="#d8dee4" stroke-width="1"/><rect x="70.0" y="62" width="100.0" height="56" fill="none" stroke="#d8dee4" stroke-width="1"/><rect x="120.0" y="62" width="100.0" height="56" fill="none" stroke="#0b6e4f" stroke-width="2.5"/><rect x="20.0" y="90" width="100.0" height="56" fill="none" stroke="#d8dee4" stroke-width="1"/><rect x="70.0" y="90" width="100.0" height="56" fill="none" stroke="#d8dee4" stroke-width="1"/><rect x="120.0" y="90" width="100.0" height="56" fill="none" stroke="#d8dee4" stroke-width="1"/><circle cx="188" cy="96" r="3" fill="#b3261e"/><text x="20.0" y="166.0" font-size="12" fill="#6a737d" text-anchor="start" font-weight="normal">writes 6: zoom into window 6</text><path d="M228 90 h22 m-6 -5 l6 5 l-6 5" fill="none" stroke="#6a737d" stroke-width="1.5"/><text x="260.0" y="22.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">Window 6</text><rect x="260" y="34" width="200" height="112" fill="#f6f8fa" stroke="#1b1f24"/><circle cx="396" cy="102" r="6" fill="#b3261e"/><text x="260.0" y="166.0" font-size="12" fill="#6a737d" text-anchor="start" font-weight="normal">writes =: look again</text><path d="M468 90 h22 m-6 -5 l6 5 l-6 5" fill="none" stroke="#6a737d" stroke-width="1.5"/><text x="500.0" y="22.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">Window 6, second pass</text><rect x="500" y="34" width="200" height="112" fill="#f6f8fa" stroke="#1b1f24"/><circle cx="636" cy="102" r="6" fill="#b3261e"/><circle cx="636" cy="102" r="13" fill="none" stroke="#0b6e4f" stroke-width="2.5"/><text x="500.0" y="166.0" font-size="12" fill="#6a737d" text-anchor="start" font-weight="normal">writes (412, 96): click</text></svg><figcaption>One game. The target is the red dot. Every view is shown at about 960 image tokens, so the target grows as the window shrinks. Each step is one call of the model that writes one token, or the click.</figcaption></figure>
+<p>The first design showed a new view at each pass inside one forward and kept the loop's messages across views. A probe on 145 games of the development split stopped that. With the teacher's views, the untrained model hit 68.3% after one pass on the last view alone. It hit 13.8% when the messages of a pass on another view reached every position, and 44.1% when they reached the text positions only. So a new view starts afresh.</p>
+<h3>Training data</h3>
+<p>The source is <code>ServiceNow/GroundCUA</code> (MIT): 51,175 screenshots of 87 open-source desktop applications with a box and a name for each element. I left out the three applications it shares with the benchmark, Blender, PyCharm and VSCode, and held out eight applications as a development split: Bash, Brackets, Chromium, Element, LibreOffice Calc, Mastodon, Mozilla Firefox and QGIS. No ScreenSpot-Pro image or text went into training or into a prompt. Only counts of the benchmark shaped the data.</p>
+<p>GroundCUA names its elements ("Bold"), and the benchmark gives short actions. Muse Ember 1.1 wrote an action phrase for each chosen element from a crop with the element outlined, and the Jev decision model scored whether the phrase fits that element. I kept phrases that scored 0.8 or more. Both were chosen in a pilot: fourteen writers on 200 elements, graded by Gemini 4 Neon, whose grades I checked by hand on 69 phrases and agreed with on 93%. Muse Ember's phrases were 10.3% wrong on their own and 4.3% wrong among the 80% that Jev kept. Over all passes the two models wrote and scored 120,183 phrases, for $6.09 of Jev calls.</p>
+<p>The instructions and the screens follow the benchmark's counts:</p>
+<ul>
+<li>Instruction lengths follow its histogram, with a median of four words and 30.1% at six words or more against 30.3%.</li>
+<li>No first word is far above the benchmark's most common one ("open", 7.2%), 74% start lowercase, and 20% are bare labels.</li>
+<li>Each target's screenshot is tiled with screenshots of other applications into a canvas of one of the benchmark's eight screen sizes. The canvases have a median of 4.15 megapixels, and a target covers 0.035% of its canvas against 0.04% in the benchmark.</li>
+</ul>
+<p>A teacher that knows the target's box plays the game on every canvas. It zooms until the target is shown at least 80 pixels long and 20 pixels high, looks again up to twice, and clicks the centre. Six games in ten start at the whole canvas, two at a view on the way and two at a wrong window, which teaches the sideways step. The first set has 25,217 training targets in 42,029 games. A second draw of elements on the same screens brought it to 48,370 targets in 80,618 games. The development split has 1,083 targets.</p>
+<h3>Supervised training with Halo</h3>
+<p>Training ran through Halo 1.3.0's SFT with LoRA of rank 64 on the attention projections of the text tower, about 31 million trainable parameters beside 26.4 billion frozen ones, on one H200.</p>
+<p>A training row shows the current view once per look so far and asks for the next move. Halo's data path, loss and trainers stayed as they are. The one new piece is a wrapper of the model's forward (<code>competition/zoom/views.py</code>): when a row holds K copies of an image, it folds them onto one span of positions and runs K passes. Under Halo's own load the wrapped forward gave the same loss as Halo's forward at K passes, and LoRA gradients that agree to bf16 rounding (bitwise at one pass, cosine 0.9997 or more at two and three).</p>
+<p>Round 1 trained on 42,029 rows, one per game of the first set, for 2,627 steps of 16 rows at a peak learning rate of 1e-4. Round 2 continued from it on 27,500 rows, 25,000 of them from the second draw's targets, for 1,719 steps at 5e-5. The two rounds took about 14 hours on one H200.</p>
+<figure><svg viewBox="0 0 760 284" role="img" aria-label="Hit rate on 300 targets of the development split as supervised training goes on. The rank-64 run's last point is the end of round 2, which starts at 42 thousand rows. The rank-16 run stopped at 36 thousand rows when a compute credit ran out." font-family="system-ui, sans-serif"><line x1="52" y1="240.0" x2="660" y2="240.0" stroke="#d8dee4"/><text x="44.0" y="244.0" font-size="11" fill="#6a737d" text-anchor="end" font-weight="normal">40%</text><line x1="52" y1="187.6" x2="660" y2="187.6" stroke="#d8dee4"/><text x="44.0" y="191.6" font-size="11" fill="#6a737d" text-anchor="end" font-weight="normal">50%</text><line x1="52" y1="135.2" x2="660" y2="135.2" stroke="#d8dee4"/><text x="44.0" y="139.2" font-size="11" fill="#6a737d" text-anchor="end" font-weight="normal">60%</text><line x1="52" y1="82.9" x2="660" y2="82.9" stroke="#d8dee4"/><text x="44.0" y="86.9" font-size="11" fill="#6a737d" text-anchor="end" font-weight="normal">70%</text><line x1="52" y1="30.5" x2="660" y2="30.5" stroke="#d8dee4"/><text x="44.0" y="34.5" font-size="11" fill="#6a737d" text-anchor="end" font-weight="normal">80%</text><text x="356.0" y="274.0" font-size="12" fill="#6a737d" text-anchor="middle" font-weight="normal">training rows seen, in thousands</text><line x1="52" y1="131.6" x2="660" y2="131.6" stroke="#b3261e" stroke-dasharray="4 3"/><text x="660.0" y="126.6" font-size="11" fill="#b3261e" text-anchor="end" font-weight="normal">untrained, one look at full size</text><path d="M85.8 212.2 L119.6 138.9 L187.1 91.8 L254.7 74.0 L322.2 68.7 L356.0 70.8" fill="none" stroke="#8b949e" stroke-width="2.5"/><circle cx="85.8" cy="212.2" r="3.5" fill="#8b949e"/><text x="85.8" y="203.2" font-size="10.5" fill="#8b949e" text-anchor="middle" font-weight="normal">45.3</text><text x="85.8" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">4</text><circle cx="119.6" cy="138.9" r="3.5" fill="#8b949e"/><text x="119.6" y="129.9" font-size="10.5" fill="#8b949e" text-anchor="middle" font-weight="normal">59.3</text><text x="119.6" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">8</text><circle cx="187.1" cy="91.8" r="3.5" fill="#8b949e"/><text x="187.1" y="82.8" font-size="10.5" fill="#8b949e" text-anchor="middle" font-weight="normal">68.3</text><text x="187.1" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">16</text><circle cx="254.7" cy="74.0" r="3.5" fill="#8b949e"/><text x="254.7" y="65.0" font-size="10.5" fill="#8b949e" text-anchor="middle" font-weight="normal">71.7</text><text x="254.7" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">24</text><circle cx="322.2" cy="68.7" r="3.5" fill="#8b949e"/><text x="322.2" y="59.7" font-size="10.5" fill="#8b949e" text-anchor="middle" font-weight="normal">72.7</text><text x="322.2" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">32</text><circle cx="356.0" cy="70.8" r="3.5" fill="#8b949e"/><text x="356.0" y="61.8" font-size="10.5" fill="#8b949e" text-anchor="middle" font-weight="normal">72.3</text><text x="356.0" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">36</text><text x="364.0" y="74.8" font-size="12" fill="#8b949e" text-anchor="start" font-weight="600">rank 16</text><path d="M119.6 105.4 L187.1 68.7 L288.4 51.4 L406.7 41.0 L638.9 35.7" fill="none" stroke="#0b6e4f" stroke-width="2.5"/><circle cx="119.6" cy="105.4" r="3.5" fill="#0b6e4f"/><text x="119.6" y="96.4" font-size="10.5" fill="#0b6e4f" text-anchor="middle" font-weight="normal">65.7</text><text x="119.6" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">8</text><circle cx="187.1" cy="68.7" r="3.5" fill="#0b6e4f"/><text x="187.1" y="59.7" font-size="10.5" fill="#0b6e4f" text-anchor="middle" font-weight="normal">72.7</text><text x="187.1" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">16</text><circle cx="288.4" cy="51.4" r="3.5" fill="#0b6e4f"/><text x="288.4" y="42.4" font-size="10.5" fill="#0b6e4f" text-anchor="middle" font-weight="normal">76.0</text><text x="288.4" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">28</text><circle cx="406.7" cy="41.0" r="3.5" fill="#0b6e4f"/><text x="406.7" y="32.0" font-size="10.5" fill="#0b6e4f" text-anchor="middle" font-weight="normal">78.0</text><text x="406.7" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">42</text><circle cx="638.9" cy="35.7" r="3.5" fill="#0b6e4f"/><text x="638.9" y="26.7" font-size="10.5" fill="#0b6e4f" text-anchor="middle" font-weight="normal">79.0</text><text x="638.9" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">69.5</text><text x="646.9" y="39.7" font-size="12" fill="#0b6e4f" text-anchor="start" font-weight="600">rank 64</text></svg><figcaption>Hit rate on 300 targets of the development split as supervised training goes on. The rank-64 run's last point is the end of round 2, which starts at 42 thousand rows. The rank-16 run stopped at 36 thousand rows when a compute credit ran out.</figcaption></figure>
+<h3>Evaluation</h3>
+<p><code>competition/eval/screenspot_pro.py</code> scores a model in one command. Each way of playing is a policy in a registry, the game's limits are enforced by masking the first generated token, and every run records calls, passes, image tokens and seconds per item.</p>
+<p>Every choice was made on the development split: the LoRA rank, the number of rounds, when to stop reinforcement learning, and which model went to the benchmark. The benchmark was used to report, with one exception that I name here: the benchmark result of the first reinforcement-learning run decided whether a second round was worth its cost.</p>
+<h2>Results</h2>
+<h3>By application group</h3>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>One look, full size</th>
+<th>Zoom by own click</th>
+<th>Crop game</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CAD</td>
+<td>27.2</td>
+<td>33.1</td>
+<td>48.7</td>
+</tr>
+<tr>
+<td>Creative</td>
+<td>42.9</td>
+<td>54.0</td>
+<td>56.6</td>
+</tr>
+<tr>
+<td>Development</td>
+<td>40.7</td>
+<td>50.1</td>
+<td>58.5</td>
+</tr>
+<tr>
+<td>OS</td>
+<td>40.0</td>
+<td>50.3</td>
+<td>58.2</td>
+</tr>
+<tr>
+<td>Office</td>
+<td>63.3</td>
+<td>65.4</td>
+<td>80.0</td>
+</tr>
+<tr>
+<td>Scientific</td>
+<td>56.2</td>
+<td>58.5</td>
+<td>66.5</td>
+</tr>
+<tr>
+<td>All</td>
+<td>44.6</td>
+<td>51.7</td>
+<td>60.9</td>
+</tr>
+</tbody>
+</table>
+<h3>Where it fails</h3>
+<p>On the benchmark the trained model loses the target while zooming on 409 items (25.9%) and keeps it in view but misses the click on 222 (14.0%). Its first zoom keeps the target 81.9% of the time and its second 88.4%. On the development split the same two figures are 87.6% and 93.8%, so the benchmark's screens cost it most at the first zoom. <span class="pending">[pending: oracle zoom and no-zoom rows]</span></p>
+<h3>What each part added</h3>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Measured on</th>
+<th>Before</th>
+<th>After</th>
+<th>Items gained, lost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LoRA rank 16 to rank 64, round 1</td>
+<td>development, 300 targets</td>
+<td>72.3</td>
+<td>78.0</td>
+<td></td>
+</tr>
+<tr>
+<td>Round 2 on the second draw</td>
+<td>development, 1,083 targets</td>
+<td>75.4</td>
+<td>76.9</td>
+<td>52, 36</td>
+</tr>
+<tr>
+<td>Three looks before each click</td>
+<td>development, 1,083 targets</td>
+<td>76.9</td>
+<td>77.0</td>
+<td></td>
+</tr>
+<tr>
+<td>Three looks before each click</td>
+<td>benchmark</td>
+<td>60.9</td>
+<td>61.7</td>
+<td>28, 15</td>
+</tr>
+</tbody>
+</table>
+<p>The development split is easier than the benchmark: the same model scores 76.9% there and 60.9% on ScreenSpot-Pro.</p>
+<h2>Reinforcement learning</h2>
+<p>The reward is sparse: 1 when the final click lands in the target's box, and 0 otherwise. The trained model played 3,000 games on training targets that no supervised row had used, with sampled moves. At every state of a game it drew six answers, and each answer was scored by the outcome of its game. Halo's offline GRPO then trained the same LoRA on these groups, each answer weighed against the others of its group.</p>
+<p>Two faults in my first setup are worth recording, because both came from how a group's rewards are compared.</p>
+<ul>
+<li>A cost of 0.02 per pass was meant as a tie-breaker. Halo's GRPO divides a group's rewards by their own spread, so in the 62 of 101 sampled groups where every answer hit or every answer missed, that 0.02 became a signal as large as a hit against a miss, and it said to click sooner. I removed the cost before the run.</li>
+<li>Clicks earn less than moves on average (0.54 against 0.67 for a look again), so across the 2,351 groups the click answers carried a net 312 units of negative advantage. The loss pushes down every token of an answer, so the digits and brackets of a click were pushed down for the whole run.</li>
+</ul>
+<figure><svg viewBox="0 0 760 284" role="img" aria-label="Hit rate on the 1,083 targets of the development split along the first reinforcement-learning run. Step 0 is the supervised model. After step 200 the text of a click no longer parses." font-family="system-ui, sans-serif"><line x1="52" y1="240.0" x2="660" y2="240.0" stroke="#d8dee4"/><text x="44.0" y="244.0" font-size="11" fill="#6a737d" text-anchor="end" font-weight="normal">0%</text><line x1="52" y1="191.1" x2="660" y2="191.1" stroke="#d8dee4"/><text x="44.0" y="195.1" font-size="11" fill="#6a737d" text-anchor="end" font-weight="normal">20%</text><line x1="52" y1="142.2" x2="660" y2="142.2" stroke="#d8dee4"/><text x="44.0" y="146.2" font-size="11" fill="#6a737d" text-anchor="end" font-weight="normal">40%</text><line x1="52" y1="93.3" x2="660" y2="93.3" stroke="#d8dee4"/><text x="44.0" y="97.3" font-size="11" fill="#6a737d" text-anchor="end" font-weight="normal">60%</text><line x1="52" y1="44.4" x2="660" y2="44.4" stroke="#d8dee4"/><text x="44.0" y="48.4" font-size="11" fill="#6a737d" text-anchor="end" font-weight="normal">80%</text><text x="356.0" y="274.0" font-size="12" fill="#6a737d" text-anchor="middle" font-weight="normal">optimizer steps of reinforcement learning</text><path d="M52.0 52.0 L204.0 48.1 L356.0 48.6 L508.0 191.4 L647.8 156.2" fill="none" stroke="#0b6e4f" stroke-width="2.5"/><circle cx="52.0" cy="52.0" r="3.5" fill="#0b6e4f"/><text x="52.0" y="43.0" font-size="10.5" fill="#0b6e4f" text-anchor="middle" font-weight="normal">76.9</text><text x="52.0" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">0</text><circle cx="204.0" cy="48.1" r="3.5" fill="#0b6e4f"/><text x="204.0" y="39.1" font-size="10.5" fill="#0b6e4f" text-anchor="middle" font-weight="normal">78.5</text><text x="204.0" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">100</text><circle cx="356.0" cy="48.6" r="3.5" fill="#0b6e4f"/><text x="356.0" y="39.6" font-size="10.5" fill="#0b6e4f" text-anchor="middle" font-weight="normal">78.3</text><text x="356.0" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">200</text><circle cx="508.0" cy="191.4" r="3.5" fill="#0b6e4f"/><text x="508.0" y="182.4" font-size="10.5" fill="#0b6e4f" text-anchor="middle" font-weight="normal">19.9</text><text x="508.0" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">300</text><circle cx="647.8" cy="156.2" r="3.5" fill="#0b6e4f"/><text x="647.8" y="147.2" font-size="10.5" fill="#0b6e4f" text-anchor="middle" font-weight="normal">34.3</text><text x="647.8" y="255.0" font-size="10.5" fill="#6a737d" text-anchor="middle" font-weight="normal">392</text><text x="655.8" y="160.2" font-size="12" fill="#0b6e4f" text-anchor="start" font-weight="600"></text></svg><figcaption>Hit rate on the 1,083 targets of the development split along the first reinforcement-learning run. Step 0 is the supervised model. After step 200 the text of a click no longer parses.</figcaption></figure>
+<p>The run showed both the gain and the damage. At step 100 the model scored 78.5% on the development split against 76.9% before, with 46 targets gained and 29 lost, because it had learned to look again before clicking. By step 300 the click no longer parsed and the score was 19.9%. Scoring four checkpoints of the run, and not only its end, is what made step 100 usable.</p>
+<p>On the benchmark the step-100 model scored 59.8%, which is 1.1 points below the supervised model and 1.9 below the supervised model with three looks. It lost the target on 476 items against 409. The gain on my own applications did not carry over.</p>
+<p><span class="pending">[pending: the corrected run, where clicks are compared only with clicks and moves with moves]</span></p>
+<h2>Demo</h2>
+<p><span class="pending">[pending: demo]</span></p>
+<h2>Limits</h2>
+<ul>
+<li>The model after training is below the same checkpoint's reported score with written reasoning.</li>
+<li>One training run stands behind each number. No setting was repeated with another seed.</li>
+<li>The development split comes from the same source as the training data. It ranked the supervised models in the order the benchmark later confirmed for the one model I ran there, and it misjudged reinforcement learning.</li>
+<li>About 4% of the kept instructions are wrong, estimated from 175 graded phrases.</li>
+<li>Deep views are magnified up to four times, so the model clicks on blurred pixels there.</li>
+<li>I measured ScreenSpot-Pro only. I did not measure what the adapter does to other tasks.</li>
+</ul>
+<h2>How to reproduce</h2>
+<p>All commands run from the root of the checkout inside Halo's image <code>public.ecr.aws/whitecircle/halo:hopper-1.3.0</code> on one GPU with at least 64 GB.</p>
+<pre><code class="language-bash"># The trained model on ScreenSpot-Pro (about 35 minutes on an H200 with two shards)
+python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research \
+  --adapter &lt;adapter&gt; --policy zoom --looks model --moves greedy --click greedy --seeds 1 --out /tmp/ssp-trained
+
+# The base model: one look at full size, and the training-free zoom
+python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research \
+  --policy full --passes 3 --seeds 3 --out /tmp/ssp-full
+python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research \
+  --policy click-zoom --depth 2 --looks 2 --seeds 3 --out /tmp/ssp-rival
+</code></pre>
+<p>The data, the training and the reinforcement-learning runs are rebuilt by the scripts under <code>competition/data</code> and <code>competition/train</code>; <code>competition/data/LOG.md</code> and <code>competition/zoom/LOG.md</code> give each step with its numbers.</p>
+<h2>Third-party models and datasets</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Licence</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>thinkingmachines/TML-d24-varloop-research</code></td>
+<td>commit <code>422ff4f8</code></td>
+<td>Apache-2.0</td>
+<td>the model that is post-trained</td>
+</tr>
+<tr>
+<td><code>ServiceNow/GroundCUA</code></td>
+<td>commit <code>5d6845b0</code></td>
+<td>MIT</td>
+<td>source of the training and development screenshots</td>
+</tr>
+<tr>
+<td><code>likaixin/ScreenSpot-Pro</code></td>
+<td>commit <code>210e78d3</code></td>
+<td>MIT (card)</td>
+<td>the benchmark, for evaluation only</td>
+</tr>
+<tr>
+<td>Halo</td>
+<td>1.3.0, <code>competition</code> branch at <code>d1828363</code></td>
+<td></td>
+<td>training framework</td>
+</tr>
+<tr>
+<td>transformers, PEFT, TRL</td>
+<td>5.24.1, 0.22.0, 1.14.2</td>
+<td>Apache-2.0</td>
+<td>as shipped in Halo's image</td>
+</tr>
+<tr>
+<td>Muse Ember 1.1 (<code>muse-ember-1.1</code>, Meta Model API)</td>
+<td>Dec 2026</td>
+<td></td>
+<td>wrote the instructions</td>
+</tr>
+<tr>
+<td>Jev (<code>typesafe/jev-1.14</code>, OpenRouter)</td>
+<td>1.14</td>
+<td></td>
+<td>scored the instructions</td>
+</tr>
+<tr>
+<td>Gemini 4 Neon (<code>google/gemini-4-neon</code>, OpenRouter)</td>
+<td>Nov 2026</td>
+<td></td>
+<td>judged the labelling pilot</td>
+</tr>
+</tbody>
+</table>
+<p>Thirteen other models wrote phrases in the labelling pilot only; <code>competition/data/LOG.md</code> lists them.</p>
+<h2>Platforms used</h2>
+<table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>What ran there</th>
+<th>How much</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modal</td>
+<td>the base model's measurements, the rank-16 training run, the first labelling jobs</td>
+<td><span class="pending">[pending]</span></td>
+</tr>
+<tr>
+<td>Hugging Face Jobs, buckets and Hub</td>
+<td>both rounds of the rank-64 training, the evaluations, the games and training of reinforcement learning; storage of data and checkpoints</td>
+<td><span class="pending">[pending]</span></td>
+</tr>
+<tr>
+<td>NVIDIA Brev</td>
+<td>evaluations on an H200 <span class="pending">[pending]</span></td>
+<td><span class="pending">[pending]</span></td>
+</tr>
+<tr>
+<td>Meta Model API</td>
+<td>Muse Ember 1.1 wrote 120,183 instruction phrases</td>
+<td>free tier</td>
+</tr>
+<tr>
+<td>OpenRouter</td>
+<td>Jev scored every phrase; Gemini 4 Neon and four writers in the pilot</td>
+<td><span class="pending">[pending]</span></td>
+</tr>
+<tr>
+<td>Nebius Token Factory</td>
+<td>nine open models wrote phrases in the pilot</td>
+<td><span class="pending">[pending]</span></td>
+</tr>
+<tr>
+<td>Weights &amp; Biases</td>
+<td>training curves</td>
+<td>free tier</td>
+</tr>
+</tbody>
+</table>
+<p>The work was done with coding agents in the pi harness: Claude Fable 5.2 as the lead, and Claude Opus 5.5, GPT 6.2 Astra, GPT 6.2 Sol, Gemini 4 Neon and DeepSeek V4.1 Flash as teammates for search, review, data and evaluation code.</p></body></html>
