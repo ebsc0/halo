@@ -1,0 +1,188 @@
+{
+ "config": {
+  "model": "thinkingmachines/TML-d24-varloop-research",
+  "processor": "thinkingmachines/TML-d24-varloop-research",
+  "adapter": "/mnt/halo/runs/b-r64-s2/out/checkpoint-1719",
+  "policy": "think",
+  "options": {
+   "max_new_tokens": 2048
+  },
+  "passes": 3,
+  "attn": "eager",
+  "click": "sample",
+  "prompt": "Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to click, as (x, y).",
+  "prefill": "<|message_model|>",
+  "dataset": "likaixin/ScreenSpot-Pro",
+  "dataset_revision": "210e78d3844251110bff86c95835ebd37a6930fa"
+ },
+ "items": 40,
+ "keys": [
+  "ui_type",
+  "group"
+ ],
+ "complete_seeds": [
+  0
+ ],
+ "per_seed": {
+  "0": {
+   "overall": {
+    "n": 40,
+    "hits": 14,
+    "acc": 35.0
+   },
+   "ui_type": {
+    "icon": {
+     "n": 18,
+     "hits": 5,
+     "acc": 27.78
+    },
+    "text": {
+     "n": 22,
+     "hits": 9,
+     "acc": 40.91
+    }
+   },
+   "group": {
+    "CAD": {
+     "n": 3,
+     "hits": 1,
+     "acc": 33.33
+    },
+    "Creative": {
+     "n": 5,
+     "hits": 1,
+     "acc": 20.0
+    },
+    "Dev": {
+     "n": 9,
+     "hits": 3,
+     "acc": 33.33
+    },
+    "OS": {
+     "n": 7,
+     "hits": 2,
+     "acc": 28.57
+    },
+    "Office": {
+     "n": 3,
+     "hits": 1,
+     "acc": 33.33
+    },
+    "Scientific": {
+     "n": 13,
+     "hits": 6,
+     "acc": 46.15
+    }
+   }
+  }
+ },
+ "over_seeds": {
+  "overall": {
+   "mean": 35.0,
+   "std": null,
+   "min": 35.0,
+   "max": 35.0,
+   "seeds": 1
+  },
+  "ui_type": {
+   "icon": {
+    "mean": 27.78,
+    "std": null,
+    "min": 27.78,
+    "max": 27.78,
+    "seeds": 1
+   },
+   "text": {
+    "mean": 40.91,
+    "std": null,
+    "min": 40.91,
+    "max": 40.91,
+    "seeds": 1
+   }
+  },
+  "group": {
+   "CAD": {
+    "mean": 33.33,
+    "std": null,
+    "min": 33.33,
+    "max": 33.33,
+    "seeds": 1
+   },
+   "Creative": {
+    "mean": 20.0,
+    "std": null,
+    "min": 20.0,
+    "max": 20.0,
+    "seeds": 1
+   },
+   "Dev": {
+    "mean": 33.33,
+    "std": null,
+    "min": 33.33,
+    "max": 33.33,
+    "seeds": 1
+   },
+   "OS": {
+    "mean": 28.57,
+    "std": null,
+    "min": 28.57,
+    "max": 28.57,
+    "seeds": 1
+   },
+   "Office": {
+    "mean": 33.33,
+    "std": null,
+    "min": 33.33,
+    "max": 33.33,
+    "seeds": 1
+   },
+   "Scientific": {
+    "mean": 46.15,
+    "std": null,
+    "min": 46.15,
+    "max": 46.15,
+    "seeds": 1
+   }
+  }
+ },
+ "cost": {
+  "image_tokens_per_item": 3556.2,
+  "seconds_per_item": 3.599,
+  "wall_seconds_per_item": 3.72,
+  "calls_per_item": 1.0,
+  "unparsed_calls": 10,
+  "unstopped_calls": 0,
+  "new_tokens_per_item": 8.5,
+  "no_answer": 10
+ },
+ "env": {
+  "env-s0": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "adapter_sha256": {
+    "adapter_model.safetensors": "0478fa2cc12b9940eb4d22520eba0e9b5189532b2b746f810e114f6f39254c2d"
+   },
+   "adapter_tensors": {
+    "loaded": 240,
+    "nonzero_lora_B": 120
+   },
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 10.8,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": true,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 21.2
+  }
+ }
+}

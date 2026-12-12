@@ -1,0 +1,213 @@
+{
+ "label": "DIAGNOSTIC: reads the true box, a ceiling for a perfect zoom policy, never a result",
+ "config": {
+  "model": "thinkingmachines/TML-d24-varloop-research",
+  "processor": "thinkingmachines/TML-d24-varloop-research",
+  "adapter": "/mnt/halo/runs/b-r64-s2/out/checkpoint-1719",
+  "policy": "oracle-zoom",
+  "options": {},
+  "passes": 3,
+  "attn": "eager",
+  "click": "greedy",
+  "prompt": "Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to click, as (x, y).",
+  "prefill": "<|message_model|><|content_text|>",
+  "dataset": "likaixin/ScreenSpot-Pro",
+  "dataset_revision": "210e78d3844251110bff86c95835ebd37a6930fa"
+ },
+ "items": 1581,
+ "keys": [
+  "ui_type",
+  "group"
+ ],
+ "complete_seeds": [
+  0
+ ],
+ "per_seed": {
+  "0": {
+   "overall": {
+    "n": 1581,
+    "hits": 1220,
+    "acc": 77.17
+   },
+   "ui_type": {
+    "icon": {
+     "n": 604,
+     "hits": 424,
+     "acc": 70.2
+    },
+    "text": {
+     "n": 977,
+     "hits": 796,
+     "acc": 81.47
+    }
+   },
+   "group": {
+    "CAD": {
+     "n": 261,
+     "hits": 160,
+     "acc": 61.3
+    },
+    "Creative": {
+     "n": 341,
+     "hits": 245,
+     "acc": 71.85
+    },
+    "Dev": {
+     "n": 299,
+     "hits": 243,
+     "acc": 81.27
+    },
+    "OS": {
+     "n": 196,
+     "hits": 160,
+     "acc": 81.63
+    },
+    "Office": {
+     "n": 230,
+     "hits": 205,
+     "acc": 89.13
+    },
+    "Scientific": {
+     "n": 254,
+     "hits": 207,
+     "acc": 81.5
+    }
+   }
+  }
+ },
+ "over_seeds": {
+  "overall": {
+   "mean": 77.17,
+   "std": null,
+   "min": 77.17,
+   "max": 77.17,
+   "seeds": 1
+  },
+  "ui_type": {
+   "icon": {
+    "mean": 70.2,
+    "std": null,
+    "min": 70.2,
+    "max": 70.2,
+    "seeds": 1
+   },
+   "text": {
+    "mean": 81.47,
+    "std": null,
+    "min": 81.47,
+    "max": 81.47,
+    "seeds": 1
+   }
+  },
+  "group": {
+   "CAD": {
+    "mean": 61.3,
+    "std": null,
+    "min": 61.3,
+    "max": 61.3,
+    "seeds": 1
+   },
+   "Creative": {
+    "mean": 71.85,
+    "std": null,
+    "min": 71.85,
+    "max": 71.85,
+    "seeds": 1
+   },
+   "Dev": {
+    "mean": 81.27,
+    "std": null,
+    "min": 81.27,
+    "max": 81.27,
+    "seeds": 1
+   },
+   "OS": {
+    "mean": 81.63,
+    "std": null,
+    "min": 81.63,
+    "max": 81.63,
+    "seeds": 1
+   },
+   "Office": {
+    "mean": 89.13,
+    "std": null,
+    "min": 89.13,
+    "max": 89.13,
+    "seeds": 1
+   },
+   "Scientific": {
+    "mean": 81.5,
+    "std": null,
+    "min": 81.5,
+    "max": 81.5,
+    "seeds": 1
+   }
+  }
+ },
+ "cost": {
+  "image_tokens_per_item": 2597.4,
+  "seconds_per_item": 4.385,
+  "wall_seconds_per_item": 4.556,
+  "calls_per_item": 2.751,
+  "unparsed_calls": 250,
+  "unstopped_calls": 7
+ },
+ "env": {
+  "env-s0-shard0of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "adapter_sha256": {
+    "adapter_model.safetensors": "0478fa2cc12b9940eb4d22520eba0e9b5189532b2b746f810e114f6f39254c2d"
+   },
+   "adapter_tensors": {
+    "loaded": 240,
+    "nonzero_lora_B": 120
+   },
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 10.5,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 21.7
+  },
+  "env-s0-shard1of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "adapter_sha256": {
+    "adapter_model.safetensors": "0478fa2cc12b9940eb4d22520eba0e9b5189532b2b746f810e114f6f39254c2d"
+   },
+   "adapter_tensors": {
+    "loaded": 240,
+    "nonzero_lora_B": 120
+   },
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 13.1,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 21.7
+  }
+ }
+}

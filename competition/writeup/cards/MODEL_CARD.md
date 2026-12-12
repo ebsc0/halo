@@ -70,8 +70,9 @@ current view. Every call shows one view at about 960 image tokens, with the answ
 ## Limits
 
 - Use it for the crop game only. With the adapter the model no longer writes reasoning: with reasoning switched on
-  it opened no thinking block on 40 of 40 benchmark items and hit 14. For any other use, load the base model
-  without the adapter.
+  it opened no thinking block on 40 of 40 benchmark items and hit 14. On 16 ordinary prompts it answered 14
+  correctly, with no reasoning on 15 of them, and one reply was a game move. For any other use, load the base
+  model without the adapter.
 - Measured on ScreenSpot-Pro and on a development split of GroundCUA applications only.
 - It loses the target while zooming on about a quarter of the benchmark's items.
 - One training run; no repeat with another seed.

@@ -1,0 +1,265 @@
+{
+ "config": {
+  "model": "thinkingmachines/TML-d24-varloop-research",
+  "processor": "thinkingmachines/TML-d24-varloop-research",
+  "adapter": "/mnt/halo/runs/rl-r1/out/checkpoint-100",
+  "policy": "zoom",
+  "options": {
+   "looks": "model",
+   "moves_by": "greedy"
+  },
+  "passes": null,
+  "attn": "eager",
+  "click": "greedy",
+  "prompt": "Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to click, as (x, y).",
+  "prefill": "<|message_model|><|content_text|>",
+  "dataset": "/mnt/halo/trainset/v1/episodes_dev.jsonl",
+  "dataset_revision": "37fa28193ae57a88defbef831fa5d4cd8a3ad291e7b3b00c47d9e5643d35d59a"
+ },
+ "items": 1083,
+ "keys": [
+  "icon_like",
+  "application"
+ ],
+ "complete_seeds": [
+  0
+ ],
+ "per_seed": {
+  "0": {
+   "overall": {
+    "n": 1083,
+    "hits": 850,
+    "acc": 78.49
+   },
+   "icon_like": {
+    "false": {
+     "n": 587,
+     "hits": 519,
+     "acc": 88.42
+    },
+    "true": {
+     "n": 496,
+     "hits": 331,
+     "acc": 66.73
+    }
+   },
+   "application": {
+    "Bash": {
+     "n": 75,
+     "hits": 67,
+     "acc": 89.33
+    },
+    "Brackets": {
+     "n": 149,
+     "hits": 114,
+     "acc": 76.51
+    },
+    "Chromium": {
+     "n": 150,
+     "hits": 133,
+     "acc": 88.67
+    },
+    "Element": {
+     "n": 143,
+     "hits": 105,
+     "acc": 73.43
+    },
+    "LibreOffice Calc": {
+     "n": 135,
+     "hits": 101,
+     "acc": 74.81
+    },
+    "Mastodon": {
+     "n": 140,
+     "hits": 121,
+     "acc": 86.43
+    },
+    "Mozilla Firefox": {
+     "n": 157,
+     "hits": 128,
+     "acc": 81.53
+    },
+    "QGIS": {
+     "n": 134,
+     "hits": 81,
+     "acc": 60.45
+    }
+   }
+  }
+ },
+ "over_seeds": {
+  "overall": {
+   "mean": 78.49,
+   "std": null,
+   "min": 78.49,
+   "max": 78.49,
+   "seeds": 1
+  },
+  "icon_like": {
+   "false": {
+    "mean": 88.42,
+    "std": null,
+    "min": 88.42,
+    "max": 88.42,
+    "seeds": 1
+   },
+   "true": {
+    "mean": 66.73,
+    "std": null,
+    "min": 66.73,
+    "max": 66.73,
+    "seeds": 1
+   }
+  },
+  "application": {
+   "Bash": {
+    "mean": 89.33,
+    "std": null,
+    "min": 89.33,
+    "max": 89.33,
+    "seeds": 1
+   },
+   "Brackets": {
+    "mean": 76.51,
+    "std": null,
+    "min": 76.51,
+    "max": 76.51,
+    "seeds": 1
+   },
+   "Chromium": {
+    "mean": 88.67,
+    "std": null,
+    "min": 88.67,
+    "max": 88.67,
+    "seeds": 1
+   },
+   "Element": {
+    "mean": 73.43,
+    "std": null,
+    "min": 73.43,
+    "max": 73.43,
+    "seeds": 1
+   },
+   "LibreOffice Calc": {
+    "mean": 74.81,
+    "std": null,
+    "min": 74.81,
+    "max": 74.81,
+    "seeds": 1
+   },
+   "Mastodon": {
+    "mean": 86.43,
+    "std": null,
+    "min": 86.43,
+    "max": 86.43,
+    "seeds": 1
+   },
+   "Mozilla Firefox": {
+    "mean": 81.53,
+    "std": null,
+    "min": 81.53,
+    "max": 81.53,
+    "seeds": 1
+   },
+   "QGIS": {
+    "mean": 60.45,
+    "std": null,
+    "min": 60.45,
+    "max": 60.45,
+    "seeds": 1
+   }
+  }
+ },
+ "cost": {
+  "image_tokens_per_item": 4834.5,
+  "seconds_per_item": 2.992,
+  "wall_seconds_per_item": 3.262,
+  "calls_per_item": 5.116,
+  "unparsed_calls": 8,
+  "unstopped_calls": 0,
+  "game": {
+   "passes_per_item": 5.116,
+   "loop_passes_per_item": 8.053,
+   "lost_target": 171,
+   "missed_click": 67,
+   "moves": {
+    "zoom": 2280,
+    "again": 2123,
+    "click": 1083,
+    "side": 55
+   },
+   "zooms_that_kept_the_target": {
+    "0": {
+     "zooms": 1079,
+     "kept": 0.8925
+    },
+    "1": {
+     "zooms": 871,
+     "kept": 0.9369
+    },
+    "2": {
+     "zooms": 177,
+     "kept": 0.9605
+    }
+   }
+  }
+ },
+ "env": {
+  "env-s0-shard0of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "adapter_sha256": {
+    "adapter_model.safetensors": "9674e54db42de3b12a6915682692a0b3cbe9eb4418507556913bbba4bfbf3f46"
+   },
+   "adapter_tensors": {
+    "loaded": 240,
+    "nonzero_lora_B": 120
+   },
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 46.3,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 20.0
+  },
+  "env-s0-shard1of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "adapter_sha256": {
+    "adapter_model.safetensors": "9674e54db42de3b12a6915682692a0b3cbe9eb4418507556913bbba4bfbf3f46"
+   },
+   "adapter_tensors": {
+    "loaded": 240,
+    "nonzero_lora_B": 120
+   },
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 46.3,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 20.8
+  }
+ }
+}

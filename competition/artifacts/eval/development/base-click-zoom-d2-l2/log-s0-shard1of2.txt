@@ -1,0 +1,33 @@
+[transformers] Unknown quantization type, got modelopt - supported types are: ['awq', 'bitsandbytes_4bit', 'bitsandbytes_8bit', 'gptq', 'aqlm', 'quanto', 'quark', 'fouroversix', 'fp_quant', 'eetq', 'higgs', 'hqq', 'compressed-tensors', 'fbgemm_fp8', 'torchao', 'bitnet', 'vptq', 'spqr', 'fp8', 'gguf', 'nvfp4', 'mxfp8', 'auto-round', 'mxfp4', 'metal', 'sinq', 'gemma']. Hence, we will skip the quantization. To remove the warning, you can delete the quantization_config attribute in config.json
+Loading weights:   0%|          | 0/1115 [00:00<?, ?it/s]Loading weights:   4%|▍         | 44/1115 [00:00<00:07, 146.03it/s]Loading weights:   6%|▌         | 62/1115 [00:00<00:06, 154.29it/s]Loading weights:   7%|▋         | 79/1115 [00:01<00:25, 40.04it/s] Loading weights:   9%|▉         | 105/1115 [00:01<00:19, 51.70it/s]Loading weights:  11%|█         | 125/1115 [00:02<00:18, 53.33it/s]Loading weights:  13%|█▎        | 145/1115 [00:02<00:17, 55.54it/s]Loading weights:  15%|█▍        | 167/1115 [00:02<00:16, 58.68it/s]Loading weights:  18%|█▊        | 201/1115 [00:03<00:14, 63.83it/s]Loading weights:  21%|██        | 234/1115 [00:03<00:12, 72.40it/s]Loading weights:  24%|██▍       | 266/1115 [00:03<00:10, 81.40it/s]Loading weights:  27%|██▋       | 298/1115 [00:04<00:09, 86.01it/s]Loading weights:  33%|███▎      | 363/1115 [00:04<00:06, 121.16it/s]Loading weights:  36%|███▌      | 397/1115 [00:04<00:06, 113.69it/s]Loading weights:  38%|███▊      | 429/1115 [00:05<00:06, 107.78it/s]Loading weights:  41%|████▏     | 461/1115 [00:05<00:06, 101.49it/s]Loading weights:  44%|████▍     | 493/1115 [00:05<00:06, 101.80it/s]Loading weights:  47%|████▋     | 525/1115 [00:06<00:07, 84.25it/s] Loading weights:  52%|█████▏    | 581/1115 [00:06<00:04, 115.46it/s]Loading weights:  54%|█████▍    | 601/1115 [00:06<00:04, 109.75it/s]Loading weights:  56%|█████▌    | 621/1115 [00:10<00:19, 25.48it/s] Loading weights:  59%|█████▉    | 661/1115 [00:10<00:11, 38.66it/s]Loading weights: 100%|██████████| 1115/1115 [00:10<00:00, 109.33it/s]
+seed 0: 0 of 150 items done before, 150 to play
+seed 0: 10/150 played, 70.0% hit, 4.82 s per item
+seed 0: 20/150 played, 60.0% hit, 4.44 s per item
+seed 0: 30/150 played, 56.7% hit, 4.39 s per item
+seed 0: 40/150 played, 60.0% hit, 4.25 s per item
+seed 0: 50/150 played, 62.0% hit, 4.19 s per item
+seed 0: 60/150 played, 58.3% hit, 4.22 s per item
+seed 0: 70/150 played, 60.0% hit, 4.19 s per item
+seed 0: 80/150 played, 58.8% hit, 4.16 s per item
+seed 0: 90/150 played, 57.8% hit, 4.13 s per item
+seed 0: 100/150 played, 58.0% hit, 4.11 s per item
+seed 0: 110/150 played, 55.5% hit, 4.10 s per item
+seed 0: 120/150 played, 56.7% hit, 4.08 s per item
+seed 0: 130/150 played, 55.4% hit, 4.08 s per item
+seed 0: 140/150 played, 55.7% hit, 4.09 s per item
+seed 0: 150/150 played, 54.7% hit, 4.09 s per item
+
+result
+click-zoom {'looks': '2', 'depth': 2} at None passes, thinkingmachines/TML-d24-varloop-research, 300 items, complete seeds [0]
+         overall   60.0 | mean 60.0 sd None range 60.0-60.0
+ icon_like=False  69.82 | mean 69.8 sd None range 69.82-69.82
+  icon_like=True  47.33 | mean 47.3 sd None range 47.33-47.33
+            Bash  65.79 | mean 65.8 sd None range 65.79-65.79
+        Brackets  55.26 | mean 55.3 sd None range 55.26-55.26
+        Chromium  76.32 | mean 76.3 sd None range 76.32-76.32
+         Element  68.42 | mean 68.4 sd None range 68.42-68.42
+LibreOffice Calc  51.35 | mean 51.4 sd None range 51.35-51.35
+        Mastodon  56.76 | mean 56.8 sd None range 56.76-56.76
+ Mozilla Firefox  67.57 | mean 67.6 sd None range 67.57-67.57
+            QGIS  37.84 | mean 37.8 sd None range 37.84-37.84
+cost: {'image_tokens_per_item': 2834.8, 'seconds_per_item': 3.846, 'wall_seconds_per_item': 4.086, 'calls_per_item': 3.0, 'unparsed_calls': 0, 'unstopped_calls': 8, 'game': {'passes_per_item': 6, 'loop_passes_per_item': 6, 'lost_target': 91, 'missed_click': 35, 'moves': {'zoom': 600, 'click': 300}, 'zooms_that_kept_the_target': {0: {'zooms': 300, 'kept': 0.7933}, 1: {'zooms': 238, 'kept': 0.8782}}}}

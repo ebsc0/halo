@@ -1,0 +1,17 @@
+Fetching 26 files:   0%|          | 0/26 [00:00<?, ?it/s]Fetching 26 files:   4%|▍         | 1/26 [00:00<00:03,  6.30it/s]Fetching 26 files:  19%|█▉        | 5/26 [00:00<00:00, 21.45it/s]Fetching 26 files:  42%|████▏     | 11/26 [00:00<00:00, 21.70it/s]Fetching 26 files: 100%|██████████| 26/26 [00:00<00:00, 47.61it/s]
+[transformers] Unknown quantization type, got modelopt - supported types are: ['awq', 'bitsandbytes_4bit', 'bitsandbytes_8bit', 'gptq', 'aqlm', 'quanto', 'quark', 'fouroversix', 'fp_quant', 'eetq', 'higgs', 'hqq', 'compressed-tensors', 'fbgemm_fp8', 'torchao', 'bitnet', 'vptq', 'spqr', 'fp8', 'gguf', 'nvfp4', 'mxfp8', 'auto-round', 'mxfp4', 'metal', 'sinq', 'gemma']. Hence, we will skip the quantization. To remove the warning, you can delete the quantization_config attribute in config.json
+Loading weights:   0%|          | 0/1115 [00:00<?, ?it/s]Loading weights:   4%|▍         | 49/1115 [00:00<00:06, 154.97it/s]Loading weights:   6%|▌         | 65/1115 [00:01<00:20, 51.68it/s] Loading weights:   8%|▊         | 86/1115 [00:01<00:18, 55.36it/s]Loading weights:  11%|█         | 125/1115 [00:01<00:12, 80.32it/s]Loading weights:  13%|█▎        | 145/1115 [00:01<00:12, 77.44it/s]Loading weights:  14%|█▍        | 154/1115 [00:02<00:14, 64.65it/s]Loading weights:  18%|█▊        | 201/1115 [00:02<00:09, 96.64it/s]Loading weights:  21%|██        | 233/1115 [00:02<00:08, 105.45it/s]Loading weights:  24%|██▍       | 265/1115 [00:03<00:07, 106.26it/s]Loading weights:  27%|██▋       | 297/1115 [00:03<00:07, 103.85it/s]Loading weights:  30%|██▉       | 329/1115 [00:03<00:07, 102.45it/s]Loading weights:  33%|███▎      | 363/1115 [00:03<00:06, 107.44it/s]Loading weights:  36%|███▌      | 397/1115 [00:04<00:08, 81.51it/s] Loading weights:  37%|███▋      | 407/1115 [00:04<00:09, 76.05it/s]Loading weights:  41%|████▏     | 462/1115 [00:05<00:07, 84.46it/s]Loading weights:  50%|█████     | 559/1115 [00:05<00:04, 118.16it/s]Loading weights:  52%|█████▏    | 581/1115 [00:06<00:05, 104.07it/s]Loading weights:  54%|█████▍    | 602/1115 [00:06<00:04, 113.24it/s]Loading weights:  56%|█████▌    | 621/1115 [00:08<00:12, 38.67it/s] Loading weights: 100%|██████████| 1115/1115 [00:08<00:00, 132.67it/s]
+seed 1: 395 of 395 items done before, 0 to play
+
+result
+full  at 3 passes, thinkingmachines/TML-d24-varloop-research, 1581 items, complete seeds [0, 2]
+         overall  44.53  45.84  43.96 | mean 44.2 sd 0.4 range 43.96-44.53
+            icon  26.82  24.76   25.0 | mean 25.9 sd 1.29 range 25.0-26.82
+            text  55.48  58.71  55.68 | mean 55.6 sd 0.14 range 55.48-55.68
+             CAD   27.2  27.03  25.67 | mean 26.4 sd 1.08 range 25.67-27.2
+        Creative  42.52  44.94  41.64 | mean 42.1 sd 0.62 range 41.64-42.52
+             Dev  42.14  42.44  39.46 | mean 40.8 sd 1.9 range 39.46-42.14
+              OS  40.82  42.03   39.8 | mean 40.3 sd 0.72 range 39.8-40.82
+          Office  61.74  65.41  63.48 | mean 62.6 sd 1.23 range 61.74-63.48
+      Scientific  55.12  55.68  56.69 | mean 55.9 sd 1.11 range 55.12-56.69
+cost: {'image_tokens_per_item': 3401.8, 'seconds_per_item': 4.141, 'wall_seconds_per_item': 4.267, 'calls_per_item': 1.0, 'unparsed_calls': 0, 'unstopped_calls': 120}

@@ -1,0 +1,50 @@
+[transformers] Unknown quantization type, got modelopt - supported types are: ['awq', 'bitsandbytes_4bit', 'bitsandbytes_8bit', 'gptq', 'aqlm', 'quanto', 'quark', 'fouroversix', 'fp_quant', 'eetq', 'higgs', 'hqq', 'compressed-tensors', 'fbgemm_fp8', 'torchao', 'bitnet', 'vptq', 'spqr', 'fp8', 'gguf', 'nvfp4', 'mxfp8', 'auto-round', 'mxfp4', 'metal', 'sinq', 'gemma']. Hence, we will skip the quantization. To remove the warning, you can delete the quantization_config attribute in config.json
+Loading weights:   0%|          | 0/1115 [00:00<?, ?it/s]Loading weights:   4%|▍         | 49/1115 [00:00<00:06, 158.15it/s]Loading weights:   6%|▌         | 65/1115 [00:01<00:21, 47.81it/s] Loading weights:   7%|▋         | 73/1115 [00:01<00:26, 38.83it/s]Loading weights:   8%|▊         | 85/1115 [00:01<00:21, 47.61it/s]Loading weights:   9%|▉         | 105/1115 [00:01<00:16, 59.79it/s]Loading weights:  13%|█▎        | 145/1115 [00:02<00:12, 76.02it/s]Loading weights:  15%|█▍        | 167/1115 [00:02<00:13, 71.67it/s]Loading weights:  18%|█▊        | 201/1115 [00:02<00:10, 85.69it/s]Loading weights:  21%|██        | 233/1115 [00:03<00:12, 71.18it/s]Loading weights:  24%|██▍       | 266/1115 [00:03<00:09, 89.88it/s]Loading weights:  27%|██▋       | 297/1115 [00:03<00:08, 94.88it/s]Loading weights:  30%|██▉       | 329/1115 [00:04<00:08, 93.44it/s]Loading weights:  33%|███▎      | 363/1115 [00:04<00:08, 91.03it/s]Loading weights:  36%|███▌      | 397/1115 [00:05<00:07, 94.29it/s]Loading weights:  38%|███▊      | 429/1115 [00:05<00:07, 91.04it/s]Loading weights:  41%|████▏     | 461/1115 [00:05<00:07, 91.36it/s]Loading weights:  44%|████▍     | 493/1115 [00:06<00:07, 88.61it/s]Loading weights:  47%|████▋     | 525/1115 [00:06<00:06, 86.89it/s]Loading weights:  50%|█████     | 559/1115 [00:06<00:06, 88.99it/s]Loading weights:  51%|█████     | 569/1115 [00:07<00:10, 51.85it/s]Loading weights:  52%|█████▏    | 581/1115 [00:07<00:09, 54.54it/s]Loading weights:  56%|█████▌    | 621/1115 [00:09<00:15, 31.82it/s]Loading weights:  57%|█████▋    | 641/1115 [00:10<00:15, 29.82it/s]Loading weights: 100%|██████████| 1115/1115 [00:10<00:00, 104.74it/s]
+seed 0: 150 of 150 items done before, 0 to play
+seed 1: 0 of 150 items done before, 150 to play
+seed 1: 10/150 played, 90.0% hit, 5.02 s per item
+seed 1: 20/150 played, 65.0% hit, 4.62 s per item
+seed 1: 30/150 played, 63.3% hit, 4.53 s per item
+seed 1: 40/150 played, 65.0% hit, 4.41 s per item
+seed 1: 50/150 played, 66.0% hit, 4.34 s per item
+seed 1: 60/150 played, 63.3% hit, 4.32 s per item
+seed 1: 70/150 played, 65.7% hit, 4.28 s per item
+seed 1: 80/150 played, 62.5% hit, 4.26 s per item
+seed 1: 90/150 played, 61.1% hit, 4.23 s per item
+seed 1: 100/150 played, 62.0% hit, 4.22 s per item
+seed 1: 110/150 played, 59.1% hit, 4.23 s per item
+seed 1: 120/150 played, 60.8% hit, 4.20 s per item
+seed 1: 130/150 played, 59.2% hit, 4.19 s per item
+seed 1: 140/150 played, 60.0% hit, 4.18 s per item
+seed 1: 150/150 played, 60.0% hit, 4.18 s per item
+seed 2: 0 of 150 items done before, 150 to play
+seed 2: 10/150 played, 90.0% hit, 4.09 s per item
+seed 2: 20/150 played, 60.0% hit, 4.13 s per item
+seed 2: 30/150 played, 56.7% hit, 4.23 s per item
+seed 2: 40/150 played, 60.0% hit, 4.15 s per item
+seed 2: 50/150 played, 62.0% hit, 4.13 s per item
+seed 2: 60/150 played, 60.0% hit, 4.17 s per item
+seed 2: 70/150 played, 62.9% hit, 4.15 s per item
+seed 2: 80/150 played, 60.0% hit, 4.13 s per item
+seed 2: 90/150 played, 58.9% hit, 4.13 s per item
+seed 2: 100/150 played, 59.0% hit, 4.12 s per item
+seed 2: 110/150 played, 56.4% hit, 4.12 s per item
+seed 2: 120/150 played, 57.5% hit, 4.13 s per item
+seed 2: 130/150 played, 56.9% hit, 4.11 s per item
+seed 2: 140/150 played, 56.4% hit, 4.13 s per item
+seed 2: 150/150 played, 54.7% hit, 4.13 s per item
+
+result
+click-zoom {'looks': '2', 'depth': 2} at None passes, thinkingmachines/TML-d24-varloop-research, 300 items, complete seeds [0, 1]
+         overall   60.0  60.67  59.46 | mean 60.3 sd 0.47 range 60.0-60.67
+ icon_like=False  69.82  71.01  68.86 | mean 70.4 sd 0.84 range 69.82-71.01
+  icon_like=True  47.33  47.33  47.29 | mean 47.3 sd 0.0 range 47.33-47.33
+            Bash  65.79  57.89  56.76 | mean 61.8 sd 5.59 range 57.89-65.79
+        Brackets  55.26  55.26  55.26 | mean 55.3 sd 0.0 range 55.26-55.26
+        Chromium  76.32  81.58  83.78 | mean 79.0 sd 3.72 range 76.32-81.58
+         Element  68.42  71.05  65.79 | mean 69.7 sd 1.86 range 68.42-71.05
+LibreOffice Calc  51.35  35.14  41.67 | mean 43.2 sd 11.46 range 35.14-51.35
+        Mastodon  56.76  62.16  59.46 | mean 59.5 sd 3.82 range 56.76-62.16
+ Mozilla Firefox  67.57  70.27   75.0 | mean 68.9 sd 1.91 range 67.57-70.27
+            QGIS  37.84  51.35  37.84 | mean 44.6 sd 9.55 range 37.84-51.35
+cost: {'image_tokens_per_item': 2834.8, 'seconds_per_item': 3.915, 'wall_seconds_per_item': 4.15, 'calls_per_item': 3.0, 'unparsed_calls': 0, 'unstopped_calls': 20, 'game': {'passes_per_item': 6, 'loop_passes_per_item': 6, 'lost_target': 174, 'missed_click': 75, 'moves': {'zoom': 1200, 'click': 600}, 'zooms_that_kept_the_target': {0: {'zooms': 600, 'kept': 0.8033}, 1: {'zooms': 482, 'kept': 0.8838}}}}

@@ -1,0 +1,1 @@
+{"exit": 0, "command": ["python", "competition/train/sft_views.py", "/work/out/b-r64-s2/config.yaml", "--output_dir=/work/out/b-r64-s2/out", "--init_adapter=/mnt/halo/runs/b-r64/out/checkpoint-2627", "--project_name=halo-competition", "--run_name=b-r64-s2", "--lora_r=64", "--lora_alpha=128", "--learning_rate=5e-5"]}

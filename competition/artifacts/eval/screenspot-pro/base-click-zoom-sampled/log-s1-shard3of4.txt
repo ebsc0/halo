@@ -1,0 +1,84 @@
+Fetching 26 files:   0%|          | 0/26 [00:00<?, ?it/s]Fetching 26 files:   4%|▍         | 1/26 [00:00<00:21,  1.15it/s]Fetching 26 files:   8%|▊         | 2/26 [00:00<00:10,  2.36it/s]Fetching 26 files:  12%|█▏        | 3/26 [00:01<00:06,  3.54it/s]Fetching 26 files:  15%|█▌        | 4/26 [00:01<00:04,  4.64it/s]Fetching 26 files:  19%|█▉        | 5/26 [00:01<00:04,  5.13it/s]Fetching 26 files:  23%|██▎       | 6/26 [00:01<00:03,  5.86it/s]Fetching 26 files:  27%|██▋       | 7/26 [00:01<00:02,  6.53it/s]Fetching 26 files:  31%|███       | 8/26 [00:01<00:02,  6.52it/s]Fetching 26 files:  35%|███▍      | 9/26 [00:02<00:03,  5.44it/s]Fetching 26 files:  38%|███▊      | 10/26 [00:02<00:02,  5.49it/s]Fetching 26 files:  42%|████▏     | 11/26 [00:02<00:04,  3.28it/s]Fetching 26 files: 100%|██████████| 26/26 [00:02<00:00,  9.36it/s]
+[transformers] Unknown quantization type, got modelopt - supported types are: ['awq', 'bitsandbytes_4bit', 'bitsandbytes_8bit', 'gptq', 'aqlm', 'quanto', 'quark', 'fouroversix', 'fp_quant', 'eetq', 'higgs', 'hqq', 'compressed-tensors', 'fbgemm_fp8', 'torchao', 'bitnet', 'vptq', 'spqr', 'fp8', 'gguf', 'nvfp4', 'mxfp8', 'auto-round', 'mxfp4', 'metal', 'sinq', 'gemma']. Hence, we will skip the quantization. To remove the warning, you can delete the quantization_config attribute in config.json
+Loading weights:   0%|          | 0/1115 [00:00<?, ?it/s]Loading weights:   4%|▍         | 49/1115 [00:00<00:05, 189.26it/s]Loading weights:   6%|▌         | 68/1115 [00:01<00:30, 34.32it/s] Loading weights:   8%|▊         | 86/1115 [00:01<00:24, 42.26it/s]Loading weights:  11%|█         | 125/1115 [00:02<00:17, 57.92it/s]Loading weights:  13%|█▎        | 146/1115 [00:02<00:15, 63.16it/s]Loading weights:  15%|█▍        | 167/1115 [00:03<00:20, 45.70it/s]Loading weights:  18%|█▊        | 201/1115 [00:04<00:24, 38.02it/s]Loading weights:  24%|██▍       | 265/1115 [00:04<00:13, 64.05it/s]Loading weights:  30%|██▉       | 330/1115 [00:05<00:08, 87.49it/s]Loading weights:  36%|███▌      | 397/1115 [00:05<00:06, 104.02it/s]Loading weights:  38%|███▊      | 429/1115 [00:06<00:06, 98.38it/s] Loading weights:  44%|████▍     | 493/1115 [00:06<00:05, 115.69it/s]Loading weights:  47%|████▋     | 525/1115 [00:06<00:05, 114.25it/s]Loading weights:  48%|████▊     | 538/1115 [00:07<00:06, 94.89it/s] Loading weights:  50%|█████     | 559/1115 [00:07<00:05, 96.86it/s]Loading weights:  51%|█████     | 570/1115 [00:07<00:06, 82.34it/s]Loading weights:  52%|█████▏    | 582/1115 [00:07<00:07, 69.94it/s]Loading weights:  54%|█████▍    | 602/1115 [00:08<00:06, 75.18it/s]Loading weights:  56%|█████▌    | 621/1115 [00:11<00:26, 18.50it/s]Loading weights:  57%|█████▋    | 641/1115 [00:11<00:18, 25.11it/s]Loading weights: 100%|██████████| 1115/1115 [00:11<00:00, 99.90it/s]
+seed 1: 0 of 395 items done before, 395 to play
+seed 1: 10/395 played, 30.0% hit, 4.36 s per item
+seed 1: 20/395 played, 40.0% hit, 4.20 s per item
+seed 1: 30/395 played, 36.7% hit, 4.20 s per item
+seed 1: 40/395 played, 45.0% hit, 4.11 s per item
+seed 1: 50/395 played, 48.0% hit, 4.08 s per item
+seed 1: 60/395 played, 46.7% hit, 4.12 s per item
+seed 1: 70/395 played, 45.7% hit, 4.08 s per item
+seed 1: 80/395 played, 47.5% hit, 4.05 s per item
+seed 1: 90/395 played, 46.7% hit, 4.03 s per item
+seed 1: 100/395 played, 48.0% hit, 4.04 s per item
+seed 1: 110/395 played, 49.1% hit, 4.04 s per item
+seed 1: 120/395 played, 48.3% hit, 4.02 s per item
+seed 1: 130/395 played, 51.5% hit, 4.02 s per item
+seed 1: 140/395 played, 49.3% hit, 4.01 s per item
+seed 1: 150/395 played, 50.7% hit, 4.02 s per item
+seed 1: 160/395 played, 51.2% hit, 4.02 s per item
+seed 1: 170/395 played, 50.6% hit, 4.02 s per item
+seed 1: 180/395 played, 50.0% hit, 4.02 s per item
+seed 1: 190/395 played, 48.9% hit, 4.02 s per item
+seed 1: 200/395 played, 50.5% hit, 4.02 s per item
+seed 1: 210/395 played, 50.5% hit, 4.02 s per item
+seed 1: 220/395 played, 50.0% hit, 4.03 s per item
+seed 1: 230/395 played, 50.9% hit, 4.03 s per item
+seed 1: 240/395 played, 50.8% hit, 4.03 s per item
+seed 1: 250/395 played, 50.8% hit, 4.04 s per item
+seed 1: 260/395 played, 50.4% hit, 4.04 s per item
+seed 1: 270/395 played, 50.0% hit, 4.04 s per item
+seed 1: 280/395 played, 49.6% hit, 4.04 s per item
+seed 1: 290/395 played, 50.7% hit, 4.03 s per item
+seed 1: 300/395 played, 51.3% hit, 4.03 s per item
+seed 1: 310/395 played, 51.3% hit, 4.03 s per item
+seed 1: 320/395 played, 51.6% hit, 4.03 s per item
+Traceback (most recent call last):
+  File "/root/competition/eval/screenspot_pro.py", line 754, in <module>
+    main()
+  File "/root/competition/eval/screenspot_pro.py", line 749, in main
+    run_seed(clicker, play, items, args.passes, seed, out, shard, source.open_image, stop_at)
+  File "/root/competition/eval/screenspot_pro.py", line 573, in run_seed
+    played = play(clicker, image, item, passes, item_seed(seed, item["id"]))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 420, in click_zoom
+    call = clicker.look(image, game_view(size, path), item["instruction"], looks, seed + len(calls))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 244, in look
+    return self.looks(image, view, instruction, passes, seed, first)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 250, in looks
+    for reply in self.answers(view.render(image), instruction, passes, seed, first, n, sample):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 212, in answers
+    enc = self.processor(images=[image] * n, text=[prompt] * n, return_tensors="pt")
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/processing_utils.py", line 697, in __call__
+    processed_images, images_replacements = self._process_images(images, **merged_kwargs["images_kwargs"])
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/processing_utils.py", line 842, in _process_images
+    processed_images = self.image_processor(images, **kwargs)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/image_processing_utils.py", line 217, in __call__
+    return self.preprocess(images, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/image_processing_utils.py", line 408, in preprocess
+    return self._preprocess_image_like_inputs(images, *args, **image_like_kwargs, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/image_processing_utils.py", line 311, in _preprocess_image_like_inputs
+    images = self._prepare_image_like_inputs(images, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/image_processing_utils.py", line 293, in _prepare_image_like_inputs
+    processed_images = [process_image_partial(img) for img in images]
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2/image_processing_inkling2.py", line 53, in process_image
+    image = tvF.pil_to_tensor(image.convert("RGBA" if image.has_transparency_data else "RGB"))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/PIL/Image.py", line 1079, in convert
+    return self.copy()
+           ^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/PIL/Image.py", line 1363, in copy
+    return self._new(self.im.copy())
+                     ^^^^^^^^^^^^^^
+KeyboardInterrupt

@@ -1,0 +1,97 @@
+{
+ "config": {
+  "model": "thinkingmachines/TML-d24-varloop-research",
+  "processor": "thinkingmachines/TML-d24-varloop-research",
+  "adapter": null,
+  "policy": "think",
+  "options": {
+   "max_new_tokens": 2048
+  },
+  "passes": 3,
+  "attn": "eager",
+  "click": "sample",
+  "prompt": "Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to click, as (x, y).",
+  "prefill": "<|message_model|>",
+  "dataset": "likaixin/ScreenSpot-Pro",
+  "dataset_revision": "210e78d3844251110bff86c95835ebd37a6930fa"
+ },
+ "items": 60,
+ "keys": [
+  "ui_type",
+  "group"
+ ],
+ "complete_seeds": [],
+ "per_seed": {
+  "0": {
+   "overall": {
+    "n": 13,
+    "hits": 8,
+    "acc": 61.54
+   },
+   "ui_type": {
+    "icon": {
+     "n": 5,
+     "hits": 3,
+     "acc": 60.0
+    },
+    "text": {
+     "n": 8,
+     "hits": 5,
+     "acc": 62.5
+    }
+   },
+   "group": {
+    "CAD": {
+     "n": 1,
+     "hits": 1,
+     "acc": 100.0
+    },
+    "Creative": {
+     "n": 2,
+     "hits": 1,
+     "acc": 50.0
+    },
+    "Dev": {
+     "n": 3,
+     "hits": 2,
+     "acc": 66.67
+    },
+    "Office": {
+     "n": 1,
+     "hits": 0,
+     "acc": 0.0
+    },
+    "Scientific": {
+     "n": 6,
+     "hits": 4,
+     "acc": 66.67
+    }
+   }
+  }
+ },
+ "over_seeds": null,
+ "cost": null,
+ "env": {
+  "env-s0": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 8.4,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": true,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 21.2
+  }
+ }
+}

@@ -1,0 +1,121 @@
+Fetching 26 files:   0%|          | 0/26 [00:00<?, ?it/s]Fetching 26 files:   4%|▍         | 1/26 [00:00<00:12,  2.02it/s]Fetching 26 files:  12%|█▏        | 3/26 [00:00<00:04,  5.74it/s]Fetching 26 files:  19%|█▉        | 5/26 [00:00<00:02,  8.19it/s]Fetching 26 files:  27%|██▋       | 7/26 [00:00<00:01,  9.97it/s]Fetching 26 files:  35%|███▍      | 9/26 [00:01<00:01, 10.08it/s]Fetching 26 files:  42%|████▏     | 11/26 [00:01<00:02,  6.62it/s]Fetching 26 files: 100%|██████████| 26/26 [00:01<00:00, 16.24it/s]
+[transformers] Unknown quantization type, got modelopt - supported types are: ['awq', 'bitsandbytes_4bit', 'bitsandbytes_8bit', 'gptq', 'aqlm', 'quanto', 'quark', 'fouroversix', 'fp_quant', 'eetq', 'higgs', 'hqq', 'compressed-tensors', 'fbgemm_fp8', 'torchao', 'bitnet', 'vptq', 'spqr', 'fp8', 'gguf', 'nvfp4', 'mxfp8', 'auto-round', 'mxfp4', 'metal', 'sinq', 'gemma']. Hence, we will skip the quantization. To remove the warning, you can delete the quantization_config attribute in config.json
+Loading weights:   0%|          | 0/1115 [00:00<?, ?it/s]Loading weights:   4%|▍         | 49/1115 [00:00<00:02, 378.43it/s]Loading weights:   8%|▊         | 87/1115 [00:02<00:33, 30.62it/s] Loading weights:  10%|▉         | 106/1115 [00:02<00:31, 31.60it/s]Loading weights:  11%|█▏        | 126/1115 [00:03<00:23, 41.66it/s]Loading weights:  13%|█▎        | 145/1115 [00:03<00:24, 39.08it/s]Loading weights:  14%|█▍        | 156/1115 [00:03<00:22, 42.13it/s]Loading weights:  21%|██        | 233/1115 [00:04<00:13, 63.61it/s]Loading weights:  24%|██▍       | 266/1115 [00:04<00:10, 81.00it/s]Loading weights:  30%|██▉       | 329/1115 [00:04<00:06, 125.49it/s]Loading weights:  32%|███▏      | 352/1115 [00:05<00:06, 123.90it/s]Loading weights:  33%|███▎      | 372/1115 [00:06<00:15, 49.36it/s] Loading weights:  36%|███▌      | 397/1115 [00:06<00:12, 59.51it/s]Loading weights:  41%|████▏     | 461/1115 [00:07<00:10, 65.23it/s]Loading weights:  43%|████▎     | 474/1115 [00:07<00:09, 69.32it/s]Loading weights:  49%|████▉     | 546/1115 [00:07<00:04, 124.63it/s]Loading weights:  52%|█████▏    | 581/1115 [00:10<00:13, 40.54it/s] Loading weights:  55%|█████▍    | 611/1115 [00:10<00:09, 50.94it/s]Loading weights:  57%|█████▋    | 635/1115 [00:10<00:08, 59.13it/s]Loading weights:  59%|█████▉    | 657/1115 [00:12<00:12, 35.68it/s]Loading weights:  61%|██████▏   | 683/1115 [00:12<00:09, 46.47it/s]Loading weights: 100%|██████████| 1115/1115 [00:12<00:00, 90.36it/s]
+seed 1: 0 of 395 items done before, 395 to play
+seed 1: 10/395 played, 60.0% hit, 4.36 s per item
+seed 1: 20/395 played, 55.0% hit, 4.14 s per item
+seed 1: 30/395 played, 56.7% hit, 4.04 s per item
+seed 1: 40/395 played, 50.0% hit, 4.02 s per item
+seed 1: 50/395 played, 48.0% hit, 3.97 s per item
+seed 1: 60/395 played, 50.0% hit, 3.98 s per item
+seed 1: 70/395 played, 52.9% hit, 3.95 s per item
+seed 1: 80/395 played, 53.8% hit, 3.93 s per item
+seed 1: 90/395 played, 52.2% hit, 3.93 s per item
+seed 1: 100/395 played, 52.0% hit, 3.92 s per item
+seed 1: 110/395 played, 51.8% hit, 3.94 s per item
+seed 1: 120/395 played, 48.3% hit, 3.94 s per item
+seed 1: 130/395 played, 48.5% hit, 3.94 s per item
+seed 1: 140/395 played, 49.3% hit, 3.93 s per item
+seed 1: 150/395 played, 50.0% hit, 3.93 s per item
+seed 1: 160/395 played, 49.4% hit, 3.92 s per item
+seed 1: 170/395 played, 48.8% hit, 3.92 s per item
+seed 1: 180/395 played, 48.3% hit, 3.92 s per item
+seed 1: 190/395 played, 49.5% hit, 3.92 s per item
+seed 1: 200/395 played, 50.5% hit, 3.92 s per item
+seed 1: 210/395 played, 51.9% hit, 3.91 s per item
+seed 1: 220/395 played, 52.7% hit, 3.91 s per item
+seed 1: 230/395 played, 52.6% hit, 3.91 s per item
+seed 1: 240/395 played, 52.5% hit, 3.91 s per item
+seed 1: 250/395 played, 52.0% hit, 3.91 s per item
+seed 1: 260/395 played, 52.3% hit, 3.91 s per item
+seed 1: 270/395 played, 51.1% hit, 3.91 s per item
+seed 1: 280/395 played, 52.1% hit, 3.91 s per item
+seed 1: 290/395 played, 51.4% hit, 3.90 s per item
+seed 1: 300/395 played, 51.7% hit, 3.90 s per item
+seed 1: 310/395 played, 51.9% hit, 3.90 s per item
+seed 1: 320/395 played, 51.2% hit, 3.91 s per item
+seed 1: 330/395 played, 50.6% hit, 3.92 s per item
+Traceback (most recent call last):
+  File "/root/competition/eval/screenspot_pro.py", line 754, in <module>
+    main()
+  File "/root/competition/eval/screenspot_pro.py", line 749, in main
+    run_seed(clicker, play, items, args.passes, seed, out, shard, source.open_image, stop_at)
+  File "/root/competition/eval/screenspot_pro.py", line 573, in run_seed
+    played = play(clicker, image, item, passes, item_seed(seed, item["id"]))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 420, in click_zoom
+    call = clicker.look(image, game_view(size, path), item["instruction"], looks, seed + len(calls))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 244, in look
+    return self.looks(image, view, instruction, passes, seed, first)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 250, in looks
+    for reply in self.answers(view.render(image), instruction, passes, seed, first, n, sample):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 227, in answers
+    out = self.model.generate(**enc, **drawn, max_new_tokens=MAX_NEW_TOKENS, eos_token_id=STOP_ID,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/generation/utils.py", line 2911, in generate
+    model_kwargs = self._maybe_prepare_encoder_kwargs_for_generation(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/generation/utils.py", line 991, in _maybe_prepare_encoder_kwargs_for_generation
+    return self._prepare_multimodal_encoder_kwargs_for_generation(model_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/generation/utils.py", line 1061, in _prepare_multimodal_encoder_kwargs_for_generation
+    model_kwargs["mm_encoder_outputs"][modality] = encoder_fn(**encoder_kwargs)
+                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/generic.py", line 1040, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2_loop/modeling_inkling2_loop.py", line 1587, in get_image_features
+    image_outputs = self.vision_tower(pixel_values=pixel_values, image_grid_thw=image_grid_thw, **kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/output_capturing.py", line 361, in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2/modeling_inkling2.py", line 1596, in forward
+    hidden_states = layer(
+                    ^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/modeling_layers.py", line 124, in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2/modeling_inkling2.py", line 1201, in forward
+    hidden_states, _ = self.self_attn(
+                       ^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2/modeling_inkling2.py", line 1144, in forward
+    attn_output, attn_weight = attention_interface(
+                               ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2/modeling_inkling2.py", line 541, in eager_attention_forward
+    attn_weights = F.softmax(attn_weights, dim=-1, dtype=torch.float32).to(query.dtype)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/functional.py", line 2122, in softmax
+    def softmax(
+    
+KeyboardInterrupt

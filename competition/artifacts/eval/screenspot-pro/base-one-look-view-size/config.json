@@ -1,0 +1,14 @@
+{
+ "model": "thinkingmachines/TML-d24-varloop-research",
+ "processor": "thinkingmachines/TML-d24-varloop-research",
+ "adapter": null,
+ "policy": "single",
+ "options": {},
+ "passes": 3,
+ "attn": "eager",
+ "click": "sample",
+ "prompt": "Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to click, as (x, y).",
+ "prefill": "<|message_model|><|content_text|>",
+ "dataset": "likaixin/ScreenSpot-Pro",
+ "dataset_revision": "210e78d3844251110bff86c95835ebd37a6930fa"
+}

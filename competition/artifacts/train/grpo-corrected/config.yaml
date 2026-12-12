@@ -1,0 +1,70 @@
+# TML-d24-varloop-research -- offline GRPO on the crop game's decisions, one H200, EP1, after the supervised warm-up.
+# A group is one decision: its prompt is a rows.py prompt (the current view once per look, then PROMPT), its
+# completions are answers as moves.py writes them (a move token, or a click "(x, y)"), each as one text part, and its
+# rewards are returns. The pass-per-view forward (competition/zoom/views.py) runs a prompt of K copies at K passes;
+# competition/train/grpo_views.py installs it and starts the LoRA from the warm-up's adapter (--init_adapter).
+# Launch: python competition/train/grpo_views.py competition/train/varloop-grpo-lora.yaml \
+#   --init_adapter=/mnt/halo/runs/a/out/checkpoint-1000 --report_to=none
+# The objective (agent-docs/training-methods/grpo/offline.md):
+# - advantage_method z_norm: mean-centred, so the advantages of a group sum to zero and the tokens every completion
+#   shares (`<|message_model|><|content_text|>`, which the evaluation prefills) get no net push; it also keeps the
+#   returns' sizes, which the rank methods drop.
+# - loss_type dapo: one weight per completion token across the step, so each completion's decision token (the move,
+#   or the `(` of a click) weighs alike; grpo would weigh a 5-token move's decision twice a 11-token click's.
+# - policy_gradient_formulation prob_weighted: -pi*A per token, the expected advantage over the group's answers, which
+#   fits distinct candidate answers and stays bounded on stale data. reinforce (-log pi*A) fits i.i.d. samples from
+#   the current policy.
+# - kl_beta 0: with a LoRA, Halo's reference is the model with the adapter off, the base, not the warm-up.
+
+# --- Model ---
+model_name_or_path: thinkingmachines/TML-d24-varloop-research
+pad_token: "<|endoftext|>"  # the release's tokenizer names no pad token
+moe_balancing: none  # the experts are frozen, so there is no routing to balance
+# The release's template at reasoning effort none by default: an image run takes no reasoning_effort_field, and the
+# release's own default is 0.9. The file is the release's template with that one value changed.
+chat_template: competition/train/inkling2-effort-none.jinja
+force_chat_template: true
+
+# --- LoRA (the warm-up's: r16, alpha 32, on the text tower's attention) ---
+use_peft: true
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+# --- Dataset (one group a row: prompt, completions, rewards) ---
+dataset:
+- /mnt/halo/rl/r1/merged/groups_like.jsonl
+dataset_num_proc: 8
+generate_eval_examples: false  # refused on image rows
+max_prompt_length: 4096  # counts the image tokens: 3 views x 975 + under 100; a longer group is dropped, not cut
+max_completion_length: 16  # a click is 11 tokens with the prefill and the closers, a move 5
+
+# --- Objective ---
+advantage_method: z_norm
+loss_type: dapo
+policy_gradient_formulation: prob_weighted
+kl_beta: 0.0
+min_log_prob: -3.0  # negative-advantage tokens below 5% stop being pushed down
+drop_degenerate_groups: true  # a group of one reward has no gradient
+
+# --- Batch (one row a micro-batch: Halo's sampler mixes the rows of groups, and the forward needs a batch's rows to
+#     show as many views of one size) ---
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 36
+# Off, as measured in the smoke run (60 groups, 10 steps, one H200): a row of 1, 2, 3 views peaked at 64.7, 74.4,
+# 84.2 GiB allocated and took 0.36, 0.63, 0.90 s forward and backward. HF's TrainingArguments, unlike TRL's SFT
+# config, leaves it off by default; true with use_reentrant saves memory at about 20% more time (the SFT runs).
+gradient_checkpointing: false
+
+# --- Optimizer & LR ---
+learning_rate: 2.0e-05
+lr_scheduler_type: constant
+num_train_epochs: 1.0
+
+# --- Checkpointing & logging ---
+output_dir: /mnt/halo/runs/varloop-grpo
+save_strategy: steps
+save_steps: 100
+save_total_limit: 4
+eval_strategy: "no"
+logging_steps: 1
+report_to: wandb

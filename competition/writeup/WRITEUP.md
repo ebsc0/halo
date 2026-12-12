@@ -28,7 +28,7 @@ These limits belong beside the number.
 
 - The trained model has to be played greedily. With its moves and its click sampled at temperature 1 it scores 50.7% ± 0.7, below the training-free zoom. Sampling picks a wrong window more often: the first zoom keeps the target 72.7% of the time against 81.9% under greedy play, and the target is lost on 551 items a seed against 409.
 - The checkpoint's card reports 72% at three passes when the model writes its reasoning first. The no-reasoning mode after training is still below that. It is also about a hundred times quicker: on 13 benchmark items the untrained model with reasoning took 213 seconds and 1,245 generated tokens per answer on the same H200 and hit 8, and the crop game hit 9 of the same 13 at about 2 seconds each. Thirteen items are too few to compare accuracy.
-- The adapter is for the crop game only. With it the model no longer writes reasoning: asked to reason on 40 benchmark items, it answered at once every time.
+- The adapter is for the crop game only. With it the model no longer writes reasoning: asked to reason on 40 benchmark items, it answered at once every time. On 16 ordinary prompts (sums, facts, a translation, questions about a screenshot) it answered 14 correctly, again with no reasoning on 15 of them, and one reply was a game move in place of a line of code.
 - The gain comes from supervised training. Reinforcement learning with a sparse reward added 1.6 points on my own development split and lost 1.1 on the benchmark, as the section on reinforcement learning describes.
 - The comparison in compute is close to even with the training-free zoom: the crop game makes more calls and reads more image tokens, and each call is shorter because a move is one token.
 
@@ -162,7 +162,7 @@ Over all five attempts the model hit 31 of 41 steps. The untrained model, asked 
 
 ## Limits
 
-- The model after training is below the same checkpoint's reported score with written reasoning, and the adapter removes that mode. With the adapter and reasoning switched on, the model opened no thinking block on 40 of 40 benchmark items, a quarter of its answers were move tokens, and it hit 14. I did not measure what the adapter does to prompts that are not about clicking.
+- The model after training is below the same checkpoint's reported score with written reasoning, and the adapter removes that mode. With the adapter and reasoning switched on, the model opened no thinking block on 40 of 40 benchmark items, a quarter of its answers were move tokens, and it hit 14. A probe of 16 prompts that are not clicks (`competition/eval/regression_probe.py`) found the knowledge intact and the habit changed: 14 right answers, a thinking block on one prompt of 16, one reply that was the move token `=`, and one misspelling on a prompt that the base model got right with reasoning. The base model opened a thinking block on all 16 and ran out of the probe's 64 tokens on 6, so its count is not comparable. Sixteen prompts are a spot check.
 - One training run stands behind each number. No setting was repeated with another seed.
 - The development split comes from the same source as the training data. It ranked the supervised models in the order the benchmark later confirmed for the one model I ran there, and it misjudged reinforcement learning.
 - About 4% of the kept instructions are wrong, estimated from 175 graded phrases.

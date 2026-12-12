@@ -1,0 +1,1 @@
+{"exit": 0, "command": ["python", "competition/train/grpo_views.py", "/work/out/rl-r1/config.yaml", "--output_dir=/work/out/rl-r1/out", "--init_adapter=/mnt/halo/runs/b-r64-s2/out/checkpoint-1719", "--project_name=halo-competition", "--run_name=rl-r1", "--lora_r=64", "--lora_alpha=128"]}

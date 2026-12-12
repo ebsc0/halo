@@ -1,0 +1,28 @@
+{
+ "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+ "adapter_sha256": {
+  "adapter_model.safetensors": "9674e54db42de3b12a6915682692a0b3cbe9eb4418507556913bbba4bfbf3f46"
+ },
+ "adapter_tensors": {
+  "loaded": 240,
+  "nonzero_lora_B": 120
+ },
+ "transformers": "5.24.1",
+ "torch": "2.11.0+cu130",
+ "gpu": "NVIDIA H200",
+ "load_seconds": 46.3,
+ "attn_implementation": "eager",
+ "experts_implementation": "grouped_mm",
+ "loop_num_passes_loaded": 3,
+ "sampling": {
+  "do_sample": false,
+  "temperature": 1.0,
+  "top_p": 1.0,
+  "top_k": null,
+  "max_new_tokens": 24,
+  "stop_id": 200006
+ },
+ "passes_asserted": 3,
+ "layer_calls_per_forward": 48,
+ "peak_rss_gib_after_load": 20.0
+}

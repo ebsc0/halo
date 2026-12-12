@@ -1,0 +1,89 @@
+Fetching 26 files:   0%|          | 0/26 [00:00<?, ?it/s]Fetching 26 files: 100%|██████████| 26/26 [00:00<00:00, 2120.02it/s]
+[transformers] Unknown quantization type, got modelopt - supported types are: ['awq', 'bitsandbytes_4bit', 'bitsandbytes_8bit', 'gptq', 'aqlm', 'quanto', 'quark', 'fouroversix', 'fp_quant', 'eetq', 'higgs', 'hqq', 'compressed-tensors', 'fbgemm_fp8', 'torchao', 'bitnet', 'vptq', 'spqr', 'fp8', 'gguf', 'nvfp4', 'mxfp8', 'auto-round', 'mxfp4', 'metal', 'sinq', 'gemma']. Hence, we will skip the quantization. To remove the warning, you can delete the quantization_config attribute in config.json
+Loading weights:   0%|          | 0/1115 [00:00<?, ?it/s]Loading weights:   3%|▎         | 33/1115 [00:00<00:10, 100.15it/s]Loading weights:   6%|▌         | 64/1115 [00:00<00:06, 152.89it/s]Loading weights:   7%|▋         | 83/1115 [00:02<00:37, 27.32it/s] Loading weights:   9%|▉         | 105/1115 [00:02<00:28, 35.52it/s]Loading weights:  11%|█▏        | 126/1115 [00:02<00:23, 41.62it/s]Loading weights:  15%|█▍        | 167/1115 [00:03<00:14, 63.24it/s]Loading weights:  16%|█▌        | 178/1115 [00:03<00:15, 58.99it/s]Loading weights:  21%|██        | 234/1115 [00:03<00:09, 97.43it/s]Loading weights:  30%|██▉       | 329/1115 [00:04<00:05, 149.30it/s]Loading weights:  31%|███       | 347/1115 [00:04<00:05, 131.28it/s]Loading weights:  36%|███▌      | 397/1115 [00:04<00:05, 142.85it/s]Loading weights:  41%|████▏     | 461/1115 [00:05<00:06, 102.52it/s]Loading weights:  50%|█████     | 560/1115 [00:06<00:04, 119.37it/s]Loading weights:  54%|█████▍    | 601/1115 [00:06<00:03, 140.38it/s]Loading weights:  56%|█████▌    | 623/1115 [00:07<00:05, 87.44it/s] Loading weights:  57%|█████▋    | 641/1115 [00:08<00:08, 53.45it/s]Loading weights: 100%|██████████| 1115/1115 [00:08<00:00, 134.42it/s]
+seed 0: 0 of 791 items done before, 791 to play
+seed 0: 10/791 played, 60.0% hit, 3.72 s per item
+seed 0: 20/791 played, 50.0% hit, 3.20 s per item
+seed 0: 30/791 played, 43.3% hit, 3.61 s per item
+seed 0: 40/791 played, 42.5% hit, 3.50 s per item
+seed 0: 50/791 played, 44.0% hit, 3.48 s per item
+seed 0: 60/791 played, 38.3% hit, 3.38 s per item
+seed 0: 70/791 played, 38.6% hit, 3.60 s per item
+seed 0: 80/791 played, 36.2% hit, 3.85 s per item
+seed 0: 90/791 played, 37.8% hit, 3.93 s per item
+seed 0: 100/791 played, 37.0% hit, 3.86 s per item
+seed 0: 110/791 played, 39.1% hit, 4.03 s per item
+seed 0: 120/791 played, 41.7% hit, 3.93 s per item
+seed 0: 130/791 played, 43.1% hit, 3.87 s per item
+seed 0: 140/791 played, 42.9% hit, 3.84 s per item
+seed 0: 150/791 played, 42.7% hit, 3.72 s per item
+seed 0: 160/791 played, 44.4% hit, 3.89 s per item
+seed 0: 170/791 played, 44.1% hit, 3.96 s per item
+seed 0: 180/791 played, 45.0% hit, 4.03 s per item
+seed 0: 190/791 played, 44.7% hit, 4.02 s per item
+seed 0: 200/791 played, 44.5% hit, 4.06 s per item
+seed 0: 210/791 played, 44.3% hit, 3.98 s per item
+seed 0: 220/791 played, 43.6% hit, 3.98 s per item
+seed 0: 230/791 played, 44.3% hit, 3.91 s per item
+seed 0: 240/791 played, 45.4% hit, 3.87 s per item
+seed 0: 250/791 played, 45.6% hit, 3.98 s per item
+seed 0: 260/791 played, 46.2% hit, 4.02 s per item
+seed 0: 270/791 played, 46.3% hit, 4.03 s per item
+seed 0: 280/791 played, 46.1% hit, 4.07 s per item
+seed 0: 290/791 played, 45.2% hit, 4.02 s per item
+seed 0: 300/791 played, 45.0% hit, 4.02 s per item
+seed 0: 310/791 played, 44.5% hit, 4.06 s per item
+seed 0: 320/791 played, 45.6% hit, 4.08 s per item
+seed 0: 330/791 played, 45.8% hit, 4.06 s per item
+seed 0: 340/791 played, 45.3% hit, 4.02 s per item
+seed 0: 350/791 played, 44.9% hit, 4.00 s per item
+seed 0: 360/791 played, 44.4% hit, 3.98 s per item
+seed 0: 370/791 played, 43.8% hit, 3.99 s per item
+seed 0: 380/791 played, 43.9% hit, 3.97 s per item
+seed 0: 390/791 played, 43.8% hit, 3.95 s per item
+seed 0: 400/791 played, 43.8% hit, 3.92 s per item
+seed 0: 410/791 played, 44.1% hit, 3.89 s per item
+seed 0: 420/791 played, 44.3% hit, 3.97 s per item
+seed 0: 430/791 played, 44.2% hit, 3.99 s per item
+seed 0: 440/791 played, 44.3% hit, 3.98 s per item
+seed 0: 450/791 played, 44.7% hit, 3.95 s per item
+seed 0: 460/791 played, 44.1% hit, 3.94 s per item
+seed 0: 470/791 played, 44.0% hit, 3.94 s per item
+seed 0: 480/791 played, 44.0% hit, 3.95 s per item
+seed 0: 490/791 played, 43.9% hit, 3.94 s per item
+seed 0: 500/791 played, 44.2% hit, 3.93 s per item
+seed 0: 510/791 played, 44.5% hit, 3.92 s per item
+seed 0: 520/791 played, 44.4% hit, 3.90 s per item
+seed 0: 530/791 played, 44.0% hit, 3.93 s per item
+seed 0: 540/791 played, 43.9% hit, 3.93 s per item
+seed 0: 550/791 played, 43.8% hit, 3.94 s per item
+seed 0: 560/791 played, 43.6% hit, 3.98 s per item
+seed 0: 570/791 played, 43.9% hit, 4.03 s per item
+seed 0: 580/791 played, 43.6% hit, 4.01 s per item
+seed 0: 590/791 played, 43.4% hit, 3.99 s per item
+seed 0: 600/791 played, 43.8% hit, 4.02 s per item
+seed 0: 610/791 played, 43.4% hit, 4.04 s per item
+seed 0: 620/791 played, 43.2% hit, 4.04 s per item
+seed 0: 630/791 played, 43.2% hit, 4.02 s per item
+seed 0: 640/791 played, 43.0% hit, 4.04 s per item
+seed 0: 650/791 played, 43.2% hit, 4.03 s per item
+seed 0: 660/791 played, 43.2% hit, 4.04 s per item
+seed 0: 670/791 played, 43.1% hit, 4.03 s per item
+seed 0: 680/791 played, 43.1% hit, 4.05 s per item
+seed 0: 690/791 played, 43.3% hit, 4.05 s per item
+seed 0: 700/791 played, 43.4% hit, 4.07 s per item
+seed 0: 710/791 played, 43.8% hit, 4.05 s per item
+seed 0: 720/791 played, 44.0% hit, 4.02 s per item
+seed 0: 730/791 played, 44.0% hit, 4.06 s per item
+seed 0: 740/791 played, 44.1% hit, 4.08 s per item
+seed 0: 750/791 played, 44.0% hit, 4.10 s per item
+seed 0: 760/791 played, 43.8% hit, 4.11 s per item
+seed 0: 770/791 played, 43.6% hit, 4.12 s per item
+seed 0: 780/791 played, 43.6% hit, 4.11 s per item
+seed 0: 790/791 played, 43.5% hit, 4.13 s per item
+seed 0: 791/791 played, 43.6% hit, 4.13 s per item
+
+result
+full  at 3 passes, thinkingmachines/TML-d24-varloop-research, 1581 items, complete seeds []
+         overall  43.62  46.46   None 
+cost: None

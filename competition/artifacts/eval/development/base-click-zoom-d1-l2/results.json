@@ -1,0 +1,241 @@
+{
+ "config": {
+  "model": "thinkingmachines/TML-d24-varloop-research",
+  "processor": "thinkingmachines/TML-d24-varloop-research",
+  "adapter": null,
+  "policy": "click-zoom",
+  "options": {
+   "looks": "2",
+   "depth": 1
+  },
+  "passes": null,
+  "attn": "eager",
+  "click": "sample",
+  "prompt": "Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to click, as (x, y).",
+  "prefill": "<|message_model|><|content_text|>",
+  "dataset": "/mnt/halo/trainset/v1/episodes_dev.jsonl",
+  "dataset_revision": "37fa28193ae57a88defbef831fa5d4cd8a3ad291e7b3b00c47d9e5643d35d59a"
+ },
+ "items": 300,
+ "keys": [
+  "icon_like",
+  "application"
+ ],
+ "complete_seeds": [
+  0
+ ],
+ "per_seed": {
+  "0": {
+   "overall": {
+    "n": 300,
+    "hits": 159,
+    "acc": 53.0
+   },
+   "icon_like": {
+    "false": {
+     "n": 169,
+     "hits": 109,
+     "acc": 64.5
+    },
+    "true": {
+     "n": 131,
+     "hits": 50,
+     "acc": 38.17
+    }
+   },
+   "application": {
+    "Bash": {
+     "n": 38,
+     "hits": 21,
+     "acc": 55.26
+    },
+    "Brackets": {
+     "n": 38,
+     "hits": 18,
+     "acc": 47.37
+    },
+    "Chromium": {
+     "n": 38,
+     "hits": 30,
+     "acc": 78.95
+    },
+    "Element": {
+     "n": 38,
+     "hits": 23,
+     "acc": 60.53
+    },
+    "LibreOffice Calc": {
+     "n": 37,
+     "hits": 15,
+     "acc": 40.54
+    },
+    "Mastodon": {
+     "n": 37,
+     "hits": 16,
+     "acc": 43.24
+    },
+    "Mozilla Firefox": {
+     "n": 37,
+     "hits": 27,
+     "acc": 72.97
+    },
+    "QGIS": {
+     "n": 37,
+     "hits": 9,
+     "acc": 24.32
+    }
+   }
+  }
+ },
+ "over_seeds": {
+  "overall": {
+   "mean": 53.0,
+   "std": null,
+   "min": 53.0,
+   "max": 53.0,
+   "seeds": 1
+  },
+  "icon_like": {
+   "false": {
+    "mean": 64.5,
+    "std": null,
+    "min": 64.5,
+    "max": 64.5,
+    "seeds": 1
+   },
+   "true": {
+    "mean": 38.17,
+    "std": null,
+    "min": 38.17,
+    "max": 38.17,
+    "seeds": 1
+   }
+  },
+  "application": {
+   "Bash": {
+    "mean": 55.26,
+    "std": null,
+    "min": 55.26,
+    "max": 55.26,
+    "seeds": 1
+   },
+   "Brackets": {
+    "mean": 47.37,
+    "std": null,
+    "min": 47.37,
+    "max": 47.37,
+    "seeds": 1
+   },
+   "Chromium": {
+    "mean": 78.95,
+    "std": null,
+    "min": 78.95,
+    "max": 78.95,
+    "seeds": 1
+   },
+   "Element": {
+    "mean": 60.53,
+    "std": null,
+    "min": 60.53,
+    "max": 60.53,
+    "seeds": 1
+   },
+   "LibreOffice Calc": {
+    "mean": 40.54,
+    "std": null,
+    "min": 40.54,
+    "max": 40.54,
+    "seeds": 1
+   },
+   "Mastodon": {
+    "mean": 43.24,
+    "std": null,
+    "min": 43.24,
+    "max": 43.24,
+    "seeds": 1
+   },
+   "Mozilla Firefox": {
+    "mean": 72.97,
+    "std": null,
+    "min": 72.97,
+    "max": 72.97,
+    "seeds": 1
+   },
+   "QGIS": {
+    "mean": 24.32,
+    "std": null,
+    "min": 24.32,
+    "max": 24.32,
+    "seeds": 1
+   }
+  }
+ },
+ "cost": {
+  "image_tokens_per_item": 1889.9,
+  "seconds_per_item": 2.686,
+  "wall_seconds_per_item": 2.893,
+  "calls_per_item": 2.0,
+  "unparsed_calls": 0,
+  "unstopped_calls": 8,
+  "game": {
+   "passes_per_item": 4,
+   "loop_passes_per_item": 4,
+   "lost_target": 62,
+   "missed_click": 79,
+   "moves": {
+    "zoom": 300,
+    "click": 300
+   },
+   "zooms_that_kept_the_target": {
+    "0": {
+     "zooms": 300,
+     "kept": 0.7933
+    }
+   }
+  }
+ },
+ "env": {
+  "env-s0-shard0of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 13.6,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": true,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 25.7
+  },
+  "env-s0-shard1of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 13.7,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": true,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 25.7
+  }
+ }
+}

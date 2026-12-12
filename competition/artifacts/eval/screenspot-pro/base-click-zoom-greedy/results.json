@@ -1,0 +1,222 @@
+{
+ "config": {
+  "model": "thinkingmachines/TML-d24-varloop-research",
+  "processor": "thinkingmachines/TML-d24-varloop-research",
+  "adapter": null,
+  "policy": "click-zoom",
+  "options": {
+   "looks": "2",
+   "depth": 2,
+   "forbid_moves": false
+  },
+  "passes": null,
+  "attn": "eager",
+  "click": "greedy",
+  "prompt": "Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to click, as (x, y).",
+  "prefill": "<|message_model|><|content_text|>",
+  "dataset": "likaixin/ScreenSpot-Pro",
+  "dataset_revision": "210e78d3844251110bff86c95835ebd37a6930fa"
+ },
+ "items": 1581,
+ "keys": [
+  "ui_type",
+  "group"
+ ],
+ "complete_seeds": [
+  0
+ ],
+ "per_seed": {
+  "0": {
+   "overall": {
+    "n": 1581,
+    "hits": 835,
+    "acc": 52.81
+   },
+   "ui_type": {
+    "icon": {
+     "n": 604,
+     "hits": 216,
+     "acc": 35.76
+    },
+    "text": {
+     "n": 977,
+     "hits": 619,
+     "acc": 63.36
+    }
+   },
+   "group": {
+    "CAD": {
+     "n": 261,
+     "hits": 93,
+     "acc": 35.63
+    },
+    "Creative": {
+     "n": 341,
+     "hits": 185,
+     "acc": 54.25
+    },
+    "Dev": {
+     "n": 299,
+     "hits": 158,
+     "acc": 52.84
+    },
+    "OS": {
+     "n": 196,
+     "hits": 94,
+     "acc": 47.96
+    },
+    "Office": {
+     "n": 230,
+     "hits": 156,
+     "acc": 67.83
+    },
+    "Scientific": {
+     "n": 254,
+     "hits": 149,
+     "acc": 58.66
+    }
+   }
+  }
+ },
+ "over_seeds": {
+  "overall": {
+   "mean": 52.81,
+   "std": null,
+   "min": 52.81,
+   "max": 52.81,
+   "seeds": 1
+  },
+  "ui_type": {
+   "icon": {
+    "mean": 35.76,
+    "std": null,
+    "min": 35.76,
+    "max": 35.76,
+    "seeds": 1
+   },
+   "text": {
+    "mean": 63.36,
+    "std": null,
+    "min": 63.36,
+    "max": 63.36,
+    "seeds": 1
+   }
+  },
+  "group": {
+   "CAD": {
+    "mean": 35.63,
+    "std": null,
+    "min": 35.63,
+    "max": 35.63,
+    "seeds": 1
+   },
+   "Creative": {
+    "mean": 54.25,
+    "std": null,
+    "min": 54.25,
+    "max": 54.25,
+    "seeds": 1
+   },
+   "Dev": {
+    "mean": 52.84,
+    "std": null,
+    "min": 52.84,
+    "max": 52.84,
+    "seeds": 1
+   },
+   "OS": {
+    "mean": 47.96,
+    "std": null,
+    "min": 47.96,
+    "max": 47.96,
+    "seeds": 1
+   },
+   "Office": {
+    "mean": 67.83,
+    "std": null,
+    "min": 67.83,
+    "max": 67.83,
+    "seeds": 1
+   },
+   "Scientific": {
+    "mean": 58.66,
+    "std": null,
+    "min": 58.66,
+    "max": 58.66,
+    "seeds": 1
+   }
+  }
+ },
+ "cost": {
+  "image_tokens_per_item": 2831.9,
+  "seconds_per_item": 3.877,
+  "wall_seconds_per_item": 4.065,
+  "calls_per_item": 3.0,
+  "unparsed_calls": 0,
+  "unstopped_calls": 63,
+  "game": {
+   "passes_per_item": 6,
+   "loop_passes_per_item": 6,
+   "lost_target": 538,
+   "missed_click": 228,
+   "moves": {
+    "zoom": 3162,
+    "click": 1581
+   },
+   "zooms_that_kept_the_target": {
+    "0": {
+     "zooms": 1580,
+     "kept": 0.7449
+    },
+    "1": {
+     "zooms": 1177,
+     "kept": 0.8862
+    }
+   }
+  }
+ },
+ "env": {
+  "env-s0-shard0of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 10.8,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 21.3
+  },
+  "env-s0-shard1of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 10.8,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 20.9
+  }
+ }
+}

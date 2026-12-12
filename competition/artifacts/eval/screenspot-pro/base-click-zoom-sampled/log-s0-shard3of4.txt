@@ -1,0 +1,72 @@
+Fetching 26 files:   0%|          | 0/26 [00:00<?, ?it/s]Fetching 26 files:   4%|▍         | 1/26 [00:00<00:05,  4.44it/s]Fetching 26 files:  19%|█▉        | 5/26 [00:00<00:01, 17.27it/s]Fetching 26 files:  35%|███▍      | 9/26 [00:00<00:00, 23.80it/s]Fetching 26 files:  46%|████▌     | 12/26 [00:01<00:01, 10.40it/s]Fetching 26 files: 100%|██████████| 26/26 [00:01<00:00, 25.33it/s]
+[transformers] Unknown quantization type, got modelopt - supported types are: ['awq', 'bitsandbytes_4bit', 'bitsandbytes_8bit', 'gptq', 'aqlm', 'quanto', 'quark', 'fouroversix', 'fp_quant', 'eetq', 'higgs', 'hqq', 'compressed-tensors', 'fbgemm_fp8', 'torchao', 'bitnet', 'vptq', 'spqr', 'fp8', 'gguf', 'nvfp4', 'mxfp8', 'auto-round', 'mxfp4', 'metal', 'sinq', 'gemma']. Hence, we will skip the quantization. To remove the warning, you can delete the quantization_config attribute in config.json
+Loading weights:   0%|          | 0/1115 [00:00<?, ?it/s]Loading weights:   4%|▍         | 44/1115 [00:00<00:09, 113.86it/s]Loading weights:   6%|▌         | 62/1115 [00:00<00:08, 117.35it/s]Loading weights:   7%|▋         | 74/1115 [00:02<00:40, 25.96it/s] Loading weights:   9%|▉         | 105/1115 [00:02<00:25, 39.27it/s]Loading weights:  13%|█▎        | 145/1115 [00:03<00:21, 45.75it/s]Loading weights:  15%|█▍        | 167/1115 [00:03<00:19, 47.82it/s]Loading weights:  21%|██        | 233/1115 [00:03<00:11, 78.70it/s]Loading weights:  24%|██▍       | 265/1115 [00:04<00:09, 85.02it/s]Loading weights:  27%|██▋       | 297/1115 [00:04<00:10, 81.74it/s]Loading weights:  28%|██▊       | 307/1115 [00:04<00:11, 67.59it/s]Loading weights:  33%|███▎      | 363/1115 [00:05<00:09, 80.69it/s]Loading weights:  36%|███▌      | 398/1115 [00:05<00:07, 91.38it/s]Loading weights:  38%|███▊      | 429/1115 [00:06<00:08, 83.97it/s]Loading weights:  41%|████▏     | 462/1115 [00:06<00:07, 85.08it/s]Loading weights:  47%|████▋     | 525/1115 [00:07<00:05, 101.87it/s]Loading weights:  48%|████▊     | 536/1115 [00:07<00:07, 80.36it/s] Loading weights:  52%|█████▏    | 581/1115 [00:07<00:05, 95.65it/s]Loading weights:  53%|█████▎    | 591/1115 [00:08<00:06, 78.12it/s]Loading weights:  54%|█████▍    | 602/1115 [00:08<00:07, 70.43it/s]Loading weights:  56%|█████▌    | 621/1115 [00:11<00:24, 20.16it/s]Loading weights:  57%|█████▋    | 641/1115 [00:11<00:18, 26.29it/s]Loading weights: 100%|██████████| 1115/1115 [00:11<00:00, 97.76it/s]
+seed 0: 0 of 395 items done before, 395 to play
+seed 0: 10/395 played, 40.0% hit, 4.51 s per item
+seed 0: 20/395 played, 45.0% hit, 4.29 s per item
+seed 0: 30/395 played, 40.0% hit, 4.33 s per item
+seed 0: 40/395 played, 47.5% hit, 4.26 s per item
+seed 0: 50/395 played, 48.0% hit, 4.28 s per item
+seed 0: 60/395 played, 45.0% hit, 4.32 s per item
+seed 0: 70/395 played, 45.7% hit, 4.31 s per item
+seed 0: 80/395 played, 47.5% hit, 4.28 s per item
+seed 0: 90/395 played, 44.4% hit, 4.30 s per item
+seed 0: 100/395 played, 45.0% hit, 4.29 s per item
+seed 0: 110/395 played, 45.5% hit, 4.28 s per item
+seed 0: 120/395 played, 45.0% hit, 4.29 s per item
+seed 0: 130/395 played, 47.7% hit, 4.27 s per item
+seed 0: 140/395 played, 47.1% hit, 4.25 s per item
+seed 0: 150/395 played, 48.0% hit, 4.23 s per item
+seed 0: 160/395 played, 49.4% hit, 4.22 s per item
+seed 0: 170/395 played, 48.8% hit, 4.22 s per item
+seed 0: 180/395 played, 49.4% hit, 4.21 s per item
+seed 0: 190/395 played, 48.4% hit, 4.20 s per item
+seed 0: 200/395 played, 50.0% hit, 4.21 s per item
+seed 0: 210/395 played, 49.5% hit, 4.20 s per item
+seed 0: 220/395 played, 49.1% hit, 4.21 s per item
+seed 0: 230/395 played, 50.0% hit, 4.22 s per item
+seed 0: 240/395 played, 50.0% hit, 4.23 s per item
+seed 0: 250/395 played, 50.4% hit, 4.23 s per item
+seed 0: 260/395 played, 50.0% hit, 4.22 s per item
+seed 0: 270/395 played, 49.6% hit, 4.22 s per item
+seed 0: 280/395 played, 49.6% hit, 4.21 s per item
+seed 0: 290/395 played, 50.7% hit, 4.20 s per item
+seed 0: 300/395 played, 51.0% hit, 4.19 s per item
+seed 0: 310/395 played, 51.0% hit, 4.20 s per item
+seed 0: 320/395 played, 51.2% hit, 4.19 s per item
+Traceback (most recent call last):
+  File "/root/competition/eval/screenspot_pro.py", line 754, in <module>
+    main()
+  File "/root/competition/eval/screenspot_pro.py", line 749, in main
+    run_seed(clicker, play, items, args.passes, seed, out, shard, source.open_image, stop_at)
+  File "/root/competition/eval/screenspot_pro.py", line 573, in run_seed
+    played = play(clicker, image, item, passes, item_seed(seed, item["id"]))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 420, in click_zoom
+    call = clicker.look(image, game_view(size, path), item["instruction"], looks, seed + len(calls))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 244, in look
+    return self.looks(image, view, instruction, passes, seed, first)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 250, in looks
+    for reply in self.answers(view.render(image), instruction, passes, seed, first, n, sample):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 227, in answers
+    out = self.model.generate(**enc, **drawn, max_new_tokens=MAX_NEW_TOKENS, eos_token_id=STOP_ID,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/generation/utils.py", line 3008, in generate
+    result = decoding_method(
+             ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/generation/utils.py", line 3277, in _sample
+    next_tokens = torch.multinomial(probs, num_samples=1).squeeze(1)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

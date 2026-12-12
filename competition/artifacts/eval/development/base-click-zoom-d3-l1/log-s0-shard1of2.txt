@@ -1,0 +1,33 @@
+[transformers] Unknown quantization type, got modelopt - supported types are: ['awq', 'bitsandbytes_4bit', 'bitsandbytes_8bit', 'gptq', 'aqlm', 'quanto', 'quark', 'fouroversix', 'fp_quant', 'eetq', 'higgs', 'hqq', 'compressed-tensors', 'fbgemm_fp8', 'torchao', 'bitnet', 'vptq', 'spqr', 'fp8', 'gguf', 'nvfp4', 'mxfp8', 'auto-round', 'mxfp4', 'metal', 'sinq', 'gemma']. Hence, we will skip the quantization. To remove the warning, you can delete the quantization_config attribute in config.json
+Loading weights:   0%|          | 0/1115 [00:00<?, ?it/s]Loading weights:   4%|▍         | 49/1115 [00:00<00:06, 158.44it/s]Loading weights:   6%|▌         | 65/1115 [00:00<00:16, 63.88it/s] Loading weights:   8%|▊         | 85/1115 [00:01<00:23, 43.95it/s]Loading weights:   8%|▊         | 91/1115 [00:02<00:29, 34.40it/s]Loading weights:  10%|▉         | 106/1115 [00:02<00:26, 38.52it/s]Loading weights:  13%|█▎        | 146/1115 [00:02<00:15, 62.30it/s]Loading weights:  15%|█▍        | 167/1115 [00:02<00:12, 76.82it/s]Loading weights:  16%|█▌        | 178/1115 [00:03<00:14, 64.19it/s]Loading weights:  21%|██        | 233/1115 [00:03<00:11, 74.00it/s]Loading weights:  24%|██▍       | 266/1115 [00:04<00:10, 79.55it/s]Loading weights:  30%|██▉       | 329/1115 [00:04<00:07, 104.63it/s]Loading weights:  31%|███       | 341/1115 [00:04<00:09, 84.15it/s] Loading weights:  36%|███▌      | 397/1115 [00:05<00:08, 81.75it/s]Loading weights:  41%|████▏     | 461/1115 [00:05<00:06, 105.24it/s]Loading weights:  44%|████▍     | 493/1115 [00:06<00:06, 103.59it/s]Loading weights:  47%|████▋     | 525/1115 [00:06<00:05, 99.45it/s] Loading weights:  50%|█████     | 559/1115 [00:07<00:06, 89.17it/s]Loading weights:  51%|█████     | 569/1115 [00:07<00:06, 78.96it/s]Loading weights:  52%|█████▏    | 581/1115 [00:07<00:07, 73.96it/s]Loading weights:  53%|█████▎    | 588/1115 [00:07<00:07, 71.35it/s]Loading weights:  56%|█████▌    | 621/1115 [00:10<00:20, 24.45it/s]Loading weights:  56%|█████▌    | 626/1115 [00:10<00:19, 25.28it/s]Loading weights:  57%|█████▋    | 641/1115 [00:10<00:14, 32.23it/s]Loading weights: 100%|██████████| 1115/1115 [00:10<00:00, 106.82it/s]
+seed 0: 0 of 150 items done before, 150 to play
+seed 0: 10/150 played, 60.0% hit, 3.91 s per item
+seed 0: 20/150 played, 45.0% hit, 3.45 s per item
+seed 0: 30/150 played, 46.7% hit, 3.33 s per item
+seed 0: 40/150 played, 55.0% hit, 3.30 s per item
+seed 0: 50/150 played, 56.0% hit, 3.26 s per item
+seed 0: 60/150 played, 53.3% hit, 3.25 s per item
+seed 0: 70/150 played, 55.7% hit, 3.19 s per item
+seed 0: 80/150 played, 53.8% hit, 3.23 s per item
+seed 0: 90/150 played, 51.1% hit, 3.24 s per item
+seed 0: 100/150 played, 52.0% hit, 3.23 s per item
+seed 0: 110/150 played, 50.0% hit, 3.22 s per item
+seed 0: 120/150 played, 50.0% hit, 3.23 s per item
+seed 0: 130/150 played, 48.5% hit, 3.24 s per item
+seed 0: 140/150 played, 48.6% hit, 3.23 s per item
+seed 0: 150/150 played, 46.7% hit, 3.23 s per item
+
+result
+click-zoom {'looks': '1', 'depth': 3} at None passes, thinkingmachines/TML-d24-varloop-research, 300 items, complete seeds [0]
+         overall   53.0 | mean 53.0 sd None range 53.0-53.0
+ icon_like=False  62.72 | mean 62.7 sd None range 62.72-62.72
+  icon_like=True  40.46 | mean 40.5 sd None range 40.46-40.46
+            Bash  63.16 | mean 63.2 sd None range 63.16-63.16
+        Brackets  47.37 | mean 47.4 sd None range 47.37-47.37
+        Chromium  71.05 | mean 71.0 sd None range 71.05-71.05
+         Element  63.16 | mean 63.2 sd None range 63.16-63.16
+LibreOffice Calc  29.73 | mean 29.7 sd None range 29.73-29.73
+        Mastodon  51.35 | mean 51.4 sd None range 51.35-51.35
+ Mozilla Firefox  72.97 | mean 73.0 sd None range 72.97-72.97
+            QGIS  24.32 | mean 24.3 sd None range 24.32-24.32
+cost: {'image_tokens_per_item': 3221.7, 'seconds_per_item': 2.933, 'wall_seconds_per_item': 3.219, 'calls_per_item': 3.407, 'unparsed_calls': 0, 'unstopped_calls': 0, 'game': {'passes_per_item': 3.407, 'loop_passes_per_item': 3.407, 'lost_target': 115, 'missed_click': 35, 'moves': {'zoom': 722, 'click': 300}, 'zooms_that_kept_the_target': {0: {'zooms': 300, 'kept': 0.75}, 1: {'zooms': 225, 'kept': 0.8711}, 2: {'zooms': 76, 'kept': 0.8553}}}}

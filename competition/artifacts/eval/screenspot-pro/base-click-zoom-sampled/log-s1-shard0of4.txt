@@ -1,0 +1,159 @@
+Fetching 26 files:   0%|          | 0/26 [00:00<?, ?it/s]Fetching 26 files:   4%|▍         | 1/26 [00:00<00:12,  2.01it/s]Fetching 26 files:  12%|█▏        | 3/26 [00:00<00:04,  5.73it/s]Fetching 26 files:  19%|█▉        | 5/26 [00:00<00:02,  8.18it/s]Fetching 26 files:  27%|██▋       | 7/26 [00:00<00:01,  9.96it/s]Fetching 26 files:  35%|███▍      | 9/26 [00:01<00:01, 10.10it/s]Fetching 26 files:  42%|████▏     | 11/26 [00:01<00:02,  6.60it/s]Fetching 26 files: 100%|██████████| 26/26 [00:01<00:00, 26.34it/s]Fetching 26 files: 100%|██████████| 26/26 [00:01<00:00, 15.16it/s]
+[transformers] Unknown quantization type, got modelopt - supported types are: ['awq', 'bitsandbytes_4bit', 'bitsandbytes_8bit', 'gptq', 'aqlm', 'quanto', 'quark', 'fouroversix', 'fp_quant', 'eetq', 'higgs', 'hqq', 'compressed-tensors', 'fbgemm_fp8', 'torchao', 'bitnet', 'vptq', 'spqr', 'fp8', 'gguf', 'nvfp4', 'mxfp8', 'auto-round', 'mxfp4', 'metal', 'sinq', 'gemma']. Hence, we will skip the quantization. To remove the warning, you can delete the quantization_config attribute in config.json
+Loading weights:   0%|          | 0/1115 [00:00<?, ?it/s]Loading weights:   5%|▍         | 51/1115 [00:00<00:02, 480.87it/s]Loading weights:   9%|▉         | 100/1115 [00:02<00:28, 36.24it/s]Loading weights:  11%|█         | 122/1115 [00:02<00:26, 37.28it/s]Loading weights:  12%|█▏        | 136/1115 [00:03<00:22, 43.25it/s]Loading weights:  13%|█▎        | 149/1115 [00:03<00:26, 36.45it/s]Loading weights:  15%|█▍        | 167/1115 [00:03<00:19, 47.42it/s]Loading weights:  21%|██        | 233/1115 [00:04<00:15, 58.69it/s]Loading weights:  27%|██▋       | 298/1115 [00:04<00:08, 99.19it/s]Loading weights:  30%|██▉       | 329/1115 [00:04<00:07, 111.75it/s]Loading weights:  32%|███▏      | 352/1115 [00:05<00:06, 111.61it/s]Loading weights:  33%|███▎      | 371/1115 [00:06<00:16, 44.12it/s] Loading weights:  36%|███▌      | 398/1115 [00:06<00:12, 57.10it/s]Loading weights:  41%|████▏     | 461/1115 [00:07<00:10, 61.74it/s]Loading weights:  47%|████▋     | 526/1115 [00:07<00:05, 99.01it/s]Loading weights:  52%|█████▏    | 581/1115 [00:10<00:11, 44.78it/s]Loading weights:  56%|█████▌    | 621/1115 [00:10<00:09, 54.76it/s]Loading weights:  58%|█████▊    | 642/1115 [00:11<00:11, 42.00it/s]Loading weights:  59%|█████▉    | 661/1115 [00:12<00:10, 42.68it/s]Loading weights:  61%|██████▏   | 683/1115 [00:12<00:08, 51.91it/s]Loading weights: 100%|██████████| 1115/1115 [00:12<00:00, 90.63it/s]
+seed 1: 0 of 396 items done before, 396 to play
+seed 1: 10/396 played, 40.0% hit, 4.06 s per item
+seed 1: 20/396 played, 35.0% hit, 4.00 s per item
+seed 1: 30/396 played, 40.0% hit, 4.07 s per item
+seed 1: 40/396 played, 40.0% hit, 4.05 s per item
+seed 1: 50/396 played, 40.0% hit, 4.12 s per item
+seed 1: 60/396 played, 46.7% hit, 4.08 s per item
+seed 1: 70/396 played, 50.0% hit, 4.04 s per item
+seed 1: 80/396 played, 52.5% hit, 4.05 s per item
+seed 1: 90/396 played, 53.3% hit, 4.03 s per item
+seed 1: 100/396 played, 53.0% hit, 4.02 s per item
+seed 1: 110/396 played, 53.6% hit, 4.01 s per item
+seed 1: 120/396 played, 55.0% hit, 4.00 s per item
+seed 1: 130/396 played, 56.9% hit, 4.01 s per item
+seed 1: 140/396 played, 55.7% hit, 4.01 s per item
+seed 1: 150/396 played, 55.3% hit, 4.02 s per item
+seed 1: 160/396 played, 55.0% hit, 4.01 s per item
+seed 1: 170/396 played, 54.7% hit, 4.02 s per item
+seed 1: 180/396 played, 54.4% hit, 4.01 s per item
+seed 1: 190/396 played, 54.2% hit, 4.01 s per item
+seed 1: 200/396 played, 53.5% hit, 4.00 s per item
+seed 1: 210/396 played, 53.3% hit, 3.99 s per item
+seed 1: 220/396 played, 52.3% hit, 3.99 s per item
+seed 1: 230/396 played, 51.3% hit, 4.00 s per item
+seed 1: 240/396 played, 51.2% hit, 4.00 s per item
+seed 1: 250/396 played, 52.0% hit, 4.01 s per item
+seed 1: 260/396 played, 51.9% hit, 4.00 s per item
+seed 1: 270/396 played, 51.5% hit, 4.00 s per item
+seed 1: 280/396 played, 51.8% hit, 4.01 s per item
+seed 1: 290/396 played, 51.7% hit, 4.01 s per item
+seed 1: 300/396 played, 51.7% hit, 4.01 s per item
+seed 1: 310/396 played, 51.3% hit, 4.02 s per item
+seed 1: 320/396 played, 51.2% hit, 4.03 s per item
+Traceback (most recent call last):
+  File "/root/competition/eval/screenspot_pro.py", line 754, in <module>
+    main()
+  File "/root/competition/eval/screenspot_pro.py", line 749, in main
+    run_seed(clicker, play, items, args.passes, seed, out, shard, source.open_image, stop_at)
+  File "/root/competition/eval/screenspot_pro.py", line 573, in run_seed
+    played = play(clicker, image, item, passes, item_seed(seed, item["id"]))
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 420, in click_zoom
+    call = clicker.look(image, game_view(size, path), item["instruction"], looks, seed + len(calls))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 244, in look
+    return self.looks(image, view, instruction, passes, seed, first)[0]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 250, in looks
+    for reply in self.answers(view.render(image), instruction, passes, seed, first, n, sample):
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/competition/eval/screenspot_pro.py", line 227, in answers
+    out = self.model.generate(**enc, **drawn, max_new_tokens=MAX_NEW_TOKENS, eos_token_id=STOP_ID,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/generation/utils.py", line 3008, in generate
+    result = decoding_method(
+             ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/generation/utils.py", line 3208, in _sample
+    outputs = self._prefill(
+              ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/generation/utils.py", line 4333, in _prefill
+    return self(**model_inputs, return_dict=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/generic.py", line 1040, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2_loop/modeling_inkling2_loop.py", line 1801, in forward
+    outputs = self.model(
+              ^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/generic.py", line 1040, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2_loop/modeling_inkling2_loop.py", line 1696, in forward
+    outputs = self.language_model(
+              ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/generic.py", line 1186, in wrapper
+    output = func(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/output_capturing.py", line 361, in wrapper
+    outputs = func(self, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2_loop/modeling_inkling2_loop.py", line 1408, in forward
+    new_hidden_states = decoder_layer(
+                        ^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1885, in _call_impl
+    return inner()
+           ^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1833, in inner
+    result = forward_call(*args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/modeling_layers.py", line 124, in forward_with_checkpointing
+    return forward(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/deprecation.py", line 178, in wrapped_func
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2_loop/modeling_inkling2_loop.py", line 993, in forward
+    hidden_states = self.mlp(self.post_attention_layernorm(hidden_states).to(dtype))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2_loop/modeling_inkling2_loop.py", line 823, in forward
+    _, routing_weights, selected_experts = self.gate(hidden_states_reshaped)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/models/inkling2_loop/modeling_inkling2_loop.py", line 1165, in forward
+    hidden_states = hidden_states.float()
+                    ^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt

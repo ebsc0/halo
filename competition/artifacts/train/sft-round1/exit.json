@@ -1,0 +1,1 @@
+{"exit": 0, "command": ["python", "competition/train/sft_views.py", "/work/out/b-r64/config.yaml", "--output_dir=/work/out/b-r64/out", "--project_name=halo-competition", "--run_name=b-r64", "--resume_from_checkpoint=true", "--lora_r=64", "--lora_alpha=128"]}

@@ -1,0 +1,17 @@
+{
+ "model": "thinkingmachines/TML-d24-varloop-research",
+ "processor": "thinkingmachines/TML-d24-varloop-research",
+ "adapter": "/mnt/halo/runs/rl-r1/out/checkpoint-200",
+ "policy": "zoom",
+ "options": {
+  "looks": "model",
+  "moves_by": "greedy"
+ },
+ "passes": null,
+ "attn": "eager",
+ "click": "greedy",
+ "prompt": "Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to click, as (x, y).",
+ "prefill": "<|message_model|><|content_text|>",
+ "dataset": "/mnt/halo/trainset/v1/episodes_dev.jsonl",
+ "dataset_revision": "37fa28193ae57a88defbef831fa5d4cd8a3ad291e7b3b00c47d9e5643d35d59a"
+}

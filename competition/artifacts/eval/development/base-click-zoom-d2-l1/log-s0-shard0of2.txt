@@ -1,0 +1,23 @@
+[transformers] Unknown quantization type, got modelopt - supported types are: ['awq', 'bitsandbytes_4bit', 'bitsandbytes_8bit', 'gptq', 'aqlm', 'quanto', 'quark', 'fouroversix', 'fp_quant', 'eetq', 'higgs', 'hqq', 'compressed-tensors', 'fbgemm_fp8', 'torchao', 'bitnet', 'vptq', 'spqr', 'fp8', 'gguf', 'nvfp4', 'mxfp8', 'auto-round', 'mxfp4', 'metal', 'sinq', 'gemma']. Hence, we will skip the quantization. To remove the warning, you can delete the quantization_config attribute in config.json
+Loading weights:   0%|          | 0/1115 [00:00<?, ?it/s]Loading weights:   4%|▍         | 42/1115 [00:00<00:07, 150.44it/s]Loading weights:   6%|▌         | 63/1115 [00:00<00:08, 127.05it/s]Loading weights:   7%|▋         | 76/1115 [00:01<00:30, 34.41it/s] Loading weights:   8%|▊         | 86/1115 [00:01<00:26, 39.41it/s]Loading weights:   9%|▉         | 105/1115 [00:01<00:19, 51.41it/s]Loading weights:  11%|█▏        | 126/1115 [00:02<00:18, 53.51it/s]Loading weights:  13%|█▎        | 146/1115 [00:02<00:18, 53.73it/s]Loading weights:  18%|█▊        | 201/1115 [00:02<00:10, 91.17it/s]Loading weights:  21%|██        | 233/1115 [00:03<00:09, 90.25it/s]Loading weights:  24%|██▍       | 265/1115 [00:03<00:09, 86.48it/s]Loading weights:  25%|██▍       | 275/1115 [00:04<00:16, 51.12it/s]Loading weights:  30%|██▉       | 330/1115 [00:04<00:10, 73.21it/s]Loading weights:  36%|███▌      | 397/1115 [00:05<00:07, 100.46it/s]Loading weights:  38%|███▊      | 429/1115 [00:05<00:07, 94.35it/s] Loading weights:  41%|████▏     | 461/1115 [00:06<00:07, 89.87it/s]Loading weights:  44%|████▍     | 493/1115 [00:06<00:07, 88.33it/s]Loading weights:  47%|████▋     | 525/1115 [00:06<00:06, 87.78it/s]Loading weights:  50%|█████     | 559/1115 [00:07<00:06, 90.29it/s]Loading weights:  51%|█████     | 569/1115 [00:07<00:07, 73.32it/s]Loading weights:  52%|█████▏    | 581/1115 [00:07<00:07, 68.40it/s]Loading weights:  53%|█████▎    | 588/1115 [00:07<00:08, 60.64it/s]Loading weights:  54%|█████▍    | 602/1115 [00:08<00:07, 64.14it/s]Loading weights:  56%|█████▌    | 621/1115 [00:11<00:29, 16.73it/s]Loading weights:  57%|█████▋    | 641/1115 [00:11<00:20, 23.36it/s]Loading weights: 100%|██████████| 1115/1115 [00:11<00:00, 99.50it/s]
+seed 0: 0 of 150 items done before, 150 to play
+seed 0: 10/150 played, 30.0% hit, 3.17 s per item
+seed 0: 20/150 played, 35.0% hit, 2.91 s per item
+seed 0: 30/150 played, 43.3% hit, 2.84 s per item
+seed 0: 40/150 played, 45.0% hit, 2.79 s per item
+seed 0: 50/150 played, 44.0% hit, 2.76 s per item
+seed 0: 60/150 played, 45.0% hit, 2.75 s per item
+seed 0: 70/150 played, 48.6% hit, 2.74 s per item
+seed 0: 80/150 played, 48.8% hit, 2.73 s per item
+seed 0: 90/150 played, 51.1% hit, 2.72 s per item
+seed 0: 100/150 played, 52.0% hit, 2.72 s per item
+seed 0: 110/150 played, 53.6% hit, 2.71 s per item
+seed 0: 120/150 played, 52.5% hit, 2.72 s per item
+seed 0: 130/150 played, 53.8% hit, 2.71 s per item
+seed 0: 140/150 played, 54.3% hit, 2.71 s per item
+seed 0: 150/150 played, 54.7% hit, 2.71 s per item
+
+result
+click-zoom {'looks': '1', 'depth': 2} at None passes, thinkingmachines/TML-d24-varloop-research, 300 items, complete seeds []
+         overall   50.0 
+cost: None
