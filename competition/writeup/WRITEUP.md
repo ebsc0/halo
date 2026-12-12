@@ -23,7 +23,7 @@ Every row is all 1,581 items of `likaixin/ScreenSpot-Pro` on one H200, and a cli
 Three limits belong beside the number.
 
 - The checkpoint's card reports 72% at three passes when the model writes its reasoning first. The no-reasoning mode after training is still below that. [[pending: with-reasoning measurement]]
-- The gain comes from supervised training. Reinforcement learning added 1.6 points on my own development split and lost 1.1 on the benchmark, as the section on reinforcement learning describes.
+- The gain comes from supervised training. Reinforcement learning with a sparse reward added 1.6 points on my own development split and lost 1.1 on the benchmark, as the section on reinforcement learning describes.
 - The comparison in compute is close to even with the training-free zoom: the crop game makes more calls and reads more image tokens, and each call is shorter because a move is one token.
 
 ## The problem
@@ -125,7 +125,9 @@ The run showed both the gain and the damage. At step 100 the model scored 78.5% 
 
 On the benchmark the step-100 model scored 59.8%, which is 1.1 points below the supervised model and 1.9 below the supervised model with three looks. It lost the target on 476 items against 409. The gain on my own applications did not carry over.
 
-[[pending: the corrected run, where clicks are compared only with clicks and moves with moves]]
+A second run compared like with like: the clicks of a state only with each other, and its moves only with each other, on the same 3,000 games (2,227 groups). It was cut at step 200 of 334 when a compute credit ran out. It did not collapse, and it did not gain: 76.8% at step 100 and 77.6% at step 200 on the development split, against 76.9% for the supervised model, with 44 targets gained and 37 lost at step 200. That is inside the noise of 1,083 targets, so I did not run it on the benchmark and did not start a second round.
+
+Reinforcement learning with this reward did not improve the model on ScreenSpot-Pro. What it changed reliably was how often the model looks again, and forcing three looks does that without training.
 
 ## Demo
 
