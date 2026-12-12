@@ -1,0 +1,23 @@
+{
+ "title": "Edit a LaTeX paper",
+ "app": "TeXstudio 4.8",
+ "backend": "daytona",
+ "size": [2560, 1440],
+ "setup": [
+  "sudo apt-get update -q > /dev/null && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends texstudio qt6-svg-plugins xdotool wmctrl > /dev/null",
+  {"file": "paper.tex", "to": "/home/daytona/paper.tex"},
+  {"file": "launch.sh", "to": "/home/daytona/launch.sh"},
+  "bash /home/daytona/launch.sh 'paper.tex - TeXstudio' texstudio --no-session /home/daytona/paper.tex",
+  "d=$(xdotool search --name '^TeXstudio$' | head -1); if [ -n \"$d\" ]; then xdotool windowactivate --sync $d key Return; fi; sleep 1; xdotool windowactivate $(xdotool search --name 'paper.tex - TeXstudio' | head -1)"
+ ],
+ "steps": [
+  {"say": "Go to the Results section"},
+  {"say": "Open the math symbols panel"},
+  {"say": "Insert the summation sign"},
+  {"say": "Make the text bold"},
+  {"say": "Undo the last change"},
+  {"say": "Open the bookmarks panel"},
+  {"say": "Switch to the Log tab"},
+  {"say": "Save the document"}
+ ]
+}

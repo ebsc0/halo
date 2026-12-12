@@ -1,0 +1,22 @@
+{
+ "title": "Inspect a network capture",
+ "app": "Wireshark 4.4",
+ "backend": "daytona",
+ "size": [2560, 1440],
+ "setup": [
+  "sudo apt-get update -q > /dev/null && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends wireshark xdotool wmctrl > /dev/null",
+  "curl -sfL -o /home/daytona/capture.pcap https://gitlab.com/wireshark/wireshark/-/raw/master/test/captures/http2-data-reassembly.pcap",
+  {"file": "launch.sh", "to": "/home/daytona/launch.sh"},
+  "bash /home/daytona/launch.sh 'capture.pcap' wireshark /home/daytona/capture.pcap"
+ ],
+ "steps": [
+  {"say": "Go to the last packet"},
+  {"say": "Go to the first packet"},
+  {"say": "Make the packet list text larger"},
+  {"say": "Open the Statistics menu"},
+  {"say": "Show the protocol hierarchy"},
+  {"say": "Close this window"},
+  {"say": "Open the display filter bookmarks"},
+  {"say": "Reload the capture file"}
+ ]
+}

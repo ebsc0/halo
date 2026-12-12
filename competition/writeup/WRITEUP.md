@@ -131,7 +131,16 @@ Reinforcement learning with this reward did not improve the model on ScreenSpot-
 
 ## Demo
 
-[[pending: demo]]
+The model server (`competition/demo/server.py`) takes a screenshot and an instruction and returns the click. A runner drove it against a Linux desktop of 2560 by 1440 pixels in a Daytona sandbox, on two applications that are not in the training data, TeXstudio and Wireshark. Each task is a list of eight or nine instructions as a user would say them. For every step the runner takes a screenshot, asks the model, draws the zoom path and performs the click.
+
+{{video:demo-texstudio.mp4|One attempt of the task "Format a LaTeX paper" in TeXstudio: eight of nine steps hit, and the miss is shown. The video is a slideshow of the frames and does not show real time; a step took about 1.6 seconds of model time.}}
+
+Over all five attempts the model hit 31 of 41 steps. The untrained model, asked for one look on the same screenshots, hit 11 of 41; its clicks are drawn and were never performed. Hits were judged by eye from the frames and from the next screenshot, and no attempt was retaken or cut.
+
+- In seven steps the target was not on screen: one instruction of mine named a symbol that the open panel did not hold, and in one Wireshark attempt the second click hit the window's minimize button, which left the last six steps with no window.
+- On the 34 steps with the target on screen the model hit 31. Its three misses each landed on the control beside the target, such as superscript for subscript.
+
+{{img:demo-wireshark-step7.jpg|A step in Wireshark. The yellow and orange frames are the windows the model zoomed into, the inset is the last view as the model saw it, and the blue square is the untrained model's click.}}
 
 ## Limits
 

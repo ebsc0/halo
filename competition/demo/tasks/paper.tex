@@ -1,0 +1,34 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\title{Looped Transformers for GUI Grounding}
+\author{Demo Author}
+\begin{document}
+\maketitle
+\begin{abstract}
+We study a model that clicks on screenshots by zooming inside one call.
+\end{abstract}
+\section{Introduction}
+Clicking the right pixel on a dense, high-resolution screen is hard for a model
+that sees the whole screen at once. Small icons cover a few hundred pixels of a
+four-megapixel screenshot.
+\section{Method}
+\subsection{The crop game}
+At each pass the model zooms into one of nine windows, looks again, or clicks.
+\begin{equation}
+  p(\text{move} \mid \text{view}) = \mathrm{softmax}(W h_T)
+\end{equation}
+\subsection{Training}
+We train with supervised games from a teacher, then with reinforcement learning.
+\section{Results}
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+Policy & Accuracy & Passes \\
+Single look & 30.3 & 1 \\
+Zoom & 60.9 & 3.9 \\
+\end{tabular}
+\end{table}
+\section{Conclusion}
+Zooming inside one call helps.
+\end{document}

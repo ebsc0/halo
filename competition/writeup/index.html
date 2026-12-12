@@ -6,7 +6,7 @@ th, td { border: 1px solid #d8dee4; padding: .3rem .55rem; text-align: left; } t
 code { background: #f6f8fa; padding: .1rem .3rem; border-radius: 3px; font-size: .88em; }
 pre { background: #f6f8fa; padding: .8rem; overflow-x: auto; border-radius: 4px; } pre code { padding: 0; }
 figure { margin: 1.4rem 0; } figcaption { font-size: .85rem; color: #6a737d; margin-top: .3rem; }
-svg { width: 100%; height: auto; } .pending { background: #fff3cd; padding: 0 .3rem; }
+svg, video, img { width: 100%; height: auto; } .pending { background: #fff3cd; padding: 0 .3rem; }
 </style></head><body><h1>Post-training a looped model to click by zooming</h1>
 <p>Team lead: @ebsc0</p>
 <p>An entry for the White Circle Halo Competition, track <code>ft-inkling</code>. Code, model and data: <span class="pending">[links at publishing]</span>.</p>
@@ -240,7 +240,14 @@ svg { width: 100%; height: auto; } .pending { background: #fff3cd; padding: 0 .3
 <p>A second run compared like with like: the clicks of a state only with each other, and its moves only with each other, on the same 3,000 games (2,227 groups). It was cut at step 200 of 334 when a compute credit ran out. It did not collapse, and it did not gain: 76.8% at step 100 and 77.6% at step 200 on the development split, against 76.9% for the supervised model, with 44 targets gained and 37 lost at step 200. That is inside the noise of 1,083 targets, so I did not run it on the benchmark and did not start a second round.</p>
 <p>Reinforcement learning with this reward did not improve the model on ScreenSpot-Pro. What it changed reliably was how often the model looks again, and forcing three looks does that without training.</p>
 <h2>Demo</h2>
-<p><span class="pending">[pending: demo]</span></p>
+<p>The model server (<code>competition/demo/server.py</code>) takes a screenshot and an instruction and returns the click. A runner drove it against a Linux desktop of 2560 by 1440 pixels in a Daytona sandbox, on two applications that are not in the training data, TeXstudio and Wireshark. Each task is a list of eight or nine instructions as a user would say them. For every step the runner takes a screenshot, asks the model, draws the zoom path and performs the click.</p>
+<figure><video controls preload="metadata" src="media/demo-texstudio.mp4"></video><figcaption>One attempt of the task "Format a LaTeX paper" in TeXstudio: eight of nine steps hit, and the miss is shown. The video is a slideshow of the frames and does not show real time; a step took about 1.6 seconds of model time.</figcaption></figure>
+<p>Over all five attempts the model hit 31 of 41 steps. The untrained model, asked for one look on the same screenshots, hit 11 of 41; its clicks are drawn and were never performed. Hits were judged by eye from the frames and from the next screenshot, and no attempt was retaken or cut.</p>
+<ul>
+<li>In seven steps the target was not on screen: one instruction of mine named a symbol that the open panel did not hold, and in one Wireshark attempt the second click hit the window's minimize button, which left the last six steps with no window.</li>
+<li>On the 34 steps with the target on screen the model hit 31. Its three misses each landed on the control beside the target, such as superscript for subscript.</li>
+</ul>
+<figure><img src="media/demo-wireshark-step7.jpg" alt="A step in Wireshark. The yellow and orange frames are the windows the model zoomed into, the inset is the last view as the model saw it, and the blue square is the untrained model's click."><figcaption>A step in Wireshark. The yellow and orange frames are the windows the model zoomed into, the inset is the last view as the model saw it, and the blue square is the untrained model's click.</figcaption></figure>
 <h2>Limits</h2>
 <ul>
 <li>The model after training is below the same checkpoint's reported score with written reasoning.</li>

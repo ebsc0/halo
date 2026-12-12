@@ -1,5 +1,5 @@
 """Builds the writeup page: `WRITEUP.md` to `index.html`, with the figures drawn here as inline SVG from the numbers
-below (each from a run named in the text). The page is one file, for a static Hugging Face Space.
+below (each from a run named in the text). The page and the `media` folder beside it are a static Hugging Face Space.
 `uv run --no-config --no-project --with markdown python competition/writeup/build.py`"""
 
 import re
@@ -135,7 +135,7 @@ th, td { border: 1px solid #d8dee4; padding: .3rem .55rem; text-align: left; } t
 code { background: #f6f8fa; padding: .1rem .3rem; border-radius: 3px; font-size: .88em; }
 pre { background: #f6f8fa; padding: .8rem; overflow-x: auto; border-radius: 4px; } pre code { padding: 0; }
 figure { margin: 1.4rem 0; } figcaption { font-size: .85rem; color: #6a737d; margin-top: .3rem; }
-svg { width: 100%; height: auto; } .pending { background: #fff3cd; padding: 0 .3rem; }
+svg, video, img { width: 100%; height: auto; } .pending { background: #fff3cd; padding: 0 .3rem; }
 """
 
 
@@ -143,6 +143,11 @@ def main() -> None:
     source = (HERE / "WRITEUP.md").read_text()
     html = markdown.markdown(source, extensions=["tables", "fenced_code"])
     html = re.sub(r"<p>\{\{fig:(\w+)\}\}</p>", lambda m: FIGURES[m.group(1)](), html)
+    html = re.sub(r"<p>\{\{video:([\w.-]+)\|(.*?)\}\}</p>", lambda m: (
+        f'<figure><video controls preload="metadata" src="media/{m.group(1)}"></video>'
+        f"<figcaption>{m.group(2)}</figcaption></figure>"), html)
+    html = re.sub(r"<p>\{\{img:([\w.-]+)\|(.*?)\}\}</p>", lambda m: (
+        f'<figure><img src="media/{m.group(1)}" alt="{m.group(2)}"><figcaption>{m.group(2)}</figcaption></figure>'), html)
     html = re.sub(r"\[\[(.*?)\]\]", r'<span class="pending">[\1]</span>', html)
     title = source.splitlines()[0].lstrip("# ")
     page = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" '

@@ -1,0 +1,51 @@
+{
+ "title": "Format a LaTeX paper",
+ "app": "TeXstudio 4.8",
+ "backend": "daytona",
+ "size": [
+  2560,
+  1440
+ ],
+ "setup": [
+  "sudo apt-get update -q > /dev/null && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends texstudio qt6-svg-plugins xdotool wmctrl > /dev/null",
+  {
+   "file": "paper.tex",
+   "to": "/home/daytona/paper.tex"
+  },
+  {
+   "file": "launch.sh",
+   "to": "/home/daytona/launch.sh"
+  },
+  "bash /home/daytona/launch.sh 'paper.tex - TeXstudio' texstudio --no-session /home/daytona/paper.tex",
+  "d=$(xdotool search --name '^TeXstudio$' | head -1); if [ -n \"$d\" ]; then xdotool windowactivate --sync $d key Return; fi; sleep 1; xdotool windowactivate $(xdotool search --name 'paper.tex - TeXstudio' | head -1)"
+ ],
+ "steps": [
+  {
+   "say": "Go to the Conclusion section"
+  },
+  {
+   "say": "Make the text italic"
+  },
+  {
+   "say": "Insert a square root"
+  },
+  {
+   "say": "Add a subscript"
+  },
+  {
+   "say": "Open the Wizards menu"
+  },
+  {
+   "say": "Open the Quick Start wizard"
+  },
+  {
+   "say": "Cancel the wizard"
+  },
+  {
+   "say": "Switch to the Preview tab"
+  },
+  {
+   "say": "Compile the document"
+  }
+ ]
+}
