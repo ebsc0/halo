@@ -105,7 +105,17 @@ The first column is the mean of three sampled seeds. The crop game gains most wh
 
 ### Where it fails
 
-On the benchmark the trained model loses the target while zooming on 409 items (25.9%) and keeps it in view but misses the click on 222 (14.0%). Its first zoom keeps the target 81.9% of the time and its second 88.4%. On the development split the same two figures are 87.6% and 93.8%, so the benchmark's screens cost it most at the first zoom. [[pending: oracle zoom and no-zoom rows]]
+On the benchmark the trained model loses the target while zooming on 409 items (25.9%) and keeps it in view but misses the click on 222 (14.0%). Its first zoom keeps the target 81.9% of the time and its second 88.4%. On the development split the same two figures are 87.6% and 93.8%, so the benchmark's screens cost it most at the first zoom.
+
+Two more runs of the trained model split the result.
+
+| Play of the trained model | Hit | Text | Icon |
+|---|---|---|---|
+| No zoom: three looks at the whole screen at view size, then the click | 37.0 | 52.6 | 11.8 |
+| Its own zooms (the crop game) | 60.9 | 70.6 | 45.0 |
+| A teacher's zooms, then its click (a diagnostic that reads the true box) | 77.2 | 81.5 | 70.2 |
+
+The zooms carry the gain: without them the trained model is 6.7 points above the untrained model at the same view (30.3%), and with them it is 23.9 points higher. The zooms are also where the rest is: with perfect zooms the same click would hit 77.2%, so wrong windows cost 16.3 points, most of them on icons.
 
 ### What each part added
 
