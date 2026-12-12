@@ -17,6 +17,7 @@ import shlex
 import subprocess
 import sys
 import tarfile
+from pathlib import Path
 
 import huggingface_hub as hub
 
@@ -40,7 +41,7 @@ def upload_code(token: str) -> str:
             archive.add(name)
     content = hashlib.sha1()
     for name in files:
-        content.update(name.encode() + b"\0" + open(name, "rb").read())
+        content.update(name.encode() + b"\0" + Path(name).read_bytes())
     commit = subprocess.run(["git", "rev-parse", "--short=10", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     name = f"code/{commit}-{content.hexdigest()[:10]}.tar.gz"
     if name not in {entry.path for entry in hub.list_bucket_tree(BUCKET, prefix="code/", token=token)}:

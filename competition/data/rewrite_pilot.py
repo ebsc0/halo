@@ -91,7 +91,7 @@ being specific. Rules:
 
 Examples of the style (label -> instruction):
 """ + "\n".join(f"{label} -> {example}" for label, example in
-                 zip(("Bold", "New Layer", "Zoom In", "Trash", "Word Wrap"), examples)) + """
+                 zip(("Bold", "New Layer", "Zoom In", "Trash", "Word Wrap"), examples, strict=True)) + """
 
 Reply with the instruction only."""
     for band, examples in _LONG_EXAMPLES.items()
@@ -351,12 +351,12 @@ def main() -> None:
         names = [w for w in writers if f"{key}|{w}" in phrases]
         random.Random(int(key) * 13 + 5).shuffle(names)
         letters = "ABCDEFGH"[:len(names)]
-        candidates = "\n".join(f'{letter}: "{phrases[f"{key}|{w}"]["phrase"]}"' for letter, w in zip(letters, names))
+        candidates = "\n".join(f'{letter}: "{phrases[f"{key}|{w}"]["phrase"]}"' for letter, w in zip(letters, names, strict=True))
         image, _ = view(screen(item), item["bbox"])
         text, usage = chat(*JUDGE, JUDGE_PROMPT.format(app=item["app"], label=item["label"], candidates=candidates),
                            image, max_tokens=1500)
         grades = json.loads(re.search(r"\{.*\}", text, re.S).group(0))
-        return {"grades": {w: grades.get(letter) for letter, w in zip(letters, names)}, "cost": usage.get("cost")}
+        return {"grades": {w: grades.get(letter) for letter, w in zip(letters, names, strict=True)}, "cost": usage.get("cost")}
 
     judged = cached(out / "judge.jsonl", [str(i["n"]) for i in items], judge)
 
@@ -366,7 +366,7 @@ def main() -> None:
 
     print(f"\n{'writer':9} {'tier':9} {'n':>4} | judged correct: all / icon-like / other | after checker: kept, "
           f"correct among kept (all / icon-like) | words median | starts lowercase")
-    for writer, (_, model, tier) in writers.items():
+    for writer, (_, _, tier) in writers.items():
         rows = []
         for item in items:
             key = f"{item['n']}|{writer}"

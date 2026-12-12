@@ -48,7 +48,7 @@ def part_rows(spec: str, index: int, args, work: Path) -> tuple[list[str], dict]
         raise SystemExit(f"--part takes episodes= and optionally {sorted(PART_KEYS - {'episodes'})}, got {spec}")
     episodes = Path(fields["episodes"])
     if "skip-games-in" in fields:
-        skipped = {json.loads(line)["id"] for line in open(fields["skip-games-in"])}
+        skipped = {json.loads(line)["id"] for line in Path(fields["skip-games-in"]).read_text().splitlines()}
         kept = [line for line in episodes.read_text().splitlines() if json.loads(line)["id"] not in skipped]
         episodes = work / f"episodes-{index}.jsonl"
         episodes.write_text("\n".join(kept) + "\n")
@@ -61,7 +61,7 @@ def part_rows(spec: str, index: int, args, work: Path) -> tuple[list[str], dict]
     record = {"part": fields, "rows.py": printed, **check_rows(out, episodes)}
     lines = out.read_text().splitlines()
     if "exclude" in fields:  # no row of the earlier run may come back
-        earlier = {json.loads(line)["id"] for line in open(fields["exclude"])}
+        earlier = {json.loads(line)["id"] for line in Path(fields["exclude"]).read_text().splitlines()}
         record["rows_also_in_exclude"] = sum(json.loads(line)["id"] in earlier for line in lines)
         if record["rows_also_in_exclude"]:
             raise ValueError(f"{record['rows_also_in_exclude']} rows of part {index} are also in {fields['exclude']}")

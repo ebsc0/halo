@@ -30,6 +30,7 @@ app = modal.App("varloop-warmup")
 checkout = str(Path(__file__).resolve().parents[2]) if modal.is_local() else "/workspace"
 sys.path.insert(0, str(Path(checkout) / "competition" / "train"))
 from train_run import SCRIPTS, check_rows, run_logged, training_command  # noqa: E402
+
 image = (
     modal.Image.from_registry("public.ecr.aws/whitecircle/halo:hopper-1.3.0")
     .entrypoint([])
@@ -56,7 +57,7 @@ def build_rows(trainset: str, name: str, rows_per_game: int, again_weight: float
     subprocess.run(command, cwd="/workspace", check=True)
     record = {"command": command[1:], **check_rows(out, root / "episodes_train.jsonl")}
     if exclude:  # no row of the earlier run may come back
-        earlier = {json.loads(line)["id"] for line in open(exclude)}
+        earlier = {json.loads(line)["id"] for line in Path(exclude).read_text().splitlines()}
         record["rows_also_in_exclude"] = sum(json.loads(line)["id"] in earlier for line in out.open())
         if record["rows_also_in_exclude"]:
             raise ValueError(f"{record['rows_also_in_exclude']} rows of {out} are also in {exclude}")

@@ -2,9 +2,8 @@
 
 import random
 
-import pytest
-
 import game
+import pytest
 
 
 def test_windows_are_half_size_and_a_quarter_apart():
@@ -47,7 +46,7 @@ def test_the_teacher_ends_on_the_target(start):
         passes = game_["passes"]
         assert 1 <= len(passes) <= game.MAX_PASSES and passes[-1]["move"] == "click"
         assert [p["move"] for p in passes].count("click") == 1
-        for before, after in zip(passes, passes[1:]):
+        for before, after in zip(passes, passes[1:], strict=False):
             kind, _, n = before["move"].partition(":")
             expected = {"zoom": [*before["path"], int(n or 0)], "side": [*before["path"][:-1], int(n or 0)],
                         "again": before["path"]}[kind]

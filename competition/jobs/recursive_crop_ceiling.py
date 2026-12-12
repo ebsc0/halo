@@ -14,9 +14,8 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image
-
 import screenspot_pro_openrouter as base
+from PIL import Image
 
 BUDGET = 960  # image tokens of every view, inside the 1,024-token local attention window
 LEVELS = 4  # views of 1, 1/2, 1/4 and 1/8 of the screenshot's side

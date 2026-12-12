@@ -78,7 +78,8 @@ def main() -> None:
     if args.rows_per_game is not None and args.rows_per_game < 1:
         raise SystemExit("--rows-per-game takes 1 or more")
     games = 0
-    used = frozenset(json.loads(line)["id"] for line in open(args.exclude)) if args.exclude else frozenset()
+    lines = Path(args.exclude).read_text().splitlines() if args.exclude else []
+    used = frozenset(json.loads(line)["id"] for line in lines)
     images, kinds, written = {}, {}, []
     with open(args.episodes) as lines:
         for line in lines:

@@ -2,10 +2,9 @@
 
 import random
 
-import pytest
-
 import game
 import moves
+import pytest
 
 ALL_MOVES = [f"zoom:{n}" for n in range(1, 10)] + [f"side:{n}" for n in range(1, 10)] + ["again"]
 

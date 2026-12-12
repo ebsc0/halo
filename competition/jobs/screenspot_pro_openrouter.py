@@ -23,11 +23,7 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 MODEL = "thinkingmachines/inkling-2-mini"
 SSP = "https://huggingface.co/datasets/likaixin/ScreenSpot-Pro/resolve/main"
-APPS = ("android_studio_macos autocad_windows blender_windows davinci_macos eviews_windows excel_macos "
-        "fruitloops_windows illustrator_windows inventor_windows linux_common_linux macos_common_macos matlab_macos "
-        "origin_windows photoshop_windows powerpoint_windows premiere_windows pycharm_macos quartus_windows "
-        "solidworks_windows stata_windows unreal_engine_windows vivado_windows vmware_macos vscode_macos "
-        "windows_common_windows word_macos").split()
+APPS = ["android_studio_macos", "autocad_windows", "blender_windows", "davinci_macos", "eviews_windows", "excel_macos", "fruitloops_windows", "illustrator_windows", "inventor_windows", "linux_common_linux", "macos_common_macos", "matlab_macos", "origin_windows", "photoshop_windows", "powerpoint_windows", "premiere_windows", "pycharm_macos", "quartus_windows", "solidworks_windows", "stata_windows", "unreal_engine_windows", "vivado_windows", "vmware_macos", "vscode_macos", "windows_common_windows", "word_macos"]
 PATCH, MAX_SIDE, CROP_FRACTION, ZOOM = 40, 4096, 1 / 3, 2.0
 PROMPT = ("Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to "
           "click, as (x, y).")

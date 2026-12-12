@@ -80,7 +80,7 @@ def pick_swaps(rows: list, extra: list, cache: Path, seed: int, workers: int) ->
             taken[row["screen"]].add(tuple(row["bbox"]))
     screens = sorted({row["screen"] for row in extra})
     with ThreadPoolExecutor(workers) as pool:
-        paths = dict(zip(screens, pool.map(lambda path: lg.fetch(path, cache), screens)))
+        paths = dict(zip(screens, pool.map(lambda path: lg.fetch(path, cache), screens), strict=True))
     rng, picks = random.Random(seed), []
     for row in extra:
         elements = json.loads(Path(paths[row["screen"]]).read_text())

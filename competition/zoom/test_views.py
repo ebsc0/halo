@@ -3,10 +3,9 @@
 
 import pytest
 import torch
+import views
 from transformers.models.inkling2_loop import modeling_inkling2_loop as modeling
 from transformers.models.inkling2_loop.configuration_inkling2_loop import Inkling2LoopConfig
-
-import views
 
 IMAGE, OPEN_A, OPEN_B, CLOSE = 499, 490, 491, 492  # the image token and the three tokens that wrap an image message
 GRID = (1, 2, 3)  # one image of 2 x 3 tokens
