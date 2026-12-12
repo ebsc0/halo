@@ -184,6 +184,13 @@ def test_oracle_zoom_looks_at_the_teachers_views_and_clicks_on_the_last():
     assert "oracle-zoom" in ssp.DIAGNOSTICS and not {"single", "full"} & ssp.DIAGNOSTICS
 
 
+def test_oracle_zoom_plays_to_the_part_of_a_box_on_the_screen():
+    size, box = (3840, 2160), (3820, 1000, 3850, 1028)  # past the right edge, as a few benchmark boxes are
+    played = ssp.POLICIES["oracle-zoom"](MarkerClicker(), screen(size, box), item(0, size, box), 3, 0)
+    on_screen = game.teacher(size, (3820, 1000, 3840, 1028))
+    assert [call["path"] for call in played["calls"]] == [list(path) for path, _ in on_screen]
+
+
 def test_item_seeds_depend_on_the_seed_and_the_item_only():
     assert ssp.item_seed(0, "a_1") == ssp.item_seed(0, "a_1")
     assert len({ssp.item_seed(s, i) for s in range(3) for i in ("a_1", "a_2", "b_1")}) == 9

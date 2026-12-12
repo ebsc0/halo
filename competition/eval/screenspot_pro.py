@@ -367,8 +367,10 @@ def one_look(view_of: Callable[[tuple[int, int]], View]) -> Policy:
 
 
 def oracle_zoom(clicker: Clicker, image: Image.Image, item: dict, passes: int, seed: int) -> dict:
+    (w, h), (x0, y0, x1, y1) = image.size, item["bbox"]
+    shown = (max(x0, 0), max(y0, 0), min(x1, w), min(y1, h))  # a few benchmark boxes run past the screen's edge
     calls = []
-    for n, (path, _) in enumerate(game.teacher(image.size, item["bbox"])):
+    for n, (path, _) in enumerate(game.teacher(image.size, shown)):
         call = clicker.look(image, game_view(image.size, path), item["instruction"], passes, seed + n)
         calls.append({"path": list(path), **call})
     return {"point": calls[-1]["point"], "calls": calls}
