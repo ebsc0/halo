@@ -10,6 +10,7 @@ tags:
 - lora
 - halo-competition
 datasets:
+- ebsco/groundcua-crop-game
 - ServiceNow/GroundCUA
 ---
 
@@ -37,7 +38,7 @@ The first row and the last are the mean of three seeds with sampled decoding; a 
 adapter greedily: with sampled moves it loses the target more often and scores below the untrained model's zoom.
 The checkpoint's card reports 72% when the base model writes its reasoning first, so this adapter does not make
 the model better than its own reasoning mode. It makes the mode without reasoning better. The writeup has the
-method, the other measurements and the limits: [[writeup link]].
+method, the other measurements and the limits: https://huggingface.co/spaces/ebsco/crop-game.
 
 ## How to use it
 
@@ -62,7 +63,7 @@ current view. Every call shows one view at about 960 image tokens, with the answ
 
 - Data: instructions written by Muse Ember 1.1 and checked by Jev 1.14 for elements of `ServiceNow/GroundCUA`
   (MIT), on canvases of the benchmark's screen sizes; 48,370 training targets. The three applications GroundCUA
-  shares with ScreenSpot-Pro were left out, and no benchmark image or text was used. Dataset: [[dataset link]].
+  shares with ScreenSpot-Pro were left out, and no benchmark image or text was used. Dataset: https://huggingface.co/datasets/ebsco/groundcua-crop-game.
 - Method: supervised training on a teacher's games with Halo's SFT, LoRA rank 64 (alpha 128) on the attention
   projections of the text tower; two rounds, 69,529 rows, about 14 hours on one H200.
 - Files: `adapter_model.safetensors` and `adapter_config.json` are the model after round 2 (step 1,719).

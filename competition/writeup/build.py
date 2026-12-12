@@ -53,7 +53,7 @@ def results() -> str:
         body.append(text(left + hit * scale + 6, y + 15, f"{hit:.1f}", 12.5, INK, "start", "600"))
     x = left + CARD_WITH_REASONING * scale
     body.append(f'<line x1="{x}" y1="{top - 8}" x2="{x}" y2="{top + row * len(RESULTS)}" stroke="{WARN}" stroke-dasharray="4 3"/>')
-    body.append(text(x, top - 12, "with written reasoning (card)", 11, WARN, "middle"))
+    body.append(text(x + 6, top - 12, "with written reasoning (card)", 11, WARN, "end"))
     return svg(700, top + row * len(RESULTS) + 26, body,
                "ScreenSpot-Pro, all 1,581 items, no written reasoning. Grey bars are the untrained model, green bars the "
                "post-trained one. The dashed line is the checkpoint's card figure when it writes its reasoning first.")

@@ -16,7 +16,7 @@ pretty_name: GroundCUA crop game
 Training and development data of an entry to the **White Circle Halo Competition** (track `ft-inkling`): games of
 a crop game on screenshots of [ServiceNow/GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA) (MIT,
 commit `5d6845b0`), used to post-train `thinkingmachines/TML-d24-varloop-research` to click on a screen by
-zooming. Writeup: [[writeup link]]. Code: `competition/data` and `competition/train` of [[fork link]].
+zooming. Writeup: https://huggingface.co/spaces/ebsco/crop-game. Code: `competition/data` and `competition/train` of https://github.com/ebsc0/halo/tree/work.
 
 No image or text of ScreenSpot-Pro is in this dataset. The three applications GroundCUA shares with that benchmark
 (Blender, PyCharm, VSCode) are left out. Eight applications are held out as the development split and appear in no
