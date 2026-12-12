@@ -29,10 +29,12 @@ All 1,581 items of `likaixin/ScreenSpot-Pro` (commit `210e78d3`), one H200, no w
 | Model and method | Hit |
 |---|---|
 | Base model, one look at the whole screen at full size | 44.6% |
-| Base model, zooming twice by its own click (no training) | 51.7% |
-| This adapter, crop game | 60.9% |
+| Base model, zooming twice by its own click (no training), greedy | 52.8% |
+| This adapter, crop game, greedy | 60.9% |
+| This adapter, crop game, sampled at temperature 1 | 50.7% |
 
-The base rows are the mean of three seeds with sampled decoding; the adapter's row is one run with greedy decoding.
+The first row and the last are the mean of three seeds with sampled decoding; a greedy row is one run. Play the
+adapter greedily: with sampled moves it loses the target more often and scores below the untrained model's zoom.
 The checkpoint's card reports 72% when the base model writes its reasoning first, so this adapter does not make
 the model better than its own reasoning mode. It makes the mode without reasoning better. The writeup has the
 method, the other measurements and the limits: [[writeup link]].
@@ -44,9 +46,11 @@ limits:
 
 ```bash
 git clone https://github.com/ebsc0/halo && cd halo   # inside Halo's image, or with transformers 5.24.1 and peft
-python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research \
-  --adapter [[this repository]] --policy zoom --looks model --moves greedy --click greedy --seeds 1 --out /tmp/ssp
+python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out /tmp/ssp
 ```
+
+Named as `--model`, the adapter stands for its base model with the adapter merged, and it is played with the
+likeliest move and click.
 
 `competition/zoom/game.py` defines the views and the moves, and `competition/zoom/moves.py` the tokens: a digit
 `1` to `9` zooms, a capital `A` to `I` steps sideways, `=` looks again, and `(x, y)` clicks in the pixels of the

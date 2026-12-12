@@ -11,7 +11,7 @@ svg, video, img { width: 100%; height: auto; } .pending { background: #fff3cd; p
 <p>Team lead: @ebsc0</p>
 <p>An entry for the White Circle Halo Competition, track <code>ft-inkling</code>. Code, model and data: <span class="pending">[links at publishing]</span>.</p>
 <h2>Result</h2>
-<p><code>thinkingmachines/TML-d24-varloop-research</code> answers a ScreenSpot-Pro item with a few one-token moves and a click, and writes no reasoning. After post-training it hits 60.9% of the 1,581 targets. Before training its best single look hits 44.6%. The best method I found that needs no training, zooming twice towards the model's own click, hits 51.7%.</p>
+<p><code>thinkingmachines/TML-d24-varloop-research</code> answers a ScreenSpot-Pro item with a few one-token moves and a click, and writes no reasoning. After post-training it hits 60.9% of the 1,581 targets. Before training its best single look hits 44.6%. The best method I found that needs no training, zooming twice towards the model's own click, hits 52.8%.</p>
 <table>
 <thead>
 <tr>
@@ -61,9 +61,20 @@ svg, video, img { width: 100%; height: auto; } .pending { background: #fff3cd; p
 <td>3.9</td>
 </tr>
 <tr>
-<td>Crop game</td>
+<td>Zoom twice by the model's own click, greedy</td>
+<td>no</td>
+<td>52.8</td>
+<td>63.4</td>
+<td>35.8</td>
+<td>3</td>
+<td>6</td>
+<td>2,832</td>
+<td>3.9</td>
+</tr>
+<tr>
+<td><strong>Crop game, greedy</strong></td>
 <td>yes</td>
-<td>60.9</td>
+<td><strong>60.9</strong></td>
 <td>70.6</td>
 <td>45.0</td>
 <td>3.9</td>
@@ -72,7 +83,7 @@ svg, video, img { width: 100%; height: auto; } .pending { background: #fff3cd; p
 <td>2.0</td>
 </tr>
 <tr>
-<td>Crop game, three looks before each click</td>
+<td>Crop game, three looks before each click, greedy</td>
 <td>yes</td>
 <td>61.7</td>
 <td>71.2</td>
@@ -82,12 +93,25 @@ svg, video, img { width: 100%; height: auto; } .pending { background: #fff3cd; p
 <td>4,711</td>
 <td>3.0</td>
 </tr>
+<tr>
+<td>Crop game, sampled</td>
+<td>yes</td>
+<td>50.7 ± 0.7</td>
+<td>60.2</td>
+<td>35.3</td>
+<td>3.9</td>
+<td>4.6</td>
+<td>3,649</td>
+<td>1.9</td>
+</tr>
 </tbody>
 </table>
-<p>Every row is all 1,581 items of <code>likaixin/ScreenSpot-Pro</code> on one H200, and a click counts when it lands inside the target's box. The untrained rows are the mean and standard deviation of three seeds under the model's own recipe, which samples at temperature 1. The trained rows are one run each with greedy decoding, which is deterministic. Calls, passes, tokens and seconds are per item; seconds are model time. <span class="pending">[pending: like-for-like decoding]</span></p>
-<figure><svg viewBox="0 0 700 222" role="img" aria-label="ScreenSpot-Pro, all 1,581 items, no written reasoning. Grey bars are the untrained model, green bars the post-trained one. The dashed line is the checkpoint's card figure when it writes its reasoning first." font-family="system-ui, sans-serif"><line x1="300.0" y1="18" x2="300.0" y2="196" stroke="#d8dee4"/><text x="300.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">0%</text><line x1="390.0" y1="18" x2="390.0" y2="196" stroke="#d8dee4"/><text x="390.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">20%</text><line x1="480.0" y1="18" x2="480.0" y2="196" stroke="#d8dee4"/><text x="480.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">40%</text><line x1="570.0" y1="18" x2="570.0" y2="196" stroke="#d8dee4"/><text x="570.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">60%</text><line x1="660.0" y1="18" x2="660.0" y2="196" stroke="#d8dee4"/><text x="660.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">80%</text><text x="290.0" y="41.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">One look, whole screen shrunk to a view</text><rect x="300" y="26" width="136.3" height="20" rx="2" fill="#8b949e"/><text x="442.4" y="41.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">30.3</text><text x="290.0" y="75.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">One look, whole screen at full size</text><rect x="300" y="60" width="200.7" height="20" rx="2" fill="#8b949e"/><text x="506.7" y="75.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">44.6</text><text x="290.0" y="109.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">Zoom twice by the model's own click</text><rect x="300" y="94" width="232.7" height="20" rx="2" fill="#8b949e"/><text x="538.6" y="109.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">51.7</text><text x="290.0" y="143.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">Crop game</text><rect x="300" y="128" width="274.1" height="20" rx="2" fill="#0b6e4f"/><text x="580.0" y="143.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">60.9</text><text x="290.0" y="177.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">Crop game, three looks before each click</text><rect x="300" y="162" width="277.7" height="20" rx="2" fill="#0b6e4f"/><text x="583.7" y="177.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">61.7</text><line x1="624.0" y1="18" x2="624.0" y2="196" stroke="#b3261e" stroke-dasharray="4 3"/><text x="624.0" y="14.0" font-size="11" fill="#b3261e" text-anchor="middle" font-weight="normal">with written reasoning (card)</text></svg><figcaption>ScreenSpot-Pro, all 1,581 items, no written reasoning. Grey bars are the untrained model, green bars the post-trained one. The dashed line is the checkpoint's card figure when it writes its reasoning first.</figcaption></figure>
-<p>Three limits belong beside the number.</p>
+<p>Every row is all 1,581 items of <code>likaixin/ScreenSpot-Pro</code> on one H200, and a click counts when it lands inside the target's box. A row with a spread is the mean and standard deviation of three seeds under the model's own recipe, which samples at temperature 1. A greedy row takes the likeliest token at every step, so it is one run and has no spread. Calls, passes, tokens and seconds are per item; seconds are model time.</p>
+<p>The comparison that counts is greedy against greedy: 60.9% against 52.8%, a gain of 8.0 points. I fixed greedy play for the trained model on my development split before it saw the benchmark. Greedy play also helps the untrained model's zoom, by 1.1 points.</p>
+<figure><svg viewBox="0 0 700 222" role="img" aria-label="ScreenSpot-Pro, all 1,581 items, no written reasoning. Grey bars are the untrained model, green bars the post-trained one. The dashed line is the checkpoint's card figure when it writes its reasoning first." font-family="system-ui, sans-serif"><line x1="300.0" y1="18" x2="300.0" y2="196" stroke="#d8dee4"/><text x="300.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">0%</text><line x1="390.0" y1="18" x2="390.0" y2="196" stroke="#d8dee4"/><text x="390.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">20%</text><line x1="480.0" y1="18" x2="480.0" y2="196" stroke="#d8dee4"/><text x="480.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">40%</text><line x1="570.0" y1="18" x2="570.0" y2="196" stroke="#d8dee4"/><text x="570.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">60%</text><line x1="660.0" y1="18" x2="660.0" y2="196" stroke="#d8dee4"/><text x="660.0" y="212.0" font-size="11" fill="#6a737d" text-anchor="middle" font-weight="normal">80%</text><text x="290.0" y="41.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">One look, whole screen shrunk to a view</text><rect x="300" y="26" width="136.3" height="20" rx="2" fill="#8b949e"/><text x="442.4" y="41.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">30.3</text><text x="290.0" y="75.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">One look, whole screen at full size</text><rect x="300" y="60" width="200.7" height="20" rx="2" fill="#8b949e"/><text x="506.7" y="75.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">44.6</text><text x="290.0" y="109.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">Zoom twice by the model's own click, greedy</text><rect x="300" y="94" width="237.6" height="20" rx="2" fill="#8b949e"/><text x="543.6" y="109.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">52.8</text><text x="290.0" y="143.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">Crop game</text><rect x="300" y="128" width="274.1" height="20" rx="2" fill="#0b6e4f"/><text x="580.0" y="143.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">60.9</text><text x="290.0" y="177.0" font-size="12.5" fill="#1b1f24" text-anchor="end" font-weight="normal">Crop game, three looks before each click</text><rect x="300" y="162" width="277.7" height="20" rx="2" fill="#0b6e4f"/><text x="583.7" y="177.0" font-size="12.5" fill="#1b1f24" text-anchor="start" font-weight="600">61.7</text><line x1="624.0" y1="18" x2="624.0" y2="196" stroke="#b3261e" stroke-dasharray="4 3"/><text x="624.0" y="14.0" font-size="11" fill="#b3261e" text-anchor="middle" font-weight="normal">with written reasoning (card)</text></svg><figcaption>ScreenSpot-Pro, all 1,581 items, no written reasoning. Grey bars are the untrained model, green bars the post-trained one. The dashed line is the checkpoint's card figure when it writes its reasoning first.</figcaption></figure>
+<p>These limits belong beside the number.</p>
 <ul>
+<li>The trained model has to be played greedily. With its moves and its click sampled at temperature 1 it scores 50.7% ± 0.7, below the training-free zoom. Sampling picks a wrong window more often: the first zoom keeps the target 72.7% of the time against 81.9% under greedy play, and the target is lost on 551 items a seed against 409.</li>
 <li>The checkpoint's card reports 72% at three passes when the model writes its reasoning first. The no-reasoning mode after training is still below that. It is also about a hundred times quicker: on 13 benchmark items the untrained model with reasoning took 213 seconds and 1,245 generated tokens per answer on the same H200 and hit 8, and the crop game hit 9 of the same 13 at about 2 seconds each. Thirteen items are too few to compare accuracy.</li>
 <li>The adapter is for the crop game only. With it the model no longer writes reasoning: asked to reason on 40 benchmark items, it answered at once every time.</li>
 <li>The gain comes from supervised training. Reinforcement learning with a sparse reward added 1.6 points on my own development split and lost 1.1 on the benchmark, as the section on reinforcement learning describes.</li>
@@ -134,55 +158,56 @@ svg, video, img { width: 100%; height: auto; } .pending { background: #fff3cd; p
 <tr>
 <th>Group</th>
 <th>One look, full size</th>
-<th>Zoom by own click</th>
-<th>Crop game</th>
+<th>Zoom by own click, greedy</th>
+<th>Crop game, greedy</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>CAD</td>
 <td>27.2</td>
-<td>33.1</td>
+<td>35.6</td>
 <td>48.7</td>
 </tr>
 <tr>
 <td>Creative</td>
 <td>42.9</td>
-<td>54.0</td>
+<td>54.3</td>
 <td>56.6</td>
 </tr>
 <tr>
 <td>Development</td>
 <td>40.7</td>
-<td>50.1</td>
+<td>52.8</td>
 <td>58.5</td>
 </tr>
 <tr>
 <td>OS</td>
 <td>40.0</td>
-<td>50.3</td>
+<td>48.0</td>
 <td>58.2</td>
 </tr>
 <tr>
 <td>Office</td>
 <td>63.3</td>
-<td>65.4</td>
+<td>67.8</td>
 <td>80.0</td>
 </tr>
 <tr>
 <td>Scientific</td>
 <td>56.2</td>
-<td>58.5</td>
+<td>58.7</td>
 <td>66.5</td>
 </tr>
 <tr>
 <td>All</td>
 <td>44.6</td>
-<td>51.7</td>
+<td>52.8</td>
 <td>60.9</td>
 </tr>
 </tbody>
 </table>
+<p>The first column is the mean of three sampled seeds. The crop game gains most where the targets are smallest, in CAD, and least in the creative applications.</p>
 <h3>Where it fails</h3>
 <p>On the benchmark the trained model loses the target while zooming on 409 items (25.9%) and keeps it in view but misses the click on 222 (14.0%). Its first zoom keeps the target 81.9% of the time and its second 88.4%. On the development split the same two figures are 87.6% and 93.8%, so the benchmark's screens cost it most at the first zoom. <span class="pending">[pending: oracle zoom and no-zoom rows]</span></p>
 <h3>What each part added</h3>

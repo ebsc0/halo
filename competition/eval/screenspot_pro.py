@@ -34,10 +34,10 @@ the results break down by `icon_like` and `application` in place of `ui_type` an
 
 `--adapter <dir or Hub repository>` merges a PEFT LoRA adapter into the model first, and `--model` may itself name
 an adapter, which then stands for its base model with that adapter. Without `--policy`, a model with an adapter
-plays `zoom` with greedy moves and a greedy click, and a model without one plays the strongest method we found that
-needs no training, `click-zoom` with two zooms, two looks and sampled clicks, so that one command scores the base
-model and a post-trained one. The play is then fixed: `--moves`, `--click`, `--looks` and `--depth` apply only with
-`--policy`.
+plays `zoom` and a model without one plays the strongest method we found that needs no training, `click-zoom` with
+two zooms and two looks, both with the likeliest token at every step, so that one command scores the base model and
+a post-trained one and its seeds give one result. The play is then fixed: `--moves`, `--click`, `--looks` and
+`--depth` apply only with `--policy`.
 
     python competition/eval/screenspot_pro.py --model <the base model, or an adapter of it> --out /scratch/ssp-eval/x
 
@@ -733,11 +733,11 @@ def print_results(results: dict) -> None:
     print(f"cost: {results['cost']}")
 
 
-# What a model plays when no --policy is given. One with an adapter plays the crop game with its likeliest move and
-# click, the play its reported score was measured with. One without plays the strongest method we found that needs no
-# training, with clicks drawn at temperature 1 as the model's recipe says.
+# What a model plays when no --policy is given, each with its likeliest tokens, so that a run has no seed to vary.
+# One with an adapter plays the crop game: sampled at temperature 1 it scored 50.7% on ScreenSpot-Pro against 60.9%.
+# One without plays the strongest method we found that needs no training: 52.8%, against 51.7% with sampled clicks.
 POST_TRAINED = {"policy": "zoom", "looks": "model", "moves_by": "greedy", "click": "greedy"}
-TRAINING_FREE = {"policy": "click-zoom", "depth": 2, "looks": "2", "click": "sample"}
+TRAINING_FREE = {"policy": "click-zoom", "depth": 2, "looks": "2", "click": "greedy"}
 
 
 def default_play(has_adapter: bool) -> dict:

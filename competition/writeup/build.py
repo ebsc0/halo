@@ -15,7 +15,7 @@ BASE, OURS, WARN = "#8b949e", "#0b6e4f", "#b3261e"
 RESULTS = [
     ("One look, whole screen shrunk to a view", 30.3, False),
     ("One look, whole screen at full size", 44.6, False),
-    ("Zoom twice by the model's own click", 51.7, False),
+    ("Zoom twice by the model's own click, greedy", 52.8, False),
     ("Crop game", 60.9, True),
     ("Crop game, three looks before each click", 61.7, True),
 ]

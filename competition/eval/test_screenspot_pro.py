@@ -533,5 +533,5 @@ def test_a_model_that_is_an_adapter_stands_for_its_base(tmp_path):
 
 def test_the_default_play_is_the_one_each_score_was_measured_with():
     assert ssp.default_play(True) == {"policy": "zoom", "looks": "model", "moves_by": "greedy", "click": "greedy"}
-    assert ssp.default_play(False) == {"policy": "click-zoom", "depth": 2, "looks": "2", "click": "sample"}
+    assert ssp.default_play(False) == {"policy": "click-zoom", "depth": 2, "looks": "2", "click": "greedy"}
     assert ssp.default_play(True) is not ssp.POST_TRAINED  # a copy: a caller may change it

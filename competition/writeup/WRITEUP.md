@@ -6,22 +6,27 @@ An entry for the White Circle Halo Competition, track `ft-inkling`. Code, model 
 
 ## Result
 
-`thinkingmachines/TML-d24-varloop-research` answers a ScreenSpot-Pro item with a few one-token moves and a click, and writes no reasoning. After post-training it hits 60.9% of the 1,581 targets. Before training its best single look hits 44.6%. The best method I found that needs no training, zooming twice towards the model's own click, hits 51.7%.
+`thinkingmachines/TML-d24-varloop-research` answers a ScreenSpot-Pro item with a few one-token moves and a click, and writes no reasoning. After post-training it hits 60.9% of the 1,581 targets. Before training its best single look hits 44.6%. The best method I found that needs no training, zooming twice towards the model's own click, hits 52.8%.
 
 | Method | Trained | Hit | Text | Icon | Model calls | Loop passes | Image tokens | Seconds |
 |---|---|---|---|---|---|---|---|---|
 | One look at the whole screen, shrunk to a view | no | 30.3 ± 0.6 | 40.5 | 13.9 | 1 | 3 | 944 | 1.8 |
 | One look at the whole screen, full size | no | 44.6 ± 0.7 | 56.3 | 25.7 | 1 | 3 | 3,402 | 4.1 |
 | Zoom twice by the model's own click | no | 51.7 ± 0.9 | 61.8 | 35.5 | 3 | 6 | 2,832 | 3.9 |
-| Crop game | yes | 60.9 | 70.6 | 45.0 | 3.9 | 4.8 | 3,684 | 2.0 |
-| Crop game, three looks before each click | yes | 61.7 | 71.2 | 46.2 | 5.0 | 8.0 | 4,711 | 3.0 |
+| Zoom twice by the model's own click, greedy | no | 52.8 | 63.4 | 35.8 | 3 | 6 | 2,832 | 3.9 |
+| **Crop game, greedy** | yes | **60.9** | 70.6 | 45.0 | 3.9 | 4.8 | 3,684 | 2.0 |
+| Crop game, three looks before each click, greedy | yes | 61.7 | 71.2 | 46.2 | 5.0 | 8.0 | 4,711 | 3.0 |
+| Crop game, sampled | yes | 50.7 ± 0.7 | 60.2 | 35.3 | 3.9 | 4.6 | 3,649 | 1.9 |
 
-Every row is all 1,581 items of `likaixin/ScreenSpot-Pro` on one H200, and a click counts when it lands inside the target's box. The untrained rows are the mean and standard deviation of three seeds under the model's own recipe, which samples at temperature 1. The trained rows are one run each with greedy decoding, which is deterministic. Calls, passes, tokens and seconds are per item; seconds are model time. [[pending: like-for-like decoding]]
+Every row is all 1,581 items of `likaixin/ScreenSpot-Pro` on one H200, and a click counts when it lands inside the target's box. A row with a spread is the mean and standard deviation of three seeds under the model's own recipe, which samples at temperature 1. A greedy row takes the likeliest token at every step, so it is one run and has no spread. Calls, passes, tokens and seconds are per item; seconds are model time.
+
+The comparison that counts is greedy against greedy: 60.9% against 52.8%, a gain of 8.0 points. I fixed greedy play for the trained model on my development split before it saw the benchmark. Greedy play also helps the untrained model's zoom, by 1.1 points.
 
 {{fig:results}}
 
-Three limits belong beside the number.
+These limits belong beside the number.
 
+- The trained model has to be played greedily. With its moves and its click sampled at temperature 1 it scores 50.7% ± 0.7, below the training-free zoom. Sampling picks a wrong window more often: the first zoom keeps the target 72.7% of the time against 81.9% under greedy play, and the target is lost on 551 items a seed against 409.
 - The checkpoint's card reports 72% at three passes when the model writes its reasoning first. The no-reasoning mode after training is still below that. It is also about a hundred times quicker: on 13 benchmark items the untrained model with reasoning took 213 seconds and 1,245 generated tokens per answer on the same H200 and hit 8, and the crop game hit 9 of the same 13 at about 2 seconds each. Thirteen items are too few to compare accuracy.
 - The adapter is for the crop game only. With it the model no longer writes reasoning: asked to reason on 40 benchmark items, it answered at once every time.
 - The gain comes from supervised training. Reinforcement learning with a sparse reward added 1.6 points on my own development split and lost 1.1 on the benchmark, as the section on reinforcement learning describes.
@@ -86,15 +91,17 @@ Every choice was made on the development split: the LoRA rank, the number of rou
 
 ### By application group
 
-| Group | One look, full size | Zoom by own click | Crop game |
+| Group | One look, full size | Zoom by own click, greedy | Crop game, greedy |
 |---|---|---|---|
-| CAD | 27.2 | 33.1 | 48.7 |
-| Creative | 42.9 | 54.0 | 56.6 |
-| Development | 40.7 | 50.1 | 58.5 |
-| OS | 40.0 | 50.3 | 58.2 |
-| Office | 63.3 | 65.4 | 80.0 |
-| Scientific | 56.2 | 58.5 | 66.5 |
-| All | 44.6 | 51.7 | 60.9 |
+| CAD | 27.2 | 35.6 | 48.7 |
+| Creative | 42.9 | 54.3 | 56.6 |
+| Development | 40.7 | 52.8 | 58.5 |
+| OS | 40.0 | 48.0 | 58.2 |
+| Office | 63.3 | 67.8 | 80.0 |
+| Scientific | 56.2 | 58.7 | 66.5 |
+| All | 44.6 | 52.8 | 60.9 |
+
+The first column is the mean of three sampled seeds. The crop game gains most where the targets are smallest, in CAD, and least in the creative applications.
 
 ### Where it fails
 
