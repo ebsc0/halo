@@ -32,7 +32,14 @@ On the unmodified Halo 1.3.0 image, on one GPU; it installs nothing and needs no
 canvas is rebuilt from the recipe of its game from the whole canvas, with tiles from GroundCUA (`--tile-cache`), and
 the results break down by `icon_like` and `application` in place of `ui_type` and `group`.
 
-`--adapter <dir>` merges a PEFT LoRA adapter into the model first. `--limit N` takes the first N items of a seeded
+`--adapter <dir or Hub repository>` merges a PEFT LoRA adapter into the model first, and `--model` may itself name
+an adapter, which then stands for its base model with that adapter. Without `--policy`, a model with an adapter
+plays `zoom` and a model without one plays the strongest method we found that needs no training, `click-zoom` with
+two zooms and two looks, so that one command scores the base model and a post-trained one:
+
+    python competition/eval/screenspot_pro.py --model <the base model, or an adapter of it> --out /scratch/ssp-eval/x
+
+`--limit N` takes the first N items of a seeded
 shuffle (of the benchmark, or within each application of an episodes file with the applications taken in turn), and
 `--ids <file>` the items a JSON list of ids names (`--write-ids <file>` writes the ids `--limit` takes, and stops).
 Rows go to `<out>/rows-s<seed>.jsonl`, one per item, and a rerun skips the items there; `--shard K/N` plays every Nth
@@ -302,7 +309,6 @@ def load_clicker(model_id: str, processor_id: str, adapter: str | None, attn: st
     env = {"model_commit": hub_commit(model_id)}
     if adapter:
         from peft import PeftModel
-
         from peft.utils import get_peft_model_state_dict, load_peft_weights
 
         model = PeftModel.from_pretrained(model, adapter)
@@ -342,8 +348,9 @@ def hub_commit(repo: str) -> str | None:
     return Path(cached).parent.name if isinstance(cached, str) else None
 
 
-# A policy plays one item: (clicker, screenshot, item, passes, seed) -> {"point": click in screen pixels or None,
-# "calls": [one record per call to the model]}. A record holds at least `point` (screen pixels or None),
+# A policy plays one item. It takes the clicker, the screenshot, the item, the passes and the seed, and returns a
+# dict with `point` (the click in screen pixels, or None) and `calls` (one record per call to the model). A record
+# holds at least `point` (screen pixels or None),
 # `image_tokens`, `seconds` and `stopped`, as `Clicker.look` writes them, and anything else it keeps. Seeds `seed`,
 # `seed + 1`, ... are its calls' seeds. A policy whose one call looks at several views, one per pass, renders them
 # with `game_view(size, path).render(image)` and drives `clicker.model` itself.
@@ -724,12 +731,32 @@ def print_results(results: dict) -> None:
     print(f"cost: {results['cost']}")
 
 
+# The strongest training-free method on our development split: what a model without an adapter plays by default.
+TRAINING_FREE = {"policy": "click-zoom", "depth": 2, "looks": "2"}
+
+
+def resolve_model(model: str, adapter: str | None) -> tuple[str, str | None]:
+    """The model to load and the folder of the adapter to merge into it, or None. `adapter`, and `model` itself, may
+    be a folder or a Hub repository of a PEFT adapter; a `model` that is an adapter stands for its base model."""
+    from huggingface_hub import snapshot_download
+
+    def folder(name: str, patterns=None) -> Path:
+        return Path(name) if Path(name).is_dir() else Path(snapshot_download(name, allow_patterns=patterns))
+
+    if adapter:
+        return model, str(folder(adapter))
+    config = folder(model, ["adapter_config.json"]) / "adapter_config.json"
+    if not config.exists():
+        return model, None
+    return json.loads(config.read_text())["base_model_name_or_path"], str(folder(model))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--model", help="hub id or local path")
+    parser.add_argument("--model", help="hub id or local path, of a model or of a PEFT adapter of one")
     parser.add_argument("--processor", help="hub id or local path of the processor (default: --model)")
-    parser.add_argument("--adapter", help="a PEFT LoRA adapter directory, merged into the model")
-    parser.add_argument("--policy", choices=sorted(POLICIES))
+    parser.add_argument("--adapter", help="a PEFT LoRA adapter (a folder or a Hub repository), merged into the model")
+    parser.add_argument("--policy", choices=sorted(POLICIES), help="default: zoom with an adapter, click-zoom without")
     parser.add_argument("--data", default="screenspot-pro", help="screenspot-pro, or a training-set episodes file")
     parser.add_argument("--tile-cache", help="the Hugging Face cache of the GroundCUA tiles, with --data <file>")
     parser.add_argument("--passes", type=int, default=3, help="passes through the looped layers in every call")
@@ -767,8 +794,13 @@ def main() -> None:
     if args.report:
         report(out, items, args.seeds, source.keys)
         return
-    if not (args.model and args.policy):
-        raise SystemExit("--model and --policy are needed to play")
+    if not args.model:
+        raise SystemExit("--model is needed to play")
+    args.model, args.adapter = resolve_model(args.model, args.adapter)
+    if args.policy is None:
+        for key, value in ({"policy": "zoom"} if args.adapter else TRAINING_FREE).items():
+            setattr(args, key, value)
+        print(f"policy: {args.policy} (the model has {'an' if args.adapter else 'no'} adapter)", flush=True)
     options = {key: getattr(args, key) for key in OPTIONS.get(args.policy, ())}
     play = functools.partial(POLICIES[args.policy], **options)
     config = {"model": args.model, "processor": args.processor or args.model, "adapter": args.adapter,

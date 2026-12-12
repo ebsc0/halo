@@ -347,11 +347,11 @@ def play_zoom(script, size=(3840, 2160), box=(1000, 1000, 1028, 1028), **options
 def test_the_game_limits_the_first_token():
     size = (3840, 2160)
     whole = ssp.zoom_limits(size, (), 1, 1, None, None)
-    assert ssp.SIDES <= whole.forbidden and not ssp.ZOOMS & whole.forbidden and "=" not in whole.forbidden
+    assert whole.forbidden >= ssp.SIDES and not ssp.ZOOMS & whole.forbidden and "=" not in whole.forbidden
     assert whole.allowed is None and whole.stop_after == ssp.MOVES
     assert ssp.zoom_limits(size, (5,), 1, game.MAX_PASSES, None, None).forbidden == ssp.MOVES  # the last pass clicks
     deepest = (1,) * game.max_depth(size)
-    assert ssp.ZOOMS <= ssp.zoom_limits(size, deepest, 1, 2, None, None).forbidden
+    assert ssp.zoom_limits(size, deepest, 1, 2, None, None).forbidden >= ssp.ZOOMS
     sideways = ssp.zoom_limits(size, (5,), 1, 2, 3, None).forbidden
     assert sideways & ssp.SIDES == {"E", "C"}  # not the current window, not back to the one just left
     assert "=" in ssp.zoom_limits(size, (5,), ssp.MAX_LOOKS, 4, None, None).forbidden
@@ -359,7 +359,7 @@ def test_the_game_limits_the_first_token():
     assert early.allowed == ssp.MOVES and "=" not in early.forbidden  # before its second look: no click
     at_it = ssp.zoom_limits(size, (5,), 2, 3, None, 2)
     assert "=" in at_it.forbidden and at_it.allowed is None  # at its second look: a click or a move, no third look
-    assert ssp.ZOOMS | ssp.SIDES <= ssp.zoom_limits(size, (5,), 1, 4, None, 3).forbidden  # 4 + 3 passes > 6
+    assert ssp.zoom_limits(size, (5,), 1, 4, None, 3).forbidden >= ssp.ZOOMS | ssp.SIDES  # 4 + 3 passes > 6
 
 
 def test_zoom_plays_the_teachers_moves_and_hits():
@@ -518,3 +518,14 @@ def test_click_zoom_can_forbid_the_move_tokens_of_a_trained_model():
                                         forbid_moves=True)
     assert all(seen["first"].forbidden == ssp.MOVES and seen["first"].allowed is None for seen in clicker.seen)
     assert ssp.hit(played["point"], box) and len(clicker.seen) == 3
+
+
+def test_a_model_that_is_an_adapter_stands_for_its_base(tmp_path):
+    adapter = tmp_path / "adapter"
+    adapter.mkdir()
+    (adapter / "adapter_config.json").write_text(json.dumps({"base_model_name_or_path": "some/base"}))
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    assert ssp.resolve_model(str(adapter), None) == ("some/base", str(adapter))
+    assert ssp.resolve_model(str(plain), None) == (str(plain), None)
+    assert ssp.resolve_model(str(plain), str(adapter)) == (str(plain), str(adapter))
