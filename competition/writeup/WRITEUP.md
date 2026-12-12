@@ -2,7 +2,7 @@
 
 Team lead: @ebsc0
 
-An entry for the White Circle Halo Competition, track `ft-inkling`. Code, model and data: [[links at publishing]].
+An entry for the White Circle Halo Competition, track `ft-inkling`. [Code](https://github.com/ebsc0/halo/tree/work/competition), [model](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora), [training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) and [raw labels](https://huggingface.co/datasets/ebsco/groundcua-action-phrases-raw).
 
 ## Result
 
@@ -160,32 +160,51 @@ Over all five attempts the model hit 31 of 41 steps. The untrained model, asked 
 
 {{img:demo-wireshark-step7.jpg|A step in Wireshark. The yellow and orange frames are the windows the model zoomed into, the inset is the last view as the model saw it, and the blue square is the untrained model's click.}}
 
+## Related work
+
+Zooming at test time with no training is known to help GUI grounding: ZoomClick ([2512.05941](https://arxiv.org/abs/2512.05941)) and UI-Zoomer ([2604.14113](https://arxiv.org/abs/2604.14113)) crop and ask again. My training-free baseline is of that kind. Learned search is also known: DeepEyes ([2505.14362](https://arxiv.org/abs/2505.14362)) and ViGoRL ([2505.23678](https://arxiv.org/abs/2505.23678)) train zooming into a model's written reasoning with reinforcement learning, GUI-C² ([2605.30884](https://arxiv.org/abs/2605.30884)) trains coarse-to-fine cropping for grounding, and ReLaViS ([2610.05185](https://arxiv.org/abs/2610.05185)) makes the search a recurrent process in latent space. InnerZoom ([2606.30084](https://arxiv.org/abs/2606.30084)) and GUI-Actor ([2506.03143](https://arxiv.org/abs/2506.03143)) go the other way and ground in one forward.
+
+What is specific here is the model. It has a loop it can run more than once, so a move can ask for more passes on the same pixels as well as for other pixels, and every move is one token of the unchanged model with no reasoning text. I ran none of the methods above, so the numbers in this writeup compare ways of using one checkpoint and are not a ranking against them.
+
 ## Limits
 
-- The model after training is below the same checkpoint's reported score with written reasoning, and the adapter removes that mode. With the adapter and reasoning switched on, the model opened no thinking block on 40 of 40 benchmark items, a quarter of its answers were move tokens, and it hit 14. A probe of 16 prompts that are not clicks (`competition/eval/regression_probe.py`) found the knowledge intact and the habit changed: 14 right answers, a thinking block on one prompt of 16, one reply that was the move token `=`, and one misspelling on a prompt that the base model got right with reasoning. The base model opened a thinking block on all 16 and ran out of the probe's 64 tokens on 6, so its count is not comparable. Sixteen prompts are a spot check.
+- The model after training is below the same checkpoint's reported score with written reasoning, and the adapter removes that mode. With the adapter and reasoning switched on, the model opened no thinking block on 40 of 40 benchmark items, a quarter of its answers were move tokens, and it hit 14.
+- A probe of 16 prompts that are not clicks (`competition/eval/regression_probe.py`) found the knowledge intact and the habit changed: 14 right answers, a thinking block on one prompt of 16, one reply that was the move token `=`, and one misspelling on a prompt that the base model got right with reasoning. The base model opened a thinking block on all 16 and ran out of the probe's 64 tokens on 6, so its count is not comparable. Sixteen prompts are a spot check.
 - One training run stands behind each number. No setting was repeated with another seed.
 - The development split comes from the same source as the training data. It ranked the supervised models in the order the benchmark later confirmed for the one model I ran there, and it misjudged reinforcement learning.
 - About 4% of the kept instructions are wrong, estimated from 175 graded phrases.
 - Deep views are magnified up to four times, so the model clicks on blurred pixels there.
 - I measured ScreenSpot-Pro and my development split only.
 
+## What I would change next
+
+- The first zoom is the bottleneck: it loses the target on 18% of benchmark items, and perfect zooms would add 16 points. More training games on dense, full-size screens, and a first move that may keep two candidate windows, aim at that.
+- Reinforcement learning needs a comparison that a state's value does not swamp. Scoring an answer against the mean reward of its own kind in its own state fixed the collapse but left little signal in 3,000 games. More games per state, or online rollouts when Halo supports them for this family, would test whether there is any.
+- The adapter should keep the reasoning mode. Mixing rows with reasoning into training, or loading the adapter only for click prompts, would keep both.
+
 ## How to reproduce
 
 All commands run from the root of the checkout inside Halo's image `public.ecr.aws/whitecircle/halo:hopper-1.3.0` on one GPU with at least 64 GB.
 
 ```bash
-# The trained model on ScreenSpot-Pro (about 35 minutes on an H200 with two shards)
-python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research \
-  --adapter <adapter> --policy zoom --looks model --moves greedy --click greedy --seeds 1 --out /tmp/ssp-trained
+# The post-trained model on ScreenSpot-Pro: about 60 minutes on one H200 (--shard K/N splits the items)
+python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out /tmp/ssp-eval/crop-game
 
-# The base model: one look at full size, and the training-free zoom
+# The base model with the training-free zoom: the same command, about 110 minutes
+python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research --seeds 1 --out /tmp/ssp-eval/base
+
+# The base model's one look at full size, three sampled seeds
 python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research \
-  --policy full --passes 3 --seeds 3 --out /tmp/ssp-full
-python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research \
-  --policy click-zoom --depth 2 --looks 2 --seeds 3 --out /tmp/ssp-rival
+  --policy full --passes 3 --seeds 3 --out /tmp/ssp-eval/full
+
+# Training: the data (19 GB of images under /mnt/halo), then the two rounds, about 14 hours on one H200
+python competition/data/fetch_dataset.py
+python competition/train/sft_views.py competition/train/varloop-views-lora.yaml --report_to=none
+python competition/train/sft_views.py competition/train/varloop-views-lora-round2.yaml --report_to=none \
+  --init_adapter=/mnt/halo/runs/varloop-views-lora/checkpoint-2627
 ```
 
-The data, the training and the reinforcement-learning runs are rebuilt by the scripts under `competition/data` and `competition/train`; `competition/data/LOG.md` and `competition/zoom/LOG.md` give each step with its numbers.
+The evaluation command needs no token and installs nothing. Named as `--model`, an adapter plays the crop game and the base model plays the training-free zoom, both greedily. The labels, the games and the reinforcement-learning runs are rebuilt by the scripts under `competition/data` and `competition/train`; `competition/data/LOG.md` and `competition/zoom/LOG.md` give each step with its numbers, and `competition/artifacts` holds the logs and the per-item results of every run cited here.
 
 ## Third-party models and datasets
 
@@ -206,12 +225,13 @@ Thirteen other models wrote phrases in the labelling pilot only; `competition/da
 
 | Platform | What ran there | How much |
 |---|---|---|
-| Modal | the base model's measurements, the rank-16 training run, the first labelling jobs | [[pending]] |
-| Hugging Face Jobs, buckets and Hub | both rounds of the rank-64 training, the evaluations, the games and training of reinforcement learning; storage of data and checkpoints | [[pending]] |
-| NVIDIA Brev | evaluations on an H200 [[pending]] | [[pending]] |
+| Modal | the base model's measurements, the rank-16 training run, the labelling and training-set jobs, a storage volume | about $200 of credits, H200 at about $6.10 an hour |
+| Hugging Face Jobs, buckets and Hub | both rounds of the rank-64 training, the evaluations up to Dec 11, the games and training of reinforcement learning; storage of data, checkpoints, model and datasets | $150 of credits, H200 at $5.00 an hour |
+| NVIDIA Brev | the evaluations of Dec 12, the demo's model server, the with-reasoning check and the probe of ordinary prompts | [[brev amount]], H200 at $6.48 an hour |
 | Meta Model API | Muse Ember 1.1 wrote 120,183 instruction phrases | free tier |
-| OpenRouter | Jev scored every phrase; Gemini 4 Neon and four writers in the pilot | [[pending]] |
-| Nebius Token Factory | nine open models wrote phrases in the pilot | [[pending]] |
+| OpenRouter | Jev scored every phrase ($6.09); Gemini 4 Neon and four writers in the pilot; Inkling-2-Mini with reasoning on the benchmark | about $20 |
+| Nebius Token Factory | nine open models wrote phrases in the pilot of 200 elements | not recorded, a pilot only |
+| Daytona | the desktop sandbox of the demo, and a CPU sandbox that packed the dataset | under $1 |
 | Weights & Biases | training curves | free tier |
 
 The work was done with coding agents in the pi harness: Claude Fable 5.2 as the lead, and Claude Opus 5.5, GPT 6.2 Astra, GPT 6.2 Sol, Gemini 4 Neon and DeepSeek V4.1 Flash as teammates for search, review, data and evaluation code.
