@@ -2,6 +2,7 @@
 the summary. No model, GPU or benchmark is needed. `pytest competition/eval/test_screenspot_pro.py`"""
 
 import json
+from types import SimpleNamespace
 
 import pytest
 import screenspot_pro as ssp
@@ -20,8 +21,10 @@ class MarkerClicker(ssp.Clicker):
         super().__init__(None, None, None)
         self.seen = []
 
-    def answers(self, image, instruction, passes, seed, first=None, n=1, sample=None):
-        return [self.answer(image, instruction, passes, seed, first) for _ in range(n)]
+    def answers(self, image, instruction, passes, seed, first=None, n=1, sample=None, **options):
+        replies = [self.answer(image, instruction, passes, seed, first) for _ in range(n)]
+        self.seen[-1]["options"] = options
+        return replies
 
     def answer(self, image, instruction, passes, seed, first=None):
         self.seen.append({"size": image.size, "passes": passes, "seed": seed, "first": first})
@@ -79,15 +82,96 @@ def test_the_full_view_is_the_whole_screen_within_4096_pixels(size):
 
 @pytest.mark.parametrize("policy, size, box", [("single", (3840, 2160), (1000, 600, 1060, 640)),
                                                ("full", (5120, 2880), (4000, 2500, 4030, 2520)),
-                                               ("oracle-zoom", (3840, 2160), (1000, 1000, 1028, 1028))])
+                                               ("oracle-zoom", (3840, 2160), (1000, 1000, 1028, 1028)),
+                                               ("think", (5120, 2880), (4000, 2500, 4030, 2520))])
 def test_a_perfect_clicker_hits_through_each_policy(policy, size, box):
     clicker = MarkerClicker()
     played = ssp.POLICIES[policy](clicker, screen(size, box), item(0, size, box), 3, 100)
     assert ssp.hit(played["point"], box), played
     assert all(seen["passes"] == 3 for seen in clicker.seen)
     assert [seen["seed"] for seen in clicker.seen] == list(range(100, 100 + len(played["calls"])))
-    expected = {"single": game.render_size(size), "full": ssp.full_view(size).shown}.get(policy, game.render_size(size))
+    expected = {"single": game.render_size(size), "full": ssp.full_view(size).shown,
+                "think": ssp.full_view(size).shown}.get(policy, game.render_size(size))
     assert all(seen["size"] == expected for seen in clicker.seen)
+    thinks = {"think": True, "max_new_tokens": ssp.THINK_MAX_NEW_TOKENS} if policy == "think" else {}
+    assert all(seen["options"] == thinks for seen in clicker.seen)
+
+
+@pytest.mark.parametrize("reply, answer, point", [
+    ("<|content_thinking|>Maybe (10, 20), or (30, 40).<|end_message|><|message_model|><|content_text|>(192, 297)"
+     "<|end_message|><|content_model_end_sampling|>", "(192, 297)", (192, 297)),
+    ("<|content_thinking|>x<|end_message|><|message_model|><|content_text|>[12.5, -3]<|content_model_end_sampling|>",
+     "[12.5, -3]", (12.5, -3)),
+    ("<|content_text|>first (1, 2), then ( 3 , 4 )<|end_message|>", "first (1, 2), then ( 3 , 4 )", (3, 4)),
+    ("<|content_thinking|>x<|end_message|><|message_model|><|content_text|>x=7 y=8<|end_message|>", "x=7 y=8", None),
+    ("<|content_thinking|>It is at (5, 6) and the", None, None)])  # cut at the cap inside its thinking
+def test_a_reply_with_reasoning_clicks_on_the_last_point_after_its_thinking(reply, answer, point):
+    assert ssp.think_answer(reply) == (answer, point)
+
+
+def test_a_reply_with_reasoning_is_prompted_and_read_through_a_real_answers_call():
+    torch = pytest.importorskip("torch")
+    vocab = {1: "<|content_thinking|>", 2: "The red button. (9, 9)", 3: "<|end_message|>", 4: "<|message_model|>",
+             5: "<|content_text|>", 6: "(40, 50)", ssp.STOP_ID: "<|content_model_end_sampling|>"}
+    seen = {}
+
+    class Processor:
+        image_token_id = 99
+        tokenizer = SimpleNamespace(pad_token_id=0, decode=lambda ids, **_: "".join(vocab[i] for i in ids))
+
+        def apply_chat_template(self, messages, **options):
+            seen["template"] = options
+            effort = options.get("reasoning_effort", 0.9)
+            return f"<|message_system|><|content_text|>Thinking effort level: {effort}<|end_message|><|message_user|>"
+
+        def __call__(self, images, text, return_tensors):
+            seen["prompt"] = text[0]
+            return {"input_ids": torch.tensor([[7, 99, 99, 8]] * len(text)), "pixel_values": torch.zeros(len(text), 3)}
+
+    class TextModel(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.layers = torch.nn.ModuleList(torch.nn.Identity() for _ in range(4))
+            self.config = SimpleNamespace(num_hidden_layers=4, loop_layer_index_start=1, loop_layer_index_end=3)
+
+    class Model:
+        device, dtype = "cpu", torch.float32
+
+        def generate(self, input_ids, pixel_values, max_new_tokens, **options):
+            seen["max_new_tokens"] = max_new_tokens
+            reply = [1, 2, 3, 4, 5, 6, ssp.STOP_ID][:max_new_tokens]
+            order = [0, *[1, 2] * text_model.config.loop_num_passes, 3]  # the layers one forward calls
+            for _ in reply:
+                for n in order:
+                    text_model.layers[n](input_ids)
+            return torch.cat([input_ids, torch.tensor([reply] * len(input_ids))], 1)
+
+    text_model = TextModel()
+    clicker = ssp.Clicker(Model(), Processor(), text_model)
+    reply = clicker.answer(Image.new("RGB", (80, 40)), "press it", 3, 0)
+    assert seen["template"] == {"tokenize": False, "reasoning_effort": "none"} and seen["prompt"].endswith(ssp.PREFILL)
+    assert seen["max_new_tokens"] == ssp.MAX_NEW_TOKENS and "no_answer" not in reply
+    reply = clicker.answers(Image.new("RGB", (80, 40)), "press it", 3, 0, think=True, max_new_tokens=100)[0]
+    assert seen["template"] == {"tokenize": False} and seen["prompt"].endswith("<|message_user|>" + ssp.THINK_PREFILL)
+    assert seen["max_new_tokens"] == 100 and reply["effort"] == "0.9"
+    assert (reply["point"], reply["text"], reply["no_answer"], reply["stopped"], reply["new_tokens"]) == (
+        (40, 50), "(40, 50)", False, True, 7)
+    cut = clicker.answers(Image.new("RGB", (80, 40)), "press it", 3, 0, think=True, max_new_tokens=3)[0]
+    assert (cut["point"], cut["no_answer"], cut["stopped"], cut["new_tokens"]) == (None, True, False, 3)
+
+
+def test_the_summary_counts_the_length_and_the_missing_answers_of_replies_with_reasoning():
+    def row(n, point, tokens):
+        call = {"point": point, "stopped": point is not None, "new_tokens": tokens, "no_answer": point is None}
+        return {"id": f"a{n}", "ui_type": "text", "group": "Dev", "hit": point is not None, "image_tokens": 10,
+                "seconds": 2.0, "wall_seconds": 2.5, "calls": [call]}
+
+    rows = [row(0, (1, 1), 300), row(1, None, 2048), row(2, (5, 5), 400)]
+    cost = ssp.summarize({0: rows}, 3, ("ui_type", "group"))["cost"]
+    assert cost["no_answer"] == 1 and cost["new_tokens_per_item"] == 916.0 and cost["unstopped_calls"] == 1
+    plain = ssp.summarize({0: [{**row(0, (1, 1), 3), "calls": [{"point": (1, 1), "stopped": True}]}]}, 1,
+                          ("ui_type", "group"))
+    assert "no_answer" not in plain["cost"] and "new_tokens_per_item" not in plain["cost"]
 
 
 def test_oracle_zoom_looks_at_the_teachers_views_and_clicks_on_the_last():

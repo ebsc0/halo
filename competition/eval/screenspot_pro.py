@@ -18,6 +18,10 @@ name; a new one is a function with the signature of `oracle_zoom` and an entry t
   capital A-I steps sideways, `=` looks again, anything else is a click, read as the other policies read theirs. The
   game's limits forbid tokens at the first position (`zoom_limits`); `--looks 1|2|3` clicks after exactly that many
   looks at a view, and `--moves greedy` takes the likeliest allowed move. `--passes` does not apply to it.
+- `think`: the view of `full` with written reasoning, the one exception to the recipe above: the chat template at its
+  default effort (0.9, `high`) and the prefill `<|message_model|>` only, so that the model opens its thinking block,
+  up to `--max-new-tokens` tokens. The click is the last `(x, y)` or `[x, y]` after the block ends; a reply with none,
+  one cut at the cap among them, is a miss and counts as `no_answer`.
 
 On the unmodified Halo 1.3.0 image, on one GPU; it installs nothing and needs no token. From the root of the checkout:
 
@@ -71,6 +75,9 @@ MAX_NEW_TOKENS = 24
 PROMPT = ("Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to "
           "click, as (x, y).")
 PREFILL = "<|message_model|><|content_text|>"  # opens the answer, so the model writes no reasoning
+THINK_PREFILL = "<|message_model|>"  # opens the reply only: the model writes its thinking block, then its answer
+THINK_MAX_NEW_TOKENS = 2048
+ANSWER_POINT = re.compile(r"[(\[]\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*[)\]]")  # (x, y) or [x, y]
 # The recipe is eager. The second, Halo's patches and kernel for the prefill (decoding stays eager), changed 24 of
 # 50 replies against eager on the same seeds and was no faster at about 1,000 tokens: for experiments only.
 ATTENTION = ("eager", "inkling2_relative_flex")
@@ -164,6 +171,17 @@ def parse_point(text: str):
     return tuple(numbers) if len(numbers) == 2 else None
 
 
+def think_answer(reply: str) -> tuple[str | None, tuple | None]:
+    """The answer of a reply with reasoning, as `tokenizer.decode` writes it with its special tokens: the text after
+    the thinking block ends (its first `<|content_text|>`), and the last `(x, y)` or `[x, y]` in it. (None, None) when
+    the reply never gets past its thinking, as when it is cut at the cap."""
+    if "<|content_text|>" not in reply:
+        return None, None
+    text = re.sub(r"<\|[a-z_]+\|>", " ", reply.split("<|content_text|>", 1)[1]).strip()
+    found = ANSWER_POINT.findall(text)
+    return text, (tuple(float(v) for v in found[-1]) if found else None)
+
+
 def hit(point, box) -> bool:
     return point is not None and box[0] <= point[0] <= box[2] and box[1] <= point[1] <= box[3]
 
@@ -201,14 +219,19 @@ class Clicker:
         return self.answers(image, instruction, passes, seed, first)[0]
 
     def answers(self, image: Image.Image, instruction: str, passes: int, seed: int, first: FirstToken | None = None,
-                n: int = 1, sample: bool | None = None) -> list[dict]:
+                n: int = 1, sample: bool | None = None, think: bool = False,
+                max_new_tokens: int = MAX_NEW_TOKENS) -> list[dict]:
         """`n` answers to one prompt, drawn in one batch of `n` identical rows; `sample` overrides the clicker's own
-        choice of sampling or argmax for this call."""
+        choice of sampling or argmax for this call. With `think` the model writes its reasoning first (policy
+        `think`), up to `max_new_tokens` tokens in all."""
         import torch
 
         text = PROMPT.format(instruction=instruction, w=image.width, h=image.height)
         messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": text}]}]
-        prompt = self.processor.apply_chat_template(messages, tokenize=False, reasoning_effort="none") + PREFILL
+        if think:  # the template's default effort
+            prompt = self.processor.apply_chat_template(messages, tokenize=False) + THINK_PREFILL
+        else:
+            prompt = self.processor.apply_chat_template(messages, tokenize=False, reasoning_effort="none") + PREFILL
         enc = self.processor(images=[image] * n, text=[prompt] * n, return_tensors="pt")
         tokens = int((enc["input_ids"][0] == self.processor.image_token_id).sum())
         enc = {k: v.to(self.model.device) for k, v in enc.items()}
@@ -224,7 +247,7 @@ class Clicker:
         sample = self.sample if sample is None else sample
         with torch.no_grad():
             drawn = {"do_sample": True, "temperature": 1.0, "top_p": 1.0} if sample else {"do_sample": False}
-            out = self.model.generate(**enc, **drawn, max_new_tokens=MAX_NEW_TOKENS, eos_token_id=STOP_ID,
+            out = self.model.generate(**enc, **drawn, max_new_tokens=max_new_tokens, eos_token_id=STOP_ID,
                                       pad_token_id=self.processor.tokenizer.pad_token_id, **hooks)
         seconds = time.time() - started
         calls = self.layer_calls
@@ -233,21 +256,28 @@ class Clicker:
         for row in out[:, enc["input_ids"].shape[1]:].tolist():
             moved = first is not None and tok.decode(row[:1]) in first.stop_after
             ids = row[:1] if moved else row[:row.index(STOP_ID) + 1] if STOP_ID in row else row
-            reply = tok.decode(ids, skip_special_tokens=False).split("<|end_message|>")[0].strip()
-            replies.append({"text": reply[:80], "first": tok.decode(ids[:1]), "point": parse_point(reply),
+            reply = tok.decode(ids, skip_special_tokens=False)
+            if think:
+                answer, point = think_answer(reply)
+                extra = {"no_answer": point is None, "reply_tail": reply[-200:],
+                         "effort": re.search(r"Thinking effort level: ([0-9.]+)", prompt)[1]}
+            else:
+                answer = reply.split("<|end_message|>")[0].strip()
+                point, extra = parse_point(answer), {}
+            replies.append({"text": (answer or "")[:80], "first": tok.decode(ids[:1]), "point": point,
                             "image_tokens": tokens, "new_tokens": len(ids), "stopped": STOP_ID in ids or moved,
-                            "seconds": round(seconds, 3)})
+                            "seconds": round(seconds, 3), **extra})
         return replies
 
     def look(self, image: Image.Image, view: View, instruction: str, passes: int, seed: int,
-             first: FirstToken | None = None) -> dict:
-        return self.looks(image, view, instruction, passes, seed, first)[0]
+             first: FirstToken | None = None, **options) -> dict:
+        return self.looks(image, view, instruction, passes, seed, first, **options)[0]
 
     def looks(self, image: Image.Image, view: View, instruction: str, passes: int, seed: int,
-              first: FirstToken | None = None, n: int = 1, sample: bool | None = None) -> list[dict]:
-        """`answers` on `view` of `image`, each point mapped back to the screen's pixels."""
+              first: FirstToken | None = None, n: int = 1, sample: bool | None = None, **options) -> list[dict]:
+        """`answers` on `view` of `image`, each point mapped back to the screen's pixels; `options` go to `answers`."""
         out = []
-        for reply in self.answers(view.render(image), instruction, passes, seed, first, n, sample):
+        for reply in self.answers(view.render(image), instruction, passes, seed, first, n, sample, **options):
             point = None if reply["point"] is None else view.to_screen(reply["point"])
             out.append({**reply, "shown_point": reply["point"], "point": point,
                         "view": [round(v, 2) for v in view.box], "shown": list(view.shown)})
@@ -431,10 +461,19 @@ def click_zoom(clicker: Clicker, image: Image.Image, item: dict, passes: int, se
             "passes": looks * len(calls), "loop_passes": looks * len(calls), "lost": not calls[-1]["in_view"]}
 
 
+def think(clicker: Clicker, image: Image.Image, item: dict, passes: int, seed: int,
+          max_new_tokens: int = THINK_MAX_NEW_TOKENS) -> dict:
+    """One call on the view of `full` with written reasoning (see the module's docstring)."""
+    call = clicker.look(image, full_view(image.size), item["instruction"], passes, seed, think=True,
+                        max_new_tokens=max_new_tokens)
+    return {"point": call["point"], "calls": [call]}
+
+
 POLICIES: dict[str, Policy] = {"single": one_look(game_view), "full": one_look(full_view), "oracle-zoom": oracle_zoom,
-                               "zoom": zoom, "click-zoom": click_zoom}
+                               "zoom": zoom, "click-zoom": click_zoom, "think": think}
 DIAGNOSTICS = {"oracle-zoom"}  # policies that read the true box
-OPTIONS = {"zoom": ("looks", "moves_by"), "click-zoom": ("looks", "depth", "forbid_moves")}  # keywords from the CLI
+OPTIONS = {"zoom": ("looks", "moves_by"), "click-zoom": ("looks", "depth", "forbid_moves"),
+           "think": ("max_new_tokens",)}  # keywords from the CLI
 
 
 @dataclass(frozen=True)
@@ -626,6 +665,9 @@ def summarize(rows_by_seed: dict[int, list[dict]], n_items: int, keys: tuple[str
         "calls_per_item": round(len(calls) / len(rows), 3),
         "unparsed_calls": sum(call["point"] is None and call.get("move", "click") == "click" for call in calls),
         "unstopped_calls": sum(not call["stopped"] for call in calls)}
+    if any("no_answer" in call for call in calls):  # a policy with written reasoning: its length and its misses
+        cost["new_tokens_per_item"] = round(statistics.mean(sum(c["new_tokens"] for c in r["calls"]) for r in rows), 1)
+        cost["no_answer"] = sum(call.get("no_answer", False) for call in calls)
     games = [row for row in rows if "moves" in row]
     if games:  # a policy that plays the game: where its misses come from, and what it played
         cost["game"] = {
@@ -695,6 +737,8 @@ def main() -> None:
                         help="zoom: looks at a view before a click; click-zoom: passes of each of its calls")
     parser.add_argument("--depth", type=int, default=1, help="click-zoom: zooms before the click it scores")
     parser.add_argument("--forbid-moves", action="store_true", help="click-zoom: no call may start with a move token")
+    parser.add_argument("--max-new-tokens", type=int, default=THINK_MAX_NEW_TOKENS,
+                        help="think: the cap on the tokens of a reply, its reasoning and its answer")
     parser.add_argument("--moves", dest="moves_by", choices=("sample", "greedy"), default="sample",
                         help="zoom: how the first token, the move, is chosen")
     parser.add_argument("--click", choices=("sample", "greedy"), default="sample",
@@ -730,7 +774,8 @@ def main() -> None:
     config = {"model": args.model, "processor": args.processor or args.model, "adapter": args.adapter,
               "policy": args.policy, "options": options,
               "passes": None if args.policy in ("zoom", "click-zoom") else args.passes,
-              "attn": args.attn, "click": args.click, "prompt": PROMPT, "prefill": PREFILL,
+              "attn": args.attn, "click": args.click, "prompt": PROMPT,
+              "prefill": THINK_PREFILL if args.policy == "think" else PREFILL,
               "dataset": source.name, "dataset_revision": source.revision}
     out.mkdir(parents=True, exist_ok=True)
     saved = out / "config.json"
