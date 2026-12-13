@@ -46,7 +46,7 @@ def trace():
                      f'<div class="detail"><span>{int(w):,} × {int(h):,} px</span>{description}</div></div>')
     return ('<figure class="replay"><fieldset><legend>Wireshark · Step 7 of 8</legend>'
             f'<div class="request">“{escape(step["say"])}”</div><div class="tabs">{"".join(tabs)}'
-            f'{"".join(panes)}</div></fieldset><figcaption>Select a call to inspect its input and answer. '
+            f'{"".join(panes)}</div></fieldset><figcaption>Select a step to see what the model saw. '
             'The blue box marks the next crop. The outline and click marker were added for this replay. '
             f'Four calls, five loop passes, {answer["seconds"]:.2f} seconds of generation.</figcaption></figure>')
 
@@ -110,11 +110,25 @@ def video():
 FIGURES = {"trace": trace, "errors": errors, "rl": rl, "video": video}
 
 
+def appendix(body):
+    """Turn the appendix headings into native disclosure controls, keeping their fragment links."""
+    marker = '<h2 id="technical-appendix">'
+    story, heading, rest = body.partition(marker)
+    sections = re.split(r'<h3 id="([^"]+)">([^<]+)</h3>', rest)
+    if not heading or len(sections) == 1:
+        raise ValueError("expected a technical appendix with third-level headings")
+    panels = [story, heading, sections[0]]
+    for anchor, title, contents in zip(sections[1::3], sections[2::3], sections[3::3], strict=True):
+        panels.append(f'<details id="{anchor}"><summary><h3>{title}</h3></summary>{contents}</details>')
+    return "".join(panels)
+
+
 def main():
     source = (HERE / "WRITEUP.md").read_text()
     title = source.splitlines()[0].removeprefix("# ")
     body = markdown.markdown(source, extensions=["tables", "fenced_code", "toc"])
     body = re.sub(r"<p>\{\{(\w+)\}\}</p>", lambda m: FIGURES[m[1]](), body)
+    body = appendix(body)
     if "{{" in body or "[[" in body:
         raise ValueError("unfinished article markup")
     for file in re.findall(r'(?:src|poster)="(media/[^"]+)"', body):
@@ -131,7 +145,19 @@ def main():
 <style>{style}</style></head>
 <body><main><header><a href="https://whitecircle.com/halo/competition">Halo Competition</a>
 <span>December 2026</span></header><article>{body}</article>
-<footer><a href="#learning-where-to-look">Back to the top ↑</a></footer></main></body></html>'''
+<footer><a href="#learning-where-to-look">Back to the top ↑</a></footer></main>
+<script>
+function reveal() {{
+  const target = document.getElementById(location.hash.slice(1));
+  const section = target?.closest("details");
+  if (section) {{
+    section.open = true;
+    target.scrollIntoView();
+  }}
+}}
+window.addEventListener("hashchange", reveal);
+reveal();
+</script></body></html>'''
     (HERE / "index.html").write_text(page)
     print(f"index.html: {len(page.encode()):,} bytes")
 

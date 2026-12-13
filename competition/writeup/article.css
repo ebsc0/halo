@@ -21,7 +21,19 @@ h3 { margin: 2.4rem auto .7rem }
 p { text-wrap: pretty; margin-block: .95rem }
 article > p:first-of-type, article > p:has(a[href="#demo"]) { color: var(--quiet); font-size: .85rem; margin-top: .4rem }
 article > p:nth-of-type(2) { font: 400 1.45rem/1.38 var(--serif); margin-top: 1.85rem; color: var(--ink) }
-article > p:nth-of-type(3) { font-size: 1.11rem }
+details { border-top: 1px solid var(--rule); scroll-margin-top: 1rem }
+details:last-child { border-bottom: 1px solid var(--rule) }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.12rem 0; cursor: pointer; list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+"; font: 1.45rem var(--sans); color: var(--quiet) }
+details[open] > summary::after { content: "−" }
+summary:hover::after, summary:focus-visible::after { color: var(--ink) }
+summary h3 { font-size: 1.36rem; margin: 0 }
+details[open] { padding-bottom: 1rem }
+details > p, details > h4 { max-width: 708px; margin-inline: auto }
+details > h4 { color: var(--ink); margin-top: 1.6rem }
+details > p { font-size: .95rem }
+#technical-appendix + p { margin-bottom: 1.8rem }
 article > p:has(a[href="#demo"]) a { display: inline-block; margin: 0 .22rem .12rem; color: var(--ink) }
 article > p:has(a[href="#demo"]) a:first-child { margin-left: 0 }
 a { color: inherit; text-underline-offset: .18em; text-decoration-color: #666; text-decoration-thickness: 1px }
@@ -95,7 +107,9 @@ legend { font: .78rem var(--sans); padding: 0 .45rem; color: var(--quiet); lette
   strong, a, article > p:has(a[href="#demo"]) a { color: black }
   code, .tabs input:checked + label { background: #eee; color: black }
   .key, .stack, svg { print-color-adjust: exact }
-  h2, h3 { break-after: avoid }
+  h2, h3, summary { break-after: avoid }
+  details::details-content { display: block; content-visibility: visible }
+  summary::after { display: none }
   figure, tr { break-inside: avoid }
   pre { white-space: pre-wrap }
 }
