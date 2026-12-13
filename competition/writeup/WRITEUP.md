@@ -4,51 +4,55 @@ Team lead: @ebsc0 · White Circle Halo Competition · `ft-inkling`
 
 I taught a model to zoom in. Then I asked it to find the zoom button.
 
-Try stepping through the four replies. Watch the little magnifying glasses in the toolbar.
+Step through the four replies and watch the magnifying glasses in the toolbar.
 
 {{trace}}
 
-Of the three magnifying glasses, the model needed the one with a plus sign. Its first two answers, `1` and `2`, picked the upper left of the screen and then the top middle of that crop.
+The model needed the one with a plus sign. Its first reply, `1`, picked the upper left of the screen. Its second, `2`, picked the top middle of that crop. By then, all three magnifying glasses were in view.
 
-But look at the third reply, `=`. By then the model had the right piece of the toolbar in front of it. It asked to look at the *same pixels* again. Then it clicked.
+Then came `=`, the move for "let me look at this again." The model took another pass over the same pixels before giving me coordinates.
 
-I wanted an answer fast enough to use while sitting at my desk. How often could the model get a click right in about two seconds?
-
-On ScreenSpot-Pro, a benchmark of desktop tasks, the model I trained with Halo hit **60.85%** of the targets in **2.03 seconds** per instruction. The best zoom trick I tried without training hit 52.81% in 3.81 seconds. Both answered directly, without writing out their reasoning.
+Each of those replies takes time. How often could I get the right click in the couple of seconds I'd be willing to wait for one?
 
 [Code](https://github.com/ebsc0/halo/tree/work/competition) · [Adapter](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora) · [Training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) · [Predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts) · [Video](#demo) · [Reproduce](#reproduce)
 
-## Why look twice?
+## A guess is good enough to zoom
 
-The median icon on ScreenSpot-Pro is 28 pixels across. The model reads a 40 by 40 pixel patch as one image token. And I still have to shrink the screenshot to fit about 960 tokens. Imagine trying to tell a plus from a minus at that size.
+On [ScreenSpot-Pro](https://huggingface.co/datasets/likaixin/ScreenSpot-Pro), a benchmark of desktop tasks, the median icon is 28 pixels across. [Thinking Machines' TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research), the model I used, reads a 40 by 40 pixel patch as one image token. Shrink the screen to fit about 960 tokens and the difference between a plus and a minus gets awfully small.
 
-I picked [Thinking Machines' TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research) because you can run its middle 12 layers more than once. I could let the model zoom in for more detail or take another pass through those layers to make sense of what's already there.
+But you don't have to see the plus sign to find the toolbar.
 
-My first attempt went badly. I passed information from the whole screen into the loop as the model saw each new crop. Even when I gave it the correct crops, it hit just 20 of 145 targets. Showing it only the last crop for a single pass got 99.
+I asked the original model where it would click, zoomed into the window closest to its guess and asked again. Even a guess on the wrong magnifying glass could bring the right one into focus.
 
-So I made the model start fresh whenever the picture changed. That left a useful job for `=`: take another pass when the picture *doesn't* change.
+After two zooms, I counted a hit if the third click landed inside the target's box. That worked 52.81% of the time, but generation took 3.81 seconds per instruction on one H200. I was waiting for three pairs of coordinates when all I needed from the first two was a rough location.
 
-## Teaching it to play
+What if I taught it to just name the window?
 
-I turned a click into a short game. Pick one of nine overlapping windows, move sideways if you've gone astray, look again, or click. You get six calls. By the last one you have to give coordinates.
+## Teaching the model to play
 
-Training needed examples of what to do at each turn. I started with [GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA), which gives me screenshots and boxes around controls. A box labelled "Bold" is a start, but a person might ask "make the text bold." I used Muse Ember to write requests like that and Jev to check whether they fit the control.
+I gave the model nine overlapping windows to choose from in each view. A single digit picks one. The model can also step sideways to recover from a bad zoom, ask for another look with `=`, or finish with a click. It gets six calls at most.
 
-A simple teacher knew the right box and could work out a path to it. I sometimes started it in the wrong window on purpose. Otherwise, where would the model ever see an example of how to get back?
+I picked this model because it can run its middle 12 layers more than once. A zoom gives it more detail. Another pass gives it more time to work with the detail it has.
 
-I used Halo to train a rank-64 LoRA adapter, a small set of extra weights, on 69,529 of those decisions. The two supervised rounds took about 14 hours on one H200. Partway through the first round my Modal credit ran out, so I picked up from the last saved checkpoint on Hugging Face Jobs.
+I tried carrying information from one crop into the next through that loop. Even with the correct crops, the untrained model hit just 20 of 145 targets. A single pass on the last crop alone got 99. So each new crop starts fresh, and I save the loop for repeat looks at the same picture.
 
-## Did it learn where to look?
+To teach those moves, I used [GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA) screenshots with boxes around the controls. Muse Ember turned labels like "Bold" into requests like "make the text bold." Jev checked whether each request fit the control.
 
-To give the original model a fair shot, I let it zoom too. I asked where it would click, picked the window closest to its guess and asked again. After two zooms I took the third click as its answer.
+A teacher that knew the right box could then play out a path to it. I sometimes started the teacher in the wrong window on purpose. Otherwise, where would the model see an example of how to get back?
 
-On all 1,581 ScreenSpot-Pro instructions, the trained model got 270 right that this baseline missed. It also got 143 wrong that the baseline got right. That works out to 127 extra hits.
+I used Halo to train a small set of extra weights, a rank-64 LoRA adapter, on 69,529 decisions from those games. The two rounds of supervised training took about 14 hours on one H200.
+
+## What made the clicks better?
+
+On all 1,581 ScreenSpot-Pro instructions, the trained model playing the game hit **60.85%** of the targets in **2.03 seconds** per instruction. It hit 270 targets my original zoom trick missed and missed 143 the original got right. The net gain was 127 hits.
+
+I went back through the misses to see where those 127 came from.
 
 {{errors}}
 
-I went back through the misses. The baseline had cropped out some or all of the target in 518 of them. For the trained model that fell to 397. That accounts for 121 of the 127 extra hits. When the whole target was visible, the number of misses fell by just six.
+Misses where the final crop cut off some or all of the target fell from 518 to 397. That's 121 fewer misses. When the whole target was in view, the difference was just six.
 
-But I'd changed two things at once. I'd trained the model *and* given it a new way to zoom. What if I put the trained model back under the old rules?
+Did the model need its new moves to get those extra hits? To find out, I put the trained model back under the old rule, right down to writing out all three pairs of coordinates.
 
 | Model and zoom rule | Hit rate | Time per item |
 |---|---:|---:|
@@ -56,43 +60,53 @@ But I'd changed two things at once. I'd trained the model *and* given it a new w
 | Trained, two fixed zooms | 61.92% | 3.60 s |
 | Trained, chooses its own moves | 60.85% | 2.03 s |
 
-The old rule actually got the highest score. With the zoom rule held fixed, training added 9.11 percentage points. Even on the first guess, before either model had zoomed, the trained one hit 123 more targets on exactly the same pixels.
+The old rule got the highest score. With the rule held fixed, training added 9.11 percentage points. Before either model zoomed, the trained one already hit 123 more targets on exactly the same pixels.
 
-I'd still use the game for an interactive demo. It averaged 11 output tokens instead of 25 because it could say `1` instead of writing a pair of coordinates. That saved about a second and a half per click. The difference in accuracy between the two trained versions was small enough that I wouldn't bet on which would win on another set of apps.
+I'd still use the game at my desk. The model wrote about 11 tokens per instruction instead of 25, saving a second and a half per click. The fixed rule got 17 more hits, but the [comparison](#fixed-zooms-and-other-controls) was close enough that I wouldn't bet on which would win on another set of apps.
 
-For all three rows I picked the most likely next token and timed generation on one H200. If you try this yourself, stick with that setting. Sampling the moves and clicks at temperature 1 dropped the game to 50.71%, below the sampled baseline of 51.72%.
+### When does the gain hold up?
 
-I also checked how much the wording mattered. I used public benchmark statistics to shape the training data, and some short requests turn up in both sets. On the 1,418 instructions without a close text match, the game still gained 6.98 points over the baseline. The [overlap checks](#overlap) cover screenshots too.
+I asked both models to answer directly, without writing out their reasoning. The base model's card reports 72% under different conditions. I haven't beaten that.
 
-## Then I tried reinforcement learning
+I picked the most likely next token at each step. When I sampled at temperature 1 instead, the game fell to 50.71%, below the sampled baseline of 51.72%.
 
-I let the supervised model play 3,000 games and used Halo's offline GRPO trainer to learn from the results. A click inside the box earned one point. A miss earned zero.
+I used public benchmark statistics to shape the training data, and some short requests recur in both sets. Could familiar wording explain the gain? On the 1,418 instructions [without a close text match](#overlap), the game still gained 6.98 points.
 
-For the first hundred steps, things looked good. On my development set the model went from 76.9% to 78.5%. By step 300, I couldn't even read a pair of coordinates out of 829 of its 1,083 replies.
+I'd only load the adapter for clicking. When I [asked it for a Python function](#behaviour-outside-the-game), it replied `=`. That's a perfectly good move in the game and a pretty bad function.
+
+## Could it learn from its own mistakes?
+
+Even on real click requests, how would the model know when to use `=`? So far it had only copied a teacher that knew where the button was. I wanted it to learn from the clicks it missed.
+
+I let it play 3,000 games and used Halo's offline GRPO trainer to compare moves from the same position. Each move earned one point if the game ended in a hit and zero otherwise.
+
+After 100 steps the model was looking again more often. Accuracy on eight development apps I'd set aside rose from 76.9% to 78.5%. By step 300, I couldn't read a pair of coordinates out of 829 of its 1,083 replies.
 
 {{rl}}
 
-I suspect I made a mistake by comparing actions like `=` and `(658, 228)` in the same group. Asking for another look earned a higher average reward than clicking. When a click did relatively poorly, the training signal applied to its digits and punctuation too.
+I suspect the trouble started when I compared replies like `=` and `(658, 228)` in the same group. Asking for another look earned a higher average reward than clicking. When a click did poorly, the training signal applied to its digits and punctuation too.
 
-I tried comparing clicks only with clicks and moves only with moves. I ran out of credit before I could tell whether that prevented the collapse. And the promising first run's step-100 checkpoint scored 59.77% on ScreenSpot-Pro, below the supervised model. I kept the supervised one.
+On a second run I compared clicks only with clicks and moves only with moves. I ran out of credit before I could tell whether that prevented the collapse.
+
+What about that promising checkpoint at step 100? On ScreenSpot-Pro it scored 59.77%, below the supervised model's 60.85%. I kept the supervised adapter.
 
 ## Demo
 
-On a benchmark, the next screenshot is waiting for you regardless of where you click. On a real desktop you have to live with the consequences.
+On a benchmark, a bad click costs you one point. On a real desktop it can ruin the rest of the task.
+
+I gave the supervised model one instruction at a time in TeXstudio and Wireshark. My script clicked where the model pointed, then took a fresh screenshot for the next instruction.
 
 {{video}}
 
-The model hit 31 of 41 steps across five attempts in TeXstudio and Wireshark. I supplied one instruction at a time. The model picked the point and the runner clicked it.
+Across five attempts the model hit 31 of 41 steps. In the TeXstudio video, it picked superscript instead of subscript, then went on to get the next five clicks right.
 
-One Wireshark attempt scored zero. On the second step the model minimized the window. My script dutifully kept asking it to click things in a window it couldn't see.
+In one Wireshark attempt it got zero. On the second step it minimized the window. My script dutifully kept asking it to click things it could no longer see.
 
-## What I'd try next
+## One more move
 
-The base model's card reports 72% on the original benchmark. I haven't beaten that. My gain is in the setting where the model has to answer directly.
+I'd given the model a way to recover from a wrong crop, but no way to tell me the button was gone. By the sixth call, my game demands coordinates either way.
 
-I'd keep this adapter out of ordinary chat, too. When I asked it for a Python function, it replied `=`. That's a perfectly good move in the game and a pretty bad function.
-
-The next thing I'd teach it is how to say "I can't see that." Right now the game demands a click, even on an empty desktop. I'd like to try that Wireshark task again and see if the model can tell when it needs a closer look and when it needs the window back.
+So the next move I'd add is "I can't see that." Then I'd try Wireshark again. Can the model tell when it needs a closer look and when it needs the window back?
 
 ## Technical appendix
 
@@ -177,9 +191,11 @@ The first no-zoom diagnostic sampled the first allowed token and then decoded gr
 
 When a teacher used the true box to choose the views, the adapter scored 77.17%, including 70.20% on icons. The teacher used three passes per call and more loop passes in total. It recovered 299 items but lost 41 that the model got right on its own. It needs the answer key, and even then it doesn't win on every item.
 
-The difference appears early. Among zooms that started with the whole target visible, the first zoom kept it visible 74.5% of the time for the baseline and 81.9% for the trained model. At the next depth the rates were 88.6% and 88.4%. The two policies reach different views, so these counts describe where the errors occurred. They don't isolate the effect of the weights.
+#### Where the two headline systems missed
 
-The two headline systems agreed on 1,168 items: 692 hits and 476 misses. I classified misses by whether the final crop contained the whole box. A partially visible target can still be hit. That happened 20 times for the baseline and 12 times for the trained model. I counted all of those as hits.
+Among zooms that started with the whole target visible, the first zoom kept it visible 74.5% of the time for the baseline and 81.9% for the trained model. At the next depth the rates were 88.6% and 88.4%. The two policies reach different views, so these counts describe where the errors occurred. They don't isolate the effect of the weights.
+
+Both systems hit 692 targets and missed 476, agreeing on 1,168 items. I classified misses by whether the final crop contained the whole box. A partially visible target can still be hit. That happened 20 times for the baseline and 12 times for the trained model. I counted all of those as hits.
 
 ### The game and the variable-pass training code
 
@@ -234,7 +250,7 @@ The pool contains 80,618 games on 48,370 training targets. The two supervised ro
 
 ### Overlap
 
-The training screenshots came from GroundCUA. I didn't supply ScreenSpot-Pro examples to the label writers. I did use aggregate statistics from its public annotations: I tiled screenshots to the eight most common resolutions and matched instruction length and capitalization, with a cap on frequent opening words. One fifth of the instructions were bare labels.
+I built the training examples from GroundCUA screenshots. I didn't supply ScreenSpot-Pro examples to the label writers. I did use aggregate statistics from its public annotations: I tiled screenshots to the eight most common resolutions and matched instruction length and capitalization, with a cap on frequent opening words. One fifth of the instructions were bare labels.
 
 I excluded Blender, PyCharm and VSCode by application name. This doesn't rule out shared interfaces. Ubuntu Terminal and GNOME controls occur in training, and ScreenSpot-Pro includes Linux desktop tasks. IntelliJ IDEA shares controls with other JetBrains applications. I held out eight development applications by name. Related applications in training share some of their controls.
 
@@ -305,7 +321,7 @@ The [checkpoint card](https://huggingface.co/thinkingmachines/TML-d24-varloop-re
 
 With reasoning enabled, the base model averaged 213 seconds and 1,245 generated tokens on 13 items before the time budget expired. It hit eight. The crop game hit nine of those 13, averaging 2.14 seconds. Two base replies reached the 2,048-token cap. This sample is too small to compare accuracy, and I didn't reproduce the card's evaluation.
 
-**Use the adapter only for the crop game.** With reasoning requested on 40 benchmark items, the adapter answered directly every time. Ten replies were game moves instead of coordinates. A separate check on 16 ordinary prompts found 14 correct answers but also a Python request answered with `=` and a spelling error the base model avoided. The base model ran out of tokens on six prompts. The adapter changed how the model answered ordinary prompts. The small probe cannot establish how well it retains general capabilities.
+**Use the adapter only for the crop game.** With reasoning requested on 40 benchmark items, the adapter answered directly every time. Ten replies were game moves instead of coordinates. In the separate check on 16 ordinary prompts, the adapter answered 14 correctly. It answered the Python request with `=` and made a spelling error the base model avoided. The base model ran out of tokens on six prompts. The adapter changed how the model answered ordinary prompts. The small probe cannot establish how well it retains general capabilities.
 
 ### Related work
 
