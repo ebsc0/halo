@@ -105,6 +105,7 @@ result:
     - {label: "ScreenSpot-Pro, sampled at temperature 1, mean of seeds 0 to 2: the adapter is below the baseline", baseline: 51.72, value: 50.71}
     - {label: "ScreenSpot-Pro, baseline = the base model's one look at the full-size screenshot (sampled, 3 seeds)", baseline: 44.63, value: 60.85}
     - {label: "ScreenSpot-Pro, three looks forced before each click, greedy (baseline = the adapter's own play)", baseline: 60.85, value: 61.67}
+    - {label: "Same adapter, greedy, three passes without zoom versus learned policy", baseline: 37.25, value: 60.85}
     - {label: "Original no zoom: first token sampled then greedy, base at same view sampled", baseline: 30.34, value: 37.0}
     - {label: "No verbatim instruction match (1,509 items)", baseline: 52.29, value: 60.11}
     - {label: "No normalized instruction match (1,461 items)", baseline: 52.64, value: 59.89}

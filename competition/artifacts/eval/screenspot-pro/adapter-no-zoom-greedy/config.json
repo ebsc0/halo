@@ -1,0 +1,19 @@
+{
+ "model": "thinkingmachines/TML-d24-varloop-research",
+ "processor": "thinkingmachines/TML-d24-varloop-research",
+ "adapter": "/work/hf/hub/models--ebsco--TML-d24-varloop-crop-game-lora/snapshots/843e4f5b937db5ace2f0f90b6fa4a91b62f46e61",
+ "policy": "click-zoom",
+ "options": {
+  "looks": "3",
+  "depth": 0,
+  "forbid_moves": true
+ },
+ "passes": null,
+ "attn": "eager",
+ "click": "greedy",
+ "prompt": "Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to click, as (x, y).",
+ "prefill": "<|message_model|><|content_text|>",
+ "dataset": "likaixin/ScreenSpot-Pro",
+ "dataset_revision": "210e78d3844251110bff86c95835ebd37a6930fa",
+ "masked_first_token": "greedy"
+}

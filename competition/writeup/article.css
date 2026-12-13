@@ -19,11 +19,11 @@ h1 { font-size: clamp(2.85rem, 7.2vw, 3.78rem); line-height: 1.01; margin: 2.1re
 h2 { margin: 3.65rem auto 1.2rem; font-size: clamp(2rem, 5vw, 2.65rem); border-top: 1px solid var(--rule); padding-top: 1.5rem; scroll-margin-top: 1rem }
 h3 { margin: 2.4rem auto .7rem }
 p { text-wrap: pretty; margin-block: .95rem }
-article > p:first-of-type, article > p:nth-of-type(4) { color: var(--quiet); font-size: .85rem; margin-top: .4rem }
+article > p:first-of-type, article > p:has(a[href="#demo"]) { color: var(--quiet); font-size: .85rem; margin-top: .4rem }
 article > p:nth-of-type(2) { font: 400 1.45rem/1.38 var(--serif); margin-top: 1.85rem; color: var(--ink) }
 article > p:nth-of-type(3) { font-size: 1.11rem }
-article > p:nth-of-type(4) a { display: inline-block; margin: 0 .22rem .12rem; color: var(--ink) }
-article > p:nth-of-type(4) a:first-child { margin-left: 0 }
+article > p:has(a[href="#demo"]) a { display: inline-block; margin: 0 .22rem .12rem; color: var(--ink) }
+article > p:has(a[href="#demo"]) a:first-child { margin-left: 0 }
 a { color: inherit; text-underline-offset: .18em; text-decoration-color: #666; text-decoration-thickness: 1px }
 a:hover, a:focus-visible { color: white; text-decoration-color: currentColor }
 strong { font-weight: 600; color: white }
@@ -92,7 +92,7 @@ legend { font: .78rem var(--sans); padding: 0 .45rem; color: var(--quiet); lette
 }
 @media print {
   :root { color-scheme: light; --ink: black; --body: #222; --quiet: #444; --sheet: white; --rule: #aaa; background: white; font-size: 11pt }
-  strong, a, article > p:nth-of-type(4) a { color: black }
+  strong, a, article > p:has(a[href="#demo"]) a { color: black }
   code, .tabs input:checked + label { background: #eee; color: black }
   .key, .stack, svg { print-color-adjust: exact }
   h2, h3 { break-after: avoid }

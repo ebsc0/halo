@@ -171,3 +171,10 @@ the same adapter bytes as the crop game. Both ran once on seed 0. The two jobs c
 The fixed rule gave the adapter 104 hits it missed under its learned policy and lost 87. The paired interval
 over applications includes zero. It generated 24.9 tokens per item in 3.60 seconds against 11.2 tokens in
 2.03 seconds under the learned policy. The original policy remains the reported result.
+
+## Corrected no-zoom diagnostic, Dec 12
+
+With three passes, no zoom and the masked first token now greedy, the adapter hit 589/1,581 (37.25%).
+The earlier first-token sample hit 585. The points agree on 1,544 items. The corrected run gained four hits
+and lost none. Text targets scored 52.81% and icons 12.09%. This run took 23 minutes on Brev, about $2.50.
+Both models also ran with a single output root and distinct model IDs in a two-item smoke test.

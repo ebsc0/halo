@@ -51,6 +51,8 @@ python competition/data/visual_overlap.py compare --work /tmp/screen-audit
   The teacher diagnostic reads the true box and is not a competing policy. The original
   `adapter-no-zoom` sampled the first token under the move mask, then decoded greedily. This did not affect either
   headline run. Commit `548c446d` makes the masked first token follow `--click` and distinguishes the new configs.
+  The corrected control is `adapter-no-zoom-greedy`. In the original run one miss had a truncated 80-character
+  text field. Its `shown_point` and screen coordinates are complete.
 - An evaluation folder contains the policy in `config.json`, versions in `env-*.json`, scores in `results.json` and
   predictions in `rows-s<seed>*.jsonl.gz`. `lost` means the last view did not fully contain the target, even on a
   hit. `paired.py` counts only misses in its failure breakdown. To re-run `--report`, copy the folder outside the

@@ -23,7 +23,7 @@ final views that did not contain the entire target.
 
 - A separate control using the same fixed zoom rule on both sides scored 52.81% and 61.92%.
 - Text: 63.36% to 70.62%. Icons: 35.76% to 45.03%. Mean generation time: 3.81 to 2.03 seconds.
-- Sampled at temperature 1: 51.72% to 50.71%. The original no-zoom diagnostic sampled its first token.
+- Sampled at temperature 1: 51.72% to 50.71%. Without zoom the greedy adapter scored 37.25%.
 - On 1,418 items without a similar training instruction: 52.68% to 59.66%.
 - The [writeup](https://huggingface.co/spaces/ebsco/crop-game) gives the other controls and [evidence](artifacts/README.md).
 

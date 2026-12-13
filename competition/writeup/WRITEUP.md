@@ -6,7 +6,7 @@ A model can miss a button before it ever tries to click. If its first zoom cuts 
 
 I used Halo to teach Thinking Machines' TML-d24-varloop-research to choose its next view with a single token. On ScreenSpot-Pro, accuracy rose from **52.81% to 60.85%** and mean generation time fell from **3.81 to 2.03 seconds** on one H200. Both systems zoomed. Neither wrote out its reasoning.
 
-Was the gain just a better zoom strategy? When I made both models follow the same fixed rule, the trained model hit 61.92%. Letting it choose its own moves saved time, not extra hits.
+Training improved accuracy even when I held the zoom rule fixed: the adapter hit 61.92% in 3.60 seconds. Letting it choose its own moves saved time at a small cost in observed accuracy.
 
 [Code](https://github.com/ebsc0/halo/tree/work/competition) · [Adapter](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora) · [Training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) · [Predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts) · [Video](#demo) · [Reproduce](#reproduce)
 
@@ -105,7 +105,9 @@ The crop game reads 30% more image tokens than the baseline zoom. But the baseli
 
 ### Changing the views
 
-With the adapter forced to click on the first, small view, the original diagnostic scored 37.00%. It sampled the first allowed token and took the most likely tokens thereafter. I found that discrepancy while auditing the run and corrected the masked decoder. Neither headline policy used that code path.
+With three passes on the small whole-screen view and no zoom, the adapter hit 589 of 1,581 targets (37.25%). It hit 52.81% of text targets but only 12.09% of icons. With its own zooms it hit 45.03% of icons.
+
+The first no-zoom diagnostic sampled the first allowed token and then decoded greedily. I corrected the mask and reran it. The change added four hits, from 37.00% to 37.25%. Neither headline policy used the affected code path.
 
 When a teacher used the true box to choose the views, the adapter scored 77.17%, including 70.20% on icons. The teacher used three passes per call and more loop passes in total. It recovered 299 items but lost 41 that the model got right on its own. It needs the answer key, and even then it doesn't win on every item.
 
@@ -234,7 +236,7 @@ python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varlo
 python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out-root /tmp/ssp-eval
 ```
 
-To reproduce the fixed-rule control, run both commands with `--policy click-zoom --depth 2 --looks 2 --forbid-moves --click greedy` and a fresh `--out-root /tmp/ssp-fixed`.
+To reproduce the fixed-rule control, run both commands with `--policy click-zoom --depth 2 --looks 2 --forbid-moves --click greedy` and a fresh `--out-root /tmp/ssp-fixed`. For the adapter without zoom, use `--policy click-zoom --depth 0 --looks 3 --forbid-moves --click greedy --out-root /tmp/ssp-no-zoom` in place of those options.
 
 For three evaluation seeds, change `--seeds 1` to `--seeds 3`. To check the paired comparison without loading a model, run `python competition/eval/paired.py`. The [evidence guide](https://github.com/ebsc0/halo/blob/work/competition/artifacts/README.md) includes the overlap command and the original logs.
 
@@ -265,8 +267,8 @@ The [writer registry](https://github.com/ebsc0/halo/blob/work/competition/data/r
 |---|---|
 | Modal | Base measurements, rank-16 pilot, start of rank-64 training, CPU labelling, canvas rendering and shared storage. About $200 of credits. |
 | Hugging Face | Jobs resumed the first round and ran the second, sampled games and trained offline GRPO. Buckets and Hub stored outputs. $150 of job credits. |
-| NVIDIA Brev | H200 evaluations, controls and demo server at $6.48 per hour. |
-| Daytona | Desktop attempts and CPU packing of 40 image shards. Estimated under $1. |
+| NVIDIA Brev | H200 evaluations, controls and demo server. About $79 in total at $6.48 per hour, estimated from running time. |
+| Daytona | Desktop attempts, CPU packing of 40 image shards and comparison of 21,501 source images. Estimated under $1. |
 | Meta Model API | Muse Ember 1.1 generated instructions on the free tier. |
 | OpenRouter | Jev scored 120,041 nonempty phrases for $6.09. Gemini graded the pilot, four models wrote pilot phrases and Inkling-2-Mini ran an early baseline. About $20 total. |
 | Nebius Token Factory | Nine writer models in the 200-element pilot and a neighbour check. Cost not recorded. |

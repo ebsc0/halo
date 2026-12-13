@@ -1,0 +1,227 @@
+{
+ "config": {
+  "model": "thinkingmachines/TML-d24-varloop-research",
+  "processor": "thinkingmachines/TML-d24-varloop-research",
+  "adapter": "/work/hf/hub/models--ebsco--TML-d24-varloop-crop-game-lora/snapshots/843e4f5b937db5ace2f0f90b6fa4a91b62f46e61",
+  "policy": "click-zoom",
+  "options": {
+   "looks": "3",
+   "depth": 0,
+   "forbid_moves": true
+  },
+  "passes": null,
+  "attn": "eager",
+  "click": "greedy",
+  "prompt": "Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to click, as (x, y).",
+  "prefill": "<|message_model|><|content_text|>",
+  "dataset": "likaixin/ScreenSpot-Pro",
+  "dataset_revision": "210e78d3844251110bff86c95835ebd37a6930fa",
+  "masked_first_token": "greedy"
+ },
+ "items": 1581,
+ "keys": [
+  "ui_type",
+  "group"
+ ],
+ "complete_seeds": [
+  0
+ ],
+ "per_seed": {
+  "0": {
+   "overall": {
+    "n": 1581,
+    "hits": 589,
+    "acc": 37.25
+   },
+   "ui_type": {
+    "icon": {
+     "n": 604,
+     "hits": 73,
+     "acc": 12.09
+    },
+    "text": {
+     "n": 977,
+     "hits": 516,
+     "acc": 52.81
+    }
+   },
+   "group": {
+    "CAD": {
+     "n": 261,
+     "hits": 49,
+     "acc": 18.77
+    },
+    "Creative": {
+     "n": 341,
+     "hits": 124,
+     "acc": 36.36
+    },
+    "Dev": {
+     "n": 299,
+     "hits": 108,
+     "acc": 36.12
+    },
+    "OS": {
+     "n": 196,
+     "hits": 56,
+     "acc": 28.57
+    },
+    "Office": {
+     "n": 230,
+     "hits": 132,
+     "acc": 57.39
+    },
+    "Scientific": {
+     "n": 254,
+     "hits": 120,
+     "acc": 47.24
+    }
+   }
+  }
+ },
+ "over_seeds": {
+  "overall": {
+   "mean": 37.25,
+   "std": null,
+   "min": 37.25,
+   "max": 37.25,
+   "seeds": 1
+  },
+  "ui_type": {
+   "icon": {
+    "mean": 12.09,
+    "std": null,
+    "min": 12.09,
+    "max": 12.09,
+    "seeds": 1
+   },
+   "text": {
+    "mean": 52.81,
+    "std": null,
+    "min": 52.81,
+    "max": 52.81,
+    "seeds": 1
+   }
+  },
+  "group": {
+   "CAD": {
+    "mean": 18.77,
+    "std": null,
+    "min": 18.77,
+    "max": 18.77,
+    "seeds": 1
+   },
+   "Creative": {
+    "mean": 36.36,
+    "std": null,
+    "min": 36.36,
+    "max": 36.36,
+    "seeds": 1
+   },
+   "Dev": {
+    "mean": 36.12,
+    "std": null,
+    "min": 36.12,
+    "max": 36.12,
+    "seeds": 1
+   },
+   "OS": {
+    "mean": 28.57,
+    "std": null,
+    "min": 28.57,
+    "max": 28.57,
+    "seeds": 1
+   },
+   "Office": {
+    "mean": 57.39,
+    "std": null,
+    "min": 57.39,
+    "max": 57.39,
+    "seeds": 1
+   },
+   "Scientific": {
+    "mean": 47.24,
+    "std": null,
+    "min": 47.24,
+    "max": 47.24,
+    "seeds": 1
+   }
+  }
+ },
+ "cost": {
+  "image_tokens_per_item": 944.0,
+  "seconds_per_item": 1.624,
+  "wall_seconds_per_item": 1.715,
+  "calls_per_item": 1.0,
+  "unparsed_calls": 0,
+  "unstopped_calls": 5,
+  "game": {
+   "passes_per_item": 3,
+   "loop_passes_per_item": 3,
+   "lost_target": 1,
+   "missed_click": 991,
+   "moves": {
+    "click": 1581
+   },
+   "zooms_that_kept_the_target": {}
+  }
+ },
+ "env": {
+  "env-s0-shard0of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "adapter_sha256": {
+    "adapter_model.safetensors": "0478fa2cc12b9940eb4d22520eba0e9b5189532b2b746f810e114f6f39254c2d"
+   },
+   "adapter_tensors": {
+    "loaded": 240,
+    "nonzero_lora_B": 120
+   },
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 13.0,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 21.3
+  },
+  "env-s0-shard1of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "adapter_sha256": {
+    "adapter_model.safetensors": "0478fa2cc12b9940eb4d22520eba0e9b5189532b2b746f810e114f6f39254c2d"
+   },
+   "adapter_tensors": {
+    "loaded": 240,
+    "nonzero_lora_B": 120
+   },
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 13.0,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 21.5
+  }
+ }
+}
