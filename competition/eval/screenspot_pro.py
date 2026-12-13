@@ -39,7 +39,10 @@ two zooms and two looks, both with the likeliest token at every step, so that on
 a post-trained one and its seeds give one result. The play is then fixed: `--moves`, `--click`, `--looks` and
 `--depth` apply only with `--policy`.
 
-    python competition/eval/screenspot_pro.py --model <the base model, or an adapter of it> --out /scratch/ssp-eval/x
+    python competition/eval/screenspot_pro.py --model <Hub ID> --out-root /scratch/ssp-eval
+
+With `--out-root`, each model gets a directory named for the last component of its ID under that root.
+Use `--out` to choose an exact directory instead, e.g. when running multiple policies on one model.
 
 `--limit N` takes the first N items of a seeded
 shuffle (of the benchmark, or within each application of an episodes file with the applications taken in turn), and
@@ -787,12 +790,21 @@ def main() -> None:
     parser.add_argument("--shard", default="0/1", help="K/N: play every Nth item from the Kth")
     parser.add_argument("--attn", choices=ATTENTION, default="eager")
     parser.add_argument("--max-minutes", type=float, default=math.inf, help="stop after this long, to resume later")
-    parser.add_argument("--out", help="a directory outside the repository")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--out", help="a directory outside the repository")
+    output.add_argument("--out-root", help="parent for one output directory per model")
     parser.add_argument("--limit", type=int, help="the first N items of the seeded shuffle, or of --ids")
     parser.add_argument("--ids", help="a JSON list of item ids")
     parser.add_argument("--report", action="store_true", help="rebuild results.json from the rows, with no GPU")
     parser.add_argument("--write-ids", help="write the ids of the selected items to this file, and stop")
     args = parser.parse_args()
+    if args.out_root:
+        if not args.model or args.write_ids:
+            parser.error("--out-root requires --model and cannot be used with --write-ids")
+        name = Path(args.adapter or args.model).name
+        if not name or name == "..":
+            parser.error("use --out for a model without a directory name")
+        args.out = Path(args.out_root) / name
     out = Path(args.write_ids or args.out or REPO).expanduser().resolve()
     if out == REPO or REPO in out.parents:
         raise SystemExit(f"{out} is inside the repository, or no --out was given; results stay outside it")

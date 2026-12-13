@@ -273,6 +273,16 @@ def test_the_summary_averages_over_the_seeds_that_finished():
     assert summary["cost"]["seconds_per_item"] == 1.0 and summary["cost"]["unparsed_calls"] == 6
 
 
+def test_the_same_command_keeps_each_models_results_separate(monkeypatch, tmp_path):
+    outputs = []
+    monkeypatch.setattr(ssp, "load_source", lambda *_: SimpleNamespace(items=[], keys=()))
+    monkeypatch.setattr(ssp, "report", lambda out, *_: outputs.append(out))
+    for name in ["org/model", "user/adapter"]:
+        monkeypatch.setattr("sys.argv", ["eval", "--report", "--model", name, "--out-root", str(tmp_path)])
+        ssp.main()
+    assert outputs == [tmp_path.resolve() / "model", tmp_path.resolve() / "adapter"]
+
+
 def test_results_stay_outside_the_repository(monkeypatch):
     monkeypatch.setattr("sys.argv", ["screenspot_pro.py", "--report", "--out", str(ssp.REPO / "competition" / "x")])
     with pytest.raises(SystemExit, match="inside the repository"):
