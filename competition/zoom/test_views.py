@@ -1,6 +1,8 @@
 """CPU tests of the one-image-per-pass forward against upstream, on a tiny looped Inkling 2.
 `uv run --no-config --no-project --with torch --with transformers==5.24.1 --with pytest python -m pytest competition/zoom/test_views.py`"""
 
+import inspect
+
 import pytest
 import torch
 import views
@@ -34,8 +36,13 @@ def model(upstream_forward):
                 param.normal_()
             elif "_message_gate." in name and "_gate_proj." in name:
                 param.normal_(std=0.2)
-    views.install()
-    return model
+    # Transformers captures the CUDA extension even for CPU inputs. Both sides of this CPU comparison
+    # use the same upstream PyTorch convolution, with no change to training or GPU dispatch.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(modeling, "causal_conv1d_fn", inspect.unwrap(modeling.causal_conv1d_fn))
+        patch.setattr(modeling.Inkling2LoopModel, "forward", upstream_forward)
+        views.install()
+        yield model
 
 
 def row(images: int, tail=(7, 8, 9, 10, 11)) -> torch.Tensor:
