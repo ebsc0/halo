@@ -1,0 +1,49 @@
+{
+ "rows": 27500,
+ "parts": [
+  {
+   "part": {
+    "episodes": "/mnt/halo/trainset/v2/episodes_train.jsonl",
+    "skip-games-in": "/mnt/halo/trainset/v1/episodes_train.jsonl",
+    "limit": "25000"
+   },
+   "rows.py": "38589 games, 25000 rows; by image count: {1: 17104, 2: 5944, 3: 1952}; by move: {'again': 2327, 'click': 11162, 'side': 1908, 'zoom': 9603}",
+   "rows": 25000,
+   "by_move": {
+    "zoom": 9603,
+    "again": 2327,
+    "click": 11162,
+    "side": 1908
+   },
+   "by_images": {
+    "1": 17104,
+    "2": 5944,
+    "3": 1952
+   },
+   "applications": 76
+  },
+  {
+   "part": {
+    "episodes": "/mnt/halo/trainset/v1/episodes_train.jsonl",
+    "exclude": "/mnt/halo/trainset/v1/rows_train.jsonl",
+    "limit": "2500",
+    "image-root": "/mnt/halo/trainset/v1"
+   },
+   "rows.py": "42029 games, 2500 rows; by image count: {1: 2087, 2: 378, 3: 35}; by move: {'again': 821, 'click': 453, 'side': 139, 'zoom': 1087}",
+   "rows": 2500,
+   "by_move": {
+    "zoom": 1087,
+    "side": 139,
+    "again": 821,
+    "click": 453
+   },
+   "by_images": {
+    "1": 2087,
+    "2": 378,
+    "3": 35
+   },
+   "applications": 75,
+   "rows_also_in_exclude": 0
+  }
+ ]
+}

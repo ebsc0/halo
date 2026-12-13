@@ -1,0 +1,30 @@
+{
+ "command": [
+  "competition/train/rows.py",
+  "--episodes",
+  "/mnt/halo/trainset/v1/episodes_train.jsonl",
+  "--out",
+  "/mnt/halo/trainset/v1/rows_train.jsonl",
+  "--image-root",
+  "/mnt/halo/trainset/v1",
+  "--rows-per-game",
+  "1",
+  "--again-weight",
+  "0.25",
+  "--seed",
+  "7"
+ ],
+ "rows": 42029,
+ "by_move": {
+  "zoom": 16133,
+  "again": 3977,
+  "click": 18623,
+  "side": 3296
+ },
+ "by_images": {
+  "1": 28936,
+  "2": 9893,
+  "3": 3200
+ },
+ "applications": 76
+}

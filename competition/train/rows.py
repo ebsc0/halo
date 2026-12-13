@@ -3,7 +3,7 @@ into Halo chat rows. A game of K passes gives up to K rows. Row k shows the view
 the game has taken at it so far (the move `again` looks once more), so the number of images is the number of passes
 its answer is read after (`competition/zoom/views.py`). The views before it are left out: a new view starts the
 looped layers afresh, because the base model clicks far worse when the messages of a pass on another view reach it
-(`competition/jobs/views_probe.py`). Then comes the text of `varloop_passes_base.PROMPT` at the game's render size.
+(`competition/jobs/views_probe.py`). Then comes the text of `moves.PROMPT` at the game's render size.
 The assistant text is the move of pass k as `competition/zoom/moves.py` writes it, as one text part; the
 last pass writes the click. Every row renders at reasoning effort `none`. The rows name each view at `--image-root`,
 where training reads them: the episode files' own directory on the `halo-runs` volume.
@@ -16,9 +16,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "zoom"))
-sys.path.insert(0, str(Path(__file__).parents[1] / "jobs"))
 import moves  # noqa: E402
-from varloop_passes_base import PROMPT  # noqa: E402
 
 
 def game_rows(game: dict, image_root: str, passes=None) -> list[dict]:
@@ -26,7 +24,7 @@ def game_rows(game: dict, image_root: str, passes=None) -> list[dict]:
     played = game["passes"]
     last = len(played)
     w, h = game["render"]
-    text = PROMPT.format(instruction=game["instruction"], w=w, h=h)
+    text = moves.PROMPT.format(instruction=game["instruction"], w=w, h=h)
     rows = []
     for k in range(1, last + 1) if passes is None else passes:
         looks = 1  # passes on this view so far, this one included

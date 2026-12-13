@@ -12,6 +12,8 @@ Measured with the checkpoint's tokenizer: `1` to `9` are ids 16 to 24, `A` to `I
 
 import re
 
+PROMPT = ("Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to "
+          "click, as (x, y).")
 SIDES = "ABCDEFGHI"
 AGAIN = "="
 _CLICK = re.compile(r"\((\d+), (\d+)\)")

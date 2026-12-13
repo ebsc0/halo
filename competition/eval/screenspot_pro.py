@@ -84,8 +84,7 @@ SHUFFLE_SEED = 0  # the order `--limit` takes its first items from
 STOP_ID = 200006  # <|content_model_end_sampling|>
 MAX_SIDE = 4096  # the longest image side the model card allows
 MAX_NEW_TOKENS = 24
-PROMPT = ("Task: {instruction}\n\nThe image is {w}x{h} pixels. Reply with only the pixel coordinates of the point to "
-          "click, as (x, y).")
+PROMPT = moves.PROMPT
 PREFILL = "<|message_model|><|content_text|>"  # opens the answer, so the model writes no reasoning
 THINK_PREFILL = "<|message_model|>"  # opens the reply only: the model writes its thinking block, then its answer
 THINK_MAX_NEW_TOKENS = 2048

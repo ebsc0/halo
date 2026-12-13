@@ -482,13 +482,13 @@ def test_the_first_token_hooks_hold_a_real_generate_to_the_limits():
         assert ids[1:] == rest[0, 4:].tolist()
 
 
-def test_the_prompt_is_the_one_training_rows_use():
+def test_the_prompt_still_matches_the_original_base_run():
     import ast
 
     source = (ssp.REPO / "competition" / "jobs" / "varloop_passes_base.py").read_text()
     prompt = next(node.value for node in ast.parse(source).body if isinstance(node, ast.Assign)
                   and getattr(node.targets[0], "id", None) == "PROMPT")
-    assert ast.literal_eval(prompt) == ssp.PROMPT  # competition/train/rows.py imports it from there
+    assert ast.literal_eval(prompt) == ssp.PROMPT
 
 
 def test_the_nearest_window_takes_the_lowest_index_on_a_tie():
