@@ -152,3 +152,11 @@ The 127 net extra hits are 270 gains and 143 losses. The comparison changes both
 The audit script and results are `competition/eval/paired.py` and `competition/artifacts/paired.json`. The two
 greedy runs on seed 0 are paired by item ID. Sorted bootstrap units make the results independent of file order.
 Resampling applications keeps repeated benchmark screenshots in the same cluster.
+
+## Greedy evaluation repeats, Dec 12
+
+The base click-zoom and the trained crop game each ran on all 1,581 items at seeds 0, 1 and 2. All moves,
+pass counts, points and hits agreed within each system across seeds. The adapter hit 962 items, the base 835.
+Mean generation times across all three runs were 2.0335 seconds per item for the adapter and 3.8148 for
+the base. The original seed-0 means of 2.0445 and 3.8771 remain in the paired analysis. The repeats cost
+about $18.30 on Brev. They check repeatability of evaluation. There was one supervised training run.

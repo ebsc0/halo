@@ -108,7 +108,7 @@ legend { font: .78rem var(--sans); padding: 0 .45rem; color: var(--quiet); lette
 <span>December 2026</span></header><article><h1 id="learning-where-to-look">Learning where to look</h1>
 <p>Team lead: @ebsc0 · White Circle Halo Competition · <code>ft-inkling</code></p>
 <p>A model can miss a button before it ever tries to click. If its first zoom cuts the button out of the picture, a better coordinate prediction won't help.</p>
-<p>I used Halo to teach Thinking Machines' TML-d24-varloop-research to choose its next view with a single token. On ScreenSpot-Pro, accuracy rose from <strong>52.81% to 60.85%</strong> and mean generation time fell from <strong>3.88 to 2.04 seconds</strong> on one H200. Both systems zoomed. Neither wrote out its reasoning.</p>
+<p>I used Halo to teach Thinking Machines' TML-d24-varloop-research to choose its next view with a single token. On ScreenSpot-Pro, accuracy rose from <strong>52.81% to 60.85%</strong> and mean generation time fell from <strong>3.81 to 2.03 seconds</strong> on one H200. Both systems zoomed. Neither wrote out its reasoning.</p>
 <p><a href="https://github.com/ebsc0/halo/tree/work/competition">Code</a> · <a href="https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora">Adapter</a> · <a href="https://huggingface.co/datasets/ebsco/groundcua-crop-game">Training data</a> · <a href="https://github.com/ebsc0/halo/tree/work/competition/artifacts">Predictions</a> · <a href="#demo">Video</a> · <a href="#reproduce">Reproduce</a></p>
 <figure class="replay"><fieldset><legend>Wireshark · Step 7 of 8</legend><div class="request">“Zoom in on the packet list”</div><div class="tabs"><input id="call0" type="radio" name="call" checked><label for="call0"><small>01</small>Zoom left<code>1</code></label><input id="call1" type="radio" name="call"><label for="call1"><small>02</small>Zoom again<code>2</code></label><input id="call2" type="radio" name="call"><label for="call2"><small>03</small>Look again<code>=</code></label><input id="call3" type="radio" name="call"><label for="call3"><small>04</small>Click<code>(658, 228)</code></label><div class="pane p0"><div class="screen"><img src="media/look-1.png" width="1640" height="920" alt="Wireshark. The upper left window holds the toolbar."><i class="window" style="left:0.0%;top:0.0%"></i></div><div class="detail"><span>2,560 × 1,440 px</span>The upper left window holds the toolbar.</div></div><div class="pane p1"><div class="screen"><img src="media/look-2.png" width="1640" height="920" alt="Wireshark. The top middle window contains three magnifiers."><i class="window" style="left:25.0%;top:0.0%"></i></div><div class="detail"><span>1,280 × 720 px</span>The top middle window contains three magnifiers.</div></div><div class="pane p2"><div class="screen"><img src="media/look-3.png" width="1640" height="920" alt="Wireshark. Same pixels. The next call will run two passes instead of one."></div><div class="detail"><span>640 × 360 px</span>Same pixels. The next call will run two passes instead of one.</div></div><div class="pane p3"><div class="screen"><img src="media/look-3.png" width="1640" height="920" alt="Wireshark. The point maps to (576.8, 89.2) on the desktop. The packet list text grew."><i class="point" style="left:40.12%;top:24.78%"></i></div><div class="detail"><span>640 × 360 px</span>The point maps to (576.8, 89.2) on the desktop. The packet list text grew.</div></div></div></fieldset><figcaption>Select a call to inspect its input and answer. The blue box marks the next crop. The outline and click marker were added for this replay. Four calls, five loop passes, 1.68 seconds of generation.</figcaption></figure>
 <p>In this example the model has to find the zoom button in Wireshark. It first chooses the upper left of the desktop. Then it chooses the top middle of that crop. The third answer, <code>=</code>, asks for another pass over the same pixels. The fourth gives a point inside the magnifying glass with a plus sign.</p>
@@ -182,7 +182,7 @@ legend { font: .78rem var(--sans); padding: 0 .45rem; color: var(--quiet); lette
 </tbody>
 </table>
 <p>The crop game improved on 19 of 26 application sets, tied on two and lost on five. The gain was 9.27 points on icons and 7.27 on text. A paired bootstrap gave a 95% interval of +5.57 to +10.50 points. Resampling whole applications widened it to +4.68 to +11.36.</p>
-<p>Both intervals use 10,000 draws with replacement from the same seed-0 predictions. In each draw I kept both systems' answers together and counted each item equally. These intervals measure sensitivity to which tasks were included. I trained the submitted adapter once, so they say nothing about variation across training runs.</p>
+<p>I ran each greedy headline policy three times, with seeds 0, 1 and 2. Within each policy all 1,581 points and move sequences matched across runs. Both intervals use 10,000 draws with replacement from the seed-0 predictions only. In each draw I kept both systems' answers together and counted each item equally. These intervals measure sensitivity to which tasks were included. I trained the submitted adapter once, so they say nothing about variation across training runs.</p>
 <h2 id="the-crop-game">The crop game</h2>
 <p>The median icon in ScreenSpot-Pro is 28 pixels across. The model encodes a 40 by 40 pixel patch as one image token. Shrink a four-megapixel screen to fit about 960 tokens and a small icon can be hard to distinguish from its neighbours.</p>
 <p>The model has another way to spend computation. Layers 6 through 17 of its 24 layers can run repeatedly. I gave the model a choice between seeing different pixels and spending another pass on the current ones.</p>
@@ -277,7 +277,7 @@ legend { font: .78rem var(--sans); padding: 0 .45rem; color: var(--quiet); lette
 <td style="text-align: right;">3</td>
 <td style="text-align: right;">6</td>
 <td style="text-align: right;">2,832</td>
-<td style="text-align: right;">3.88</td>
+<td style="text-align: right;">3.81</td>
 </tr>
 <tr>
 <td>Adapter, crop game</td>
@@ -285,7 +285,7 @@ legend { font: .78rem var(--sans); padding: 0 .45rem; color: var(--quiet); lette
 <td style="text-align: right;">3.90</td>
 <td style="text-align: right;">4.76</td>
 <td style="text-align: right;">3,684</td>
-<td style="text-align: right;">2.04</td>
+<td style="text-align: right;">2.03</td>
 </tr>
 <tr>
 <td>Adapter, three looks before clicking</td>
@@ -297,7 +297,7 @@ legend { font: .78rem var(--sans); padding: 0 .45rem; color: var(--quiet); lette
 </tr>
 </tbody>
 </table>
-<p>All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The other rows use greedy decoding. A full view caps the long side at 4,096 pixels. Time is the mean sum of generation times per item in this implementation, excluding image loading, setup and network time.</p>
+<p>All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The forced three-look result is one run.</p>
 <p>The crop game reads 30% more image tokens than the baseline zoom. But the baseline writes full coordinates at every step. A window choice costs one output token, so the trained model generates 11.2 tokens per item instead of 25.8. Forcing three looks gained 28 items and lost 15 for about one extra second per item.</p>
 <p><strong>Sampling reverses the comparison.</strong> With moves and clicks sampled at temperature 1, the adapter scored 50.71% ± 0.65 against 51.72% ± 0.88 for the base zoom over three seeds. The adapter's first zoom then kept the target only 72.7% of the time. I chose greedy play for the adapter on development data before scoring it on ScreenSpot-Pro. The main comparison uses greedy decoding for both systems.</p>
 <h3 id="changing-the-views">Changing the views</h3>

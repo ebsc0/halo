@@ -23,10 +23,114 @@
   "group"
  ],
  "complete_seeds": [
-  0
+  0,
+  1,
+  2
  ],
  "per_seed": {
   "0": {
+   "overall": {
+    "n": 1581,
+    "hits": 835,
+    "acc": 52.81
+   },
+   "ui_type": {
+    "icon": {
+     "n": 604,
+     "hits": 216,
+     "acc": 35.76
+    },
+    "text": {
+     "n": 977,
+     "hits": 619,
+     "acc": 63.36
+    }
+   },
+   "group": {
+    "CAD": {
+     "n": 261,
+     "hits": 93,
+     "acc": 35.63
+    },
+    "Creative": {
+     "n": 341,
+     "hits": 185,
+     "acc": 54.25
+    },
+    "Dev": {
+     "n": 299,
+     "hits": 158,
+     "acc": 52.84
+    },
+    "OS": {
+     "n": 196,
+     "hits": 94,
+     "acc": 47.96
+    },
+    "Office": {
+     "n": 230,
+     "hits": 156,
+     "acc": 67.83
+    },
+    "Scientific": {
+     "n": 254,
+     "hits": 149,
+     "acc": 58.66
+    }
+   }
+  },
+  "1": {
+   "overall": {
+    "n": 1581,
+    "hits": 835,
+    "acc": 52.81
+   },
+   "ui_type": {
+    "icon": {
+     "n": 604,
+     "hits": 216,
+     "acc": 35.76
+    },
+    "text": {
+     "n": 977,
+     "hits": 619,
+     "acc": 63.36
+    }
+   },
+   "group": {
+    "CAD": {
+     "n": 261,
+     "hits": 93,
+     "acc": 35.63
+    },
+    "Creative": {
+     "n": 341,
+     "hits": 185,
+     "acc": 54.25
+    },
+    "Dev": {
+     "n": 299,
+     "hits": 158,
+     "acc": 52.84
+    },
+    "OS": {
+     "n": 196,
+     "hits": 94,
+     "acc": 47.96
+    },
+    "Office": {
+     "n": 230,
+     "hits": 156,
+     "acc": 67.83
+    },
+    "Scientific": {
+     "n": 254,
+     "hits": 149,
+     "acc": 58.66
+    }
+   }
+  },
+  "2": {
    "overall": {
     "n": 1581,
     "hits": 835,
@@ -81,95 +185,95 @@
  "over_seeds": {
   "overall": {
    "mean": 52.81,
-   "std": null,
+   "std": 0.0,
    "min": 52.81,
    "max": 52.81,
-   "seeds": 1
+   "seeds": 3
   },
   "ui_type": {
    "icon": {
     "mean": 35.76,
-    "std": null,
+    "std": 0.0,
     "min": 35.76,
     "max": 35.76,
-    "seeds": 1
+    "seeds": 3
    },
    "text": {
     "mean": 63.36,
-    "std": null,
+    "std": 0.0,
     "min": 63.36,
     "max": 63.36,
-    "seeds": 1
+    "seeds": 3
    }
   },
   "group": {
    "CAD": {
     "mean": 35.63,
-    "std": null,
+    "std": 0.0,
     "min": 35.63,
     "max": 35.63,
-    "seeds": 1
+    "seeds": 3
    },
    "Creative": {
     "mean": 54.25,
-    "std": null,
+    "std": 0.0,
     "min": 54.25,
     "max": 54.25,
-    "seeds": 1
+    "seeds": 3
    },
    "Dev": {
     "mean": 52.84,
-    "std": null,
+    "std": 0.0,
     "min": 52.84,
     "max": 52.84,
-    "seeds": 1
+    "seeds": 3
    },
    "OS": {
     "mean": 47.96,
-    "std": null,
+    "std": 0.0,
     "min": 47.96,
     "max": 47.96,
-    "seeds": 1
+    "seeds": 3
    },
    "Office": {
     "mean": 67.83,
-    "std": null,
+    "std": 0.0,
     "min": 67.83,
     "max": 67.83,
-    "seeds": 1
+    "seeds": 3
    },
    "Scientific": {
     "mean": 58.66,
-    "std": null,
+    "std": 0.0,
     "min": 58.66,
     "max": 58.66,
-    "seeds": 1
+    "seeds": 3
    }
   }
  },
  "cost": {
   "image_tokens_per_item": 2831.9,
-  "seconds_per_item": 3.877,
-  "wall_seconds_per_item": 4.065,
+  "seconds_per_item": 3.815,
+  "wall_seconds_per_item": 4.001,
   "calls_per_item": 3.0,
   "unparsed_calls": 0,
-  "unstopped_calls": 63,
+  "unstopped_calls": 189,
   "game": {
    "passes_per_item": 6,
    "loop_passes_per_item": 6,
-   "lost_target": 538,
-   "missed_click": 228,
+   "lost_target": 1614,
+   "missed_click": 684,
    "moves": {
-    "zoom": 3162,
-    "click": 1581
+    "zoom": 9486,
+    "click": 4743
    },
    "zooms_that_kept_the_target": {
     "0": {
-     "zooms": 1580,
+     "zooms": 4740,
      "kept": 0.7449
     },
     "1": {
-     "zooms": 1177,
+     "zooms": 3531,
      "kept": 0.8862
     }
    }
@@ -217,6 +321,90 @@
    "passes_asserted": 3,
    "layer_calls_per_forward": 48,
    "peak_rss_gib_after_load": 20.9
+  },
+  "env-s1-shard0of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 11.3,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 20.8
+  },
+  "env-s1-shard1of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 11.4,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 21.0
+  },
+  "env-s2-shard0of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 10.6,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 21.0
+  },
+  "env-s2-shard1of2": {
+   "model_commit": "422ff4f8301c1e26ffbc3ec999a16f4bb450e78c",
+   "transformers": "5.24.1",
+   "torch": "2.11.0+cu130",
+   "gpu": "NVIDIA H200",
+   "load_seconds": 10.0,
+   "attn_implementation": "eager",
+   "experts_implementation": "grouped_mm",
+   "loop_num_passes_loaded": 3,
+   "sampling": {
+    "do_sample": false,
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": null,
+    "max_new_tokens": 24,
+    "stop_id": 200006
+   },
+   "passes_asserted": 3,
+   "layer_calls_per_forward": 48,
+   "peak_rss_gib_after_load": 22.0
   }
  }
 }

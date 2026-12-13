@@ -34,7 +34,8 @@ All 1,581 items of `likaixin/ScreenSpot-Pro` (commit `210e78d3`), one H200, no w
 | This adapter, crop game, greedy | 60.85% |
 | This adapter, crop game, sampled at temperature 1 | 50.71% |
 
-The first and last rows average three sampled seeds. The greedy comparison uses the same 1,581 items:
+The first and last rows average three sampled seeds. The greedy systems ran three times each, with identical
+clicks within each system on all 1,581 items:
 962 hits versus 835, with 270 gained and 143 lost. It compares two systems, not just weights. Use greedy
 decoding: sampling the moves and clicks at temperature 1 scored below the sampled base zoom (51.72%).
 The checkpoint card reports 72% on the original task at three passes, under different conditions.

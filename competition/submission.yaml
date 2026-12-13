@@ -39,7 +39,7 @@ description: >-
   or click. On ScreenSpot-Pro the adapter and its learned policy hit 962 of 1,581 targets against
   835 for the base model with a fixed zoom policy, both greedy with no written reasoning. The adapter
   gained 270 items and lost 143. Of 127 net fewer misses, 121 were on final views that did not
-  contain the entire target. Generation took 2.04 seconds per item against 3.88. The 69,529 supervised
+  contain the entire target. Generation took 2.03 seconds per item against 3.81. The 69,529 supervised
   decisions cover 43,341 GroundCUA targets. The code under competition/ includes the variable-pass
   training forward, the game, two rounds of supervised training, offline GRPO experiments, the evaluation,
   paired analysis and desktop demo. The released model is the supervised adapter.
@@ -80,14 +80,15 @@ result:
   unit: "percent of the 1,581 items"
   baseline: 52.81    # headline number WITHOUT your change (base commit, or the base model)
   value: 60.85       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
+  repeats: 3     # how many times you measured each side. At least 3.
   seed: 42
   conditions: >-
     One H200, ScreenSpot-Pro 210e78d3, all 1,581 items, batch size 1, effort 0, direct answer prefill,
     greedy decoding. Base: click-zoom, two zooms toward the predicted click, two loop passes per call.
     Adapter: learned zoom policy, up to six calls. The headline compares systems; both use the same
     checkpoint family, prompt, screen coordinates and hit test. Training seed 42 (Transformers default).
-    The paired analysis uses evaluation seed 0.
+    The three evaluation seeds (0, 1, 2) gave identical moves and points within each system.
+    Timing averages all three runs. Paired accuracy analysis uses one copy of each item, seed 0.
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -105,6 +106,7 @@ result:
     - {label: "No similar instruction at ratio >= 0.90 (1,418 items)", baseline: 52.68, value: 59.66}
     - {label: "Similar instructions at ratio >= 0.90 (163 items)", baseline: 53.99, value: 71.17}
     - {label: "Outside the eight training canvas sizes (143 items)", baseline: 49.65, value: 62.24}
+    - {label: "SFT round 1 to round 2, 955 development canvases after visual overlap check", baseline: 75.50, value: 77.07}
     - {label: "SFT round 1 to round 2 on 1,083 development targets", baseline: 75.44, value: 76.92}
     - {label: "Development split, 300 targets of 8 held-out applications (baseline sampled, 3 seeds; value greedy)", baseline: 60.11, value: 79.0}
     - {label: "Offline GRPO round 1, step 100, on ScreenSpot-Pro (baseline = the submitted SFT adapter)", baseline: 60.85, value: 59.77}
@@ -198,7 +200,7 @@ agents:             # coding agents used: - {name: "Claude Code", model: "..."}
 notes: >-
   Replace only --model with thinkingmachines/TML-d24-varloop-research to score the base. The evaluation
   writes to one directory per model. The time estimate is for one seed, excluding cold downloads,
-  derived from 2.27 wall seconds per item with two concurrent shards on one H200. The original jobs ran
+  derived from 2.26 wall seconds per item with two concurrent shards on one H200. The original jobs ran
   on Halo 1.3.0 with launchers and logging. SFT round 1 resumed from step 1,000 after moving from Modal
   to Hugging Face Jobs. Round 2 used competition/train/varloop-views-lora-round2.yaml settings from
   checkpoint 2627. The release is checkpoint 1719 of round 2. finetune.command consolidates these jobs

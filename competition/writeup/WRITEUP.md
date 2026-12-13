@@ -4,7 +4,7 @@ Team lead: @ebsc0 · White Circle Halo Competition · `ft-inkling`
 
 A model can miss a button before it ever tries to click. If its first zoom cuts the button out of the picture, a better coordinate prediction won't help.
 
-I used Halo to teach Thinking Machines' TML-d24-varloop-research to choose its next view with a single token. On ScreenSpot-Pro, accuracy rose from **52.81% to 60.85%** and mean generation time fell from **3.88 to 2.04 seconds** on one H200. Both systems zoomed. Neither wrote out its reasoning.
+I used Halo to teach Thinking Machines' TML-d24-varloop-research to choose its next view with a single token. On ScreenSpot-Pro, accuracy rose from **52.81% to 60.85%** and mean generation time fell from **3.81 to 2.03 seconds** on one H200. Both systems zoomed. Neither wrote out its reasoning.
 
 [Code](https://github.com/ebsc0/halo/tree/work/competition) · [Adapter](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora) · [Training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) · [Predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts) · [Video](#demo) · [Reproduce](#reproduce)
 
@@ -38,7 +38,7 @@ The difference appears early. Among zooms that started with the whole target vis
 
 The crop game improved on 19 of 26 application sets, tied on two and lost on five. The gain was 9.27 points on icons and 7.27 on text. A paired bootstrap gave a 95% interval of +5.57 to +10.50 points. Resampling whole applications widened it to +4.68 to +11.36.
 
-Both intervals use 10,000 draws with replacement from the same seed-0 predictions. In each draw I kept both systems' answers together and counted each item equally. These intervals measure sensitivity to which tasks were included. I trained the submitted adapter once, so they say nothing about variation across training runs.
+I ran each greedy headline policy three times, with seeds 0, 1 and 2. Within each policy all 1,581 points and move sequences matched across runs. Both intervals use 10,000 draws with replacement from the seed-0 predictions only. In each draw I kept both systems' answers together and counted each item equally. These intervals measure sensitivity to which tasks were included. I trained the submitted adapter once, so they say nothing about variation across training runs.
 
 ## The crop game
 
@@ -74,11 +74,11 @@ I kept the model's usual message passing within a view and discarded it across v
 |---|---:|---:|---:|---:|---:|
 | Base, one small view | 30.34% ± 0.60 | 1 | 3 | 944 | 1.8 |
 | Base, one full view | 44.63% ± 0.73 | 1 | 3 | 3,402 | 4.1 |
-| Base, two zooms | 52.81% | 3 | 6 | 2,832 | 3.88 |
-| Adapter, crop game | 60.85% | 3.90 | 4.76 | 3,684 | 2.04 |
+| Base, two zooms | 52.81% | 3 | 6 | 2,832 | 3.81 |
+| Adapter, crop game | 60.85% | 3.90 | 4.76 | 3,684 | 2.03 |
 | Adapter, three looks before clicking | 61.67% | 4.99 | 7.99 | 4,711 | 3.04 |
 
-All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The other rows use greedy decoding. A full view caps the long side at 4,096 pixels. Time is the mean sum of generation times per item in this implementation, excluding image loading, setup and network time.
+All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The forced three-look result is one run.
 
 The crop game reads 30% more image tokens than the baseline zoom. But the baseline writes full coordinates at every step. A window choice costs one output token, so the trained model generates 11.2 tokens per item instead of 25.8. Forcing three looks gained 28 items and lost 15 for about one extra second per item.
 

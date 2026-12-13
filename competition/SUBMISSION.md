@@ -17,10 +17,11 @@ The adapter comes from the last step of round two. Offline GRPO did not improve 
 
 On all 1,581 ScreenSpot-Pro items, the base model zooming twice toward its own click hit **52.81%**.
 The adapter playing the crop game hit **60.85%**. Both used greedy decoding, batch size 1 and no written
-reasoning on one H200. The adapter gained 270 items and lost 143. Of 127 net fewer misses, 121 were on
+reasoning on one H200. Three evaluation seeds gave identical predictions within each system.
+The adapter gained 270 items and lost 143. Of 127 net fewer misses, 121 were on
 final views that did not contain the entire target.
 
-- Text: 63.36% to 70.62%. Icons: 35.76% to 45.03%. Mean generation time: 3.88 to 2.04 seconds.
+- Text: 63.36% to 70.62%. Icons: 35.76% to 45.03%. Mean generation time: 3.81 to 2.03 seconds.
 - Sampled at temperature 1: 51.72% to 50.71%. The original no-zoom diagnostic sampled its first token.
 - On 1,418 items without a similar training instruction: 52.68% to 59.66%.
 - The [writeup](https://huggingface.co/spaces/ebsco/crop-game) gives the other controls and [evidence](artifacts/README.md).
