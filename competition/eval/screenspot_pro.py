@@ -10,7 +10,7 @@ name; a new one is a function with the signature of `oracle_zoom` and an entry t
 - `single`: the whole screenshot shown at `game.render_size` (about 960 image tokens), the in-loop model's baseline.
 - `full`: the whole screenshot at full size, its longer side at most 4,096 pixels: the base model's best single look.
 - `oracle-zoom`: a DIAGNOSTIC that reads the true box, never a result. Each view `game.teacher` plays from the box is
-  its own call, and the click is the last view's: the ceiling of a perfect zoom policy.
+  its own call. The last view gives a diagnostic click, not an upper bound.
 - `click-zoom`: a training-free rival of `zoom`: the model's own click on a view picks the window to zoom into
   (`--depth` times, every call at `--looks` passes), and the click on the last view is scored.
 - `zoom`: the crop game played by the model, one call per pass. Each call shows the current view at as many passes as
@@ -91,7 +91,7 @@ ANSWER_POINT = re.compile(r"[(\[]\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*
 # 50 replies against eager on the same seeds and was no faster at about 1,000 tokens: for experiments only.
 ATTENTION = ("eager", "inkling2_relative_flex")
 REPO = Path(__file__).resolve().parents[2]
-DIAGNOSTIC = "DIAGNOSTIC: reads the true box, a ceiling for a perfect zoom policy, never a result"
+DIAGNOSTIC = "DIAGNOSTIC: reads the true box to choose teacher views, never a result"
 ROW_FIELDS = ("ui_type", "group", "icon_like", "application")  # what a row keeps of its item, to break results down
 AHEAD = 2  # screenshots loaded (or canvases built) ahead of the model, in threads
 MAX_LOOKS = 3  # looks at one view in a game of `zoom`
@@ -457,7 +457,7 @@ def click_zoom(clicker: Clicker, image: Image.Image, item: dict, passes: int, se
     size, box, looks = image.size, item["bbox"], int(looks)
     if (depth + 1) * looks > game.MAX_PASSES:
         raise SystemExit(f"click-zoom: {depth} zooms and a click at {looks} passes each pass {game.MAX_PASSES}")
-    clicks_only = FirstToken(forbidden=MOVES) if forbid_moves else None
+    clicks_only = FirstToken(forbidden=MOVES, greedy=not clicker.sample) if forbid_moves else None
     path, calls = (), []
     while True:
         call = clicker.look(image, game_view(size, path), item["instruction"], looks, seed + len(calls), clicks_only)
@@ -822,6 +822,9 @@ def main() -> None:
               "prefill": THINK_PREFILL if args.policy == "think" else PREFILL,
               "dataset": source.name, "dataset_revision": source.revision}
     out.mkdir(parents=True, exist_ok=True)
+    if args.policy == "click-zoom" and args.forbid_moves:
+        # Older masked runs sampled the first token even for a greedy click. Never resume into those rows.
+        config["masked_first_token"] = args.click
     saved = out / "config.json"
     if saved.exists() and json.loads(saved.read_text()) != config:
         raise SystemExit(f"{out} holds rows of another run: {saved.read_text()}")
