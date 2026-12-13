@@ -125,7 +125,22 @@ I excluded Blender, PyCharm and VSCode by application name. This doesn't rule ou
 
 I traced all 69,529 supervised rows back to the 19,455 GroundCUA screenshot files used to build their canvases. None shared a SHA-256 digest with a ScreenSpot-Pro image. The [image audit](https://github.com/ebsc0/halo/blob/work/competition/artifacts/image-audit.json) compares the source files. It cannot detect re-encoding or cropping.
 
-The 1,581 benchmark items correspond to 1,551 distinct PNG digests. Repeated screens stay together in the application bootstrap. Within GroundCUA, one screenshot appeared under both Matrix in training and Element in development. Both affected development targets were hits. Removing them changes 833/1,083 to 831/1,081, or 76.87%. Neither enters the benchmark.
+### A visual check beyond file hashes
+
+I compared each of the 1,551 distinct benchmark screenshots with all 19,189 distinct supervised source screenshots. I resized each to 64 by 64 RGB pixels and measured root mean square error on a 0 to 255 scale. Lower is more similar. To see what this catches, I also compared each benchmark screen with altered copies of itself.
+
+| Comparison | Distance |
+|---|---:|
+| Half-size copy, largest distance | 1.26 |
+| JPEG at quality 75, largest distance | 2.06 |
+| Closest training and benchmark pair | 5.75 |
+| Two percent cropped from each edge, median distance | 29.85 |
+
+No training image was as close as either resize or JPEG control. A small crop can change the distance considerably, so the [visual audit](https://github.com/ebsc0/halo/tree/work/competition/artifacts/overlap) cannot rule out edited copies. The application bootstrap keeps repeated benchmark screens together.
+
+The development split had more overlap. One identical image appeared under Matrix in training and Element in development, affecting two targets. Some terminal windows also looked nearly identical. I removed every development canvas containing any tile within 2 RMSE units of a training screenshot for a sensitivity check. That left 955 of 1,083 targets. The adapter hit 736 of them (77.07%), close to its original 76.92%. This check did not change model selection.
+
+### Repeated instructions
 
 Common instructions recur independently. After training I compared each benchmark instruction with the user text in the two supervised rows files. The table reports the same saved predictions on successively smaller subsets. No example was removed from the headline result.
 

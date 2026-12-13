@@ -40,3 +40,25 @@ def test_similarity_matches_exhaustive_search_even_for_short_queries():
     assert paired.near_matches(queries, phrases) == {
         i for i, s in queries.items() if any(SequenceMatcher(None, s, t).ratio() >= 0.9 for t in phrases)}
     assert paired.normalize("File / NEW… tab!") == "file new tab"
+
+
+def test_visual_check_excludes_the_whole_canvas_for_a_similar_distractor(tmp_path, monkeypatch):
+    monkeypatch.setattr(paired, "RUNS", tmp_path / "eval/screenspot-pro")
+    root = tmp_path / "overlap"
+    root.mkdir()
+    neighbours = [{"paths": ["same", "alias"], "rmse": 0.1}, {"paths": ["other"], "rmse": 20}]
+    (root / "nearest-64-dev-sft.jsonl").write_text("".join(json.dumps(n) + "\n" for n in neighbours))
+    episodes = tmp_path / "episodes.jsonl"
+    with episodes.open("w") as out:
+        for name, paths in (("a", ["other", "alias"]), ("b", ["other"])):
+            row = {"id": name + "-whole", "start": "whole", "canvas": {"tiles": [{"image": p} for p in paths]}}
+            print(json.dumps(row), file=out)
+    for run in ("round1-crop-game-greedy", paired.ADAPTER, "grpo-round1-step100", "grpo-corrected-step200"):
+        path = tmp_path / "eval/development" / run
+        path.mkdir(parents=True)
+        with gzip.open(path / "rows-s0.jsonl.gz", "wt") as f:
+            for name in ("a", "b"):
+                print(json.dumps({"id": name, "hit": name == "b"}), file=f)
+    scores = paired.development_sensitivity(episodes)[paired.ADAPTER]
+    assert scores["min_rmse_ge_0"]["pct"] == 50
+    assert scores["min_rmse_ge_2"] == {"n": 1, "hits": 1, "pct": 100}

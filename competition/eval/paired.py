@@ -140,10 +140,35 @@ def overlap(files, items, base, trained, episodes=None):
         for label, matches in tests.items()}}
 
 
+def development_sensitivity(path):
+    """Use every tile, including distractors, for the more conservative development check."""
+    with path.open() as lines:
+        canvases = {e["id"].removesuffix("-whole"): e["canvas"]["tiles"]
+                    for line in lines if (e := json.loads(line))["start"] == "whole"}
+    with (RUNS.parents[1] / "overlap/nearest-64-dev-sft.jsonl").open() as lines:
+        distance = {name: row["rmse"] for row in map(json.loads, lines) for name in row["paths"]}
+    closest = {k: min(distance[t["image"]] for t in tiles) for k, tiles in canvases.items()}
+    scores = {}
+    for run in ("round1-crop-game-greedy", ADAPTER, "grpo-round1-step100", "grpo-corrected-step200"):
+        hits = {}
+        for file in (RUNS.parent / "development" / run).glob("rows-s0*.jsonl.gz"):
+            with gzip.open(file, "rt") as lines:
+                hits.update({row["id"]: row["hit"] for row in map(json.loads, lines)})
+        if hits.keys() != canvases.keys():
+            raise ValueError(f"wrong development split for {run}")
+        scores[run] = {}
+        for cutoff in (0, 1, 2, 5):
+            kept = [h for k, h in hits.items() if closest[k] >= cutoff]
+            scores[run][f"min_rmse_ge_{cutoff}"] = {"n": len(kept), "hits": sum(kept),
+                                                  "pct": round(100 * sum(kept) / len(kept), 2)}
+    return scores
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rows", type=Path, nargs=2, metavar=("ROUND1", "ROUND2"))
     parser.add_argument("--episodes", type=Path, help="episodes_train.jsonl for canvas sizes; requires --rows")
+    parser.add_argument("--dev-episodes", type=Path, help="episodes_dev.jsonl for visual overlap sensitivity")
     parser.add_argument("--annotations", type=Path, help="local ScreenSpot-Pro annotations directory at 210e78d3")
     args = parser.parse_args()
     if args.episodes and not args.rows:
@@ -168,6 +193,8 @@ def main():
               "paired_95_pp": interval(base, trained, items), "application_95_pp": interval(base, trained, items, True)}
     if args.rows:
         report["overlap"] = overlap(args.rows, items, base, trained, args.episodes)
+    if args.dev_episodes:
+        report["development"] = development_sensitivity(args.dev_episodes)
     print(json.dumps(report, indent=2))
 
 

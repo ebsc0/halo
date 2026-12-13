@@ -26,7 +26,10 @@ by SHA-256. This checks file identity only. See [the audits](https://github.com/
 The split excludes Blender, PyCharm and VSCode by name. Interfaces such as GNOME controls still occur in both
 datasets. Development targets come from Bash, Brackets, Chromium, Element, LibreOffice Calc, Mastodon, Mozilla
 Firefox and QGIS. One identical screenshot occurs under Matrix in training and Element in development, affecting
-two development targets. This is a model-selection split, not an independent benchmark.
+two development targets. A second check used 64 by 64 RGB thumbnails and flagged 128 development canvases
+containing a tile within 2 RMSE units of a training image. The adapter scored 77.07% on the other 955, against
+76.92% on the full split. The closest benchmark screenshot to a training source had RMSE 5.75 on a 0–255 scale.
+This test can miss cropped or edited copies. Development was used for model selection.
 
 ## Files
 

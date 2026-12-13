@@ -536,3 +536,16 @@ Ubuntu Terminal and GNOME controls are present in training. The 76 training appl
 development names are disjoint. One Matrix source image also appears under Element in development. It occurs on
 the canvases of two development targets, both hits for both supervised rounds. Omitting them gives 815/1,081
 and 831/1,081 in place of 817/1,083 and 833/1,083. The original development scores and selection stand.
+
+## Thumbnail comparison, Dec 12
+
+`visual_overlap.py` verified the file digests and compared distinct source screenshots at 64 by 64 RGB pixels.
+The closest pair between the 1,551 benchmark images and the 19,189 supervised sources had an RMSE of 5.753
+on a 0 to 255 scale. For copies of the benchmark images resized to half size or re-encoded at JPEG quality 75,
+the maximum distances were 1.262 and 2.064. Cropping two percent from each edge gave a median distance of
+29.85. This measure can miss cropped or edited copies.
+
+Of 761 development source screenshots, 61 were within 2 units of a supervised training source. Of 1,083
+development targets, 64 were on such a screenshot and 128 had one anywhere on their canvas. After excluding
+these 128 for analysis only, supervised rounds 1 and 2 hit 721 and 736 of 955. See `competition/artifacts/overlap/`
+and the development table in `competition/artifacts/paired.json`. Daytona CPU time cost about $0.15.

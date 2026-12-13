@@ -8,11 +8,11 @@ committed predictions. The second adds the instruction and canvas-size audit usi
 ```bash
 python competition/eval/paired.py
 python competition/eval/paired.py --rows /mnt/halo/trainset/v1/rows_train.jsonl /mnt/halo/rows/s2/rows_s2.jsonl \
-  --episodes /mnt/halo/trainset/v2/episodes_train.jsonl
+  --episodes /mnt/halo/trainset/v2/episodes_train.jsonl --dev-episodes /mnt/halo/trainset/v2/episodes_dev.jsonl
 ```
 
 The second command produced [paired.json](paired.json). To skip the 19 GB of views, download just the two rows files
-and the training episodes from [the dataset](https://huggingface.co/datasets/ebsco/groundcua-crop-game) and substitute
+and both episode files from [the dataset](https://huggingface.co/datasets/ebsco/groundcua-crop-game) and substitute
 their paths. `--annotations <folder>` reads local ScreenSpot-Pro annotation JSONs at revision `210e78d3`.
 
 The script checks item IDs, sizes and boxes, reconstructs points from the last reply and the window path, and checks
@@ -25,6 +25,23 @@ The source-image audit reads pinned file digests and the released row and episod
 need a GPU. Run `python competition/data/audit_images.py` for [the report](image-audit.json).
 `development.affected_targets` lists development items whose canvas uses a file also present in supervised
 training under another name. The two items were both hits for both supervised rounds.
+
+## Visual similarity
+
+The [thumbnail comparison](overlap/report.json) compares the original GroundCUA tiles before composition.
+The two nearest-neighbour files there list the closest supervised source for each distinct development and
+benchmark screenshot. The development check in `paired.py` uses the minimum distance over all tiles of each
+whole-canvas game. It reports the unfiltered score and cutoffs of 1, 2 and 5. The sensitivity checks leave the official
+scores unchanged.
+
+To repeat the image comparison, use an empty work folder. This optional CPU audit downloads 11.6 GB in
+batches. It ran with huggingface_hub 2.7.0, hf-xet 1.8.2, Pillow 13.0.0 and numpy 2.4.1.
+
+```bash
+python competition/data/visual_overlap.py plan --work /tmp/screen-audit
+python competition/data/visual_overlap.py thumbs --work /tmp/screen-audit --workers 4
+python competition/data/visual_overlap.py compare --work /tmp/screen-audit
+```
 
 ## Files
 

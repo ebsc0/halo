@@ -345,7 +345,37 @@ legend { font: .78rem var(--sans); padding: 0 .45rem; color: var(--quiet); lette
 <p>The training screenshots came from GroundCUA. I didn't supply ScreenSpot-Pro examples to the label writers. I did use aggregate statistics from its public annotations: I tiled screenshots to the eight most common resolutions and matched instruction length and capitalization, with a cap on frequent opening words. One fifth of the instructions were bare labels.</p>
 <p>I excluded Blender, PyCharm and VSCode by application name. This doesn't rule out shared interfaces. Ubuntu Terminal and GNOME controls occur in training, and ScreenSpot-Pro includes Linux desktop tasks. IntelliJ IDEA shares controls with other JetBrains applications. I held out eight development applications by name. Related applications in training share some of their controls.</p>
 <p>I traced all 69,529 supervised rows back to the 19,455 GroundCUA screenshot files used to build their canvases. None shared a SHA-256 digest with a ScreenSpot-Pro image. The <a href="https://github.com/ebsc0/halo/blob/work/competition/artifacts/image-audit.json">image audit</a> compares the source files. It cannot detect re-encoding or cropping.</p>
-<p>The 1,581 benchmark items correspond to 1,551 distinct PNG digests. Repeated screens stay together in the application bootstrap. Within GroundCUA, one screenshot appeared under both Matrix in training and Element in development. Both affected development targets were hits. Removing them changes 833/1,083 to 831/1,081, or 76.87%. Neither enters the benchmark.</p>
+<h3 id="a-visual-check-beyond-file-hashes">A visual check beyond file hashes</h3>
+<p>I compared each of the 1,551 distinct benchmark screenshots with all 19,189 distinct supervised source screenshots. I resized each to 64 by 64 RGB pixels and measured root mean square error on a 0 to 255 scale. Lower is more similar. To see what this catches, I also compared each benchmark screen with altered copies of itself.</p>
+<table>
+<thead>
+<tr>
+<th>Comparison</th>
+<th style="text-align: right;">Distance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Half-size copy, largest distance</td>
+<td style="text-align: right;">1.26</td>
+</tr>
+<tr>
+<td>JPEG at quality 75, largest distance</td>
+<td style="text-align: right;">2.06</td>
+</tr>
+<tr>
+<td>Closest training and benchmark pair</td>
+<td style="text-align: right;">5.75</td>
+</tr>
+<tr>
+<td>Two percent cropped from each edge, median distance</td>
+<td style="text-align: right;">29.85</td>
+</tr>
+</tbody>
+</table>
+<p>No training image was as close as either resize or JPEG control. A small crop can change the distance considerably, so the <a href="https://github.com/ebsc0/halo/tree/work/competition/artifacts/overlap">visual audit</a> cannot rule out edited copies. The application bootstrap keeps repeated benchmark screens together.</p>
+<p>The development split had more overlap. One identical image appeared under Matrix in training and Element in development, affecting two targets. Some terminal windows also looked nearly identical. I removed every development canvas containing any tile within 2 RMSE units of a training screenshot for a sensitivity check. That left 955 of 1,083 targets. The adapter hit 736 of them (77.07%), close to its original 76.92%. This check did not change model selection.</p>
+<h3 id="repeated-instructions">Repeated instructions</h3>
 <p>Common instructions recur independently. After training I compared each benchmark instruction with the user text in the two supervised rows files. The table reports the same saved predictions on successively smaller subsets. No example was removed from the headline result.</p>
 <table>
 <thead>

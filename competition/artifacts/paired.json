@@ -129,5 +129,95 @@
         "delta_pp": 12.59
       }
     }
+  },
+  "development": {
+    "round1-crop-game-greedy": {
+      "min_rmse_ge_0": {
+        "n": 1083,
+        "hits": 817,
+        "pct": 75.44
+      },
+      "min_rmse_ge_1": {
+        "n": 1000,
+        "hits": 754,
+        "pct": 75.4
+      },
+      "min_rmse_ge_2": {
+        "n": 955,
+        "hits": 721,
+        "pct": 75.5
+      },
+      "min_rmse_ge_5": {
+        "n": 910,
+        "hits": 685,
+        "pct": 75.27
+      }
+    },
+    "adapter-crop-game-greedy": {
+      "min_rmse_ge_0": {
+        "n": 1083,
+        "hits": 833,
+        "pct": 76.92
+      },
+      "min_rmse_ge_1": {
+        "n": 1000,
+        "hits": 769,
+        "pct": 76.9
+      },
+      "min_rmse_ge_2": {
+        "n": 955,
+        "hits": 736,
+        "pct": 77.07
+      },
+      "min_rmse_ge_5": {
+        "n": 910,
+        "hits": 697,
+        "pct": 76.59
+      }
+    },
+    "grpo-round1-step100": {
+      "min_rmse_ge_0": {
+        "n": 1083,
+        "hits": 850,
+        "pct": 78.49
+      },
+      "min_rmse_ge_1": {
+        "n": 1000,
+        "hits": 783,
+        "pct": 78.3
+      },
+      "min_rmse_ge_2": {
+        "n": 955,
+        "hits": 751,
+        "pct": 78.64
+      },
+      "min_rmse_ge_5": {
+        "n": 910,
+        "hits": 713,
+        "pct": 78.35
+      }
+    },
+    "grpo-corrected-step200": {
+      "min_rmse_ge_0": {
+        "n": 1083,
+        "hits": 840,
+        "pct": 77.56
+      },
+      "min_rmse_ge_1": {
+        "n": 1000,
+        "hits": 777,
+        "pct": 77.7
+      },
+      "min_rmse_ge_2": {
+        "n": 955,
+        "hits": 744,
+        "pct": 77.91
+      },
+      "min_rmse_ge_5": {
+        "n": 910,
+        "hits": 707,
+        "pct": 77.69
+      }
+    }
   }
 }
