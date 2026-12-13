@@ -514,3 +514,25 @@ v1's.
 - The second draw prefers the labels an application has drawn least, which include more poor targets, so its phrases
   pass the check less often than the first pass's.
 - Old games keep their images in `trainset/v1/views` and new ones in `trainset/v2/views`.
+
+## Audit after training, Dec 12
+
+The overlap sample near the start of this log concerned the source survey, not the final supervised rows.
+The training pool had 48,370 targets. The two training files actually used 43,341 of them in 69,529 rows.
+The seven raw files have 120,212 records: 29 empty screens, 142 further records without a scored phrase and
+120,041 nonempty phrases with a Jev score. The earlier 120,183 counts attempts after empty screens were removed.
+
+`competition/eval/paired.py` compared user instructions in the supervised rows with the benchmark instructions.
+There were 72 verbatim matches, 120 after normalization and 163 at a SequenceMatcher ratio of at least 0.90.
+These are counts of benchmark items, with each threshold including stricter matches. The labels came from
+GroundCUA, but independently written instructions can be identical. No benchmark items were dropped.
+
+`audit_images.py` joined the rows to 67,029 episodes, then to the original GroundCUA tiles and their Hub LFS
+SHA-256 digests. No file among 19,455 source images shared a digest with a ScreenSpot-Pro PNG. This does not
+check for resized, cropped or re-encoded copies. See `competition/artifacts/image-audit.json`.
+
+Blender, PyCharm and VSCode were excluded by application name. This did not exclude every common interface:
+Ubuntu Terminal and GNOME controls are present in training. The 76 training application names and the eight
+development names are disjoint. One Matrix source image also appears under Element in development. It occurs on
+the canvases of two development targets, both hits for both supervised rounds. Omitting them gives 815/1,081
+and 831/1,081 in place of 817/1,083 and 833/1,083. The original development scores and selection stand.

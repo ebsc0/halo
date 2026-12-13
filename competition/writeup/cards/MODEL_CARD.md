@@ -29,16 +29,16 @@ All 1,581 items of `likaixin/ScreenSpot-Pro` (commit `210e78d3`), one H200, no w
 
 | Model and method | Hit |
 |---|---|
-| Base model, one look at the whole screen at full size | 44.6% |
-| Base model, zooming twice by its own click (no training), greedy | 52.8% |
-| This adapter, crop game, greedy | 60.9% |
-| This adapter, crop game, sampled at temperature 1 | 50.7% |
+| Base model, one look at the whole screen at full size | 44.63% |
+| Base model, zooming twice by its own click (no training), greedy | 52.81% |
+| This adapter, crop game, greedy | 60.85% |
+| This adapter, crop game, sampled at temperature 1 | 50.71% |
 
-The first row and the last are the mean of three seeds with sampled decoding; a greedy row is one run. Play the
-adapter greedily: with sampled moves it loses the target more often and scores below the untrained model's zoom.
-The checkpoint's card reports 72% when the base model writes its reasoning first, so this adapter does not make
-the model better than its own reasoning mode. It makes the mode without reasoning better. The writeup has the
-method, the other measurements and the limits: https://huggingface.co/spaces/ebsco/crop-game.
+The first and last rows average three sampled seeds. The greedy comparison uses the same 1,581 items:
+962 hits versus 835, with 270 gained and 143 lost. It compares two systems, not just weights. Use greedy
+decoding: sampling the moves and clicks at temperature 1 scored below the sampled base zoom (51.72%).
+The checkpoint card reports 72% on the original task at three passes, under different conditions.
+See the [writeup](https://huggingface.co/spaces/ebsco/crop-game) for the paired analysis and limits.
 
 ## How to use it
 
@@ -46,8 +46,9 @@ The adapter is meant to be driven by the evaluation code of the project, which p
 limits:
 
 ```bash
-git clone https://github.com/ebsc0/halo && cd halo   # inside Halo's image, or with transformers 5.24.1 and peft
-python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out /tmp/ssp
+# In the Halo 1.3.0 Hopper image
+git clone --branch work https://github.com/ebsc0/halo.git && cd halo
+python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out-root /tmp/ssp-eval
 ```
 
 Named as `--model`, the adapter stands for its base model with the adapter merged, and it is played with the
@@ -62,18 +63,21 @@ current view. Every call shows one view at about 960 image tokens, with the answ
 ## Training
 
 - Data: instructions written by Muse Ember 1.1 and checked by Jev 1.14 for elements of `ServiceNow/GroundCUA`
-  (MIT), on canvases of the benchmark's screen sizes; 48,370 training targets. The three applications GroundCUA
-  shares with ScreenSpot-Pro were left out, and no benchmark image or text was used. Dataset: https://huggingface.co/datasets/ebsco/groundcua-crop-game.
+  (MIT). The [dataset](https://huggingface.co/datasets/ebsco/groundcua-crop-game) includes a pool of 48,370
+  targets, of which 43,341 contributed to supervised training. Benchmark statistics shaped the data. No
+  benchmark examples went to the writers, but common wording recurs. On the 1,418 items without similar
+  wording, the adapter hit 59.66% against 52.68% for the base zoom.
 - Method: supervised training on a teacher's games with Halo's SFT, LoRA rank 64 (alpha 128) on the attention
   projections of the text tower; two rounds, 69,529 rows, about 14 hours on one H200.
 - Files: `adapter_model.safetensors` and `adapter_config.json` are the model after round 2 (step 1,719).
+  Adapter SHA-256: `0478fa2cc12b9940eb4d22520eba0e9b5189532b2b746f810e114f6f39254c2d`.
 
 ## Limits
 
-- Use it for the crop game only. With the adapter the model no longer writes reasoning: with reasoning switched on
+- Use it for the crop game only. With reasoning switched on
   it opened no thinking block on 40 of 40 benchmark items and hit 14. On 16 ordinary prompts it answered 14
   correctly, with no reasoning on 15 of them, and one reply was a game move. For any other use, load the base
   model without the adapter.
 - Measured on ScreenSpot-Pro and on a development split of GroundCUA applications only.
-- It loses the target while zooming on about a quarter of the benchmark's items.
+- In 397 of 619 misses the final crop did not contain the entire target box.
 - One training run; no repeat with another seed.

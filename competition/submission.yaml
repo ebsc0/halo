@@ -31,22 +31,18 @@ track: "ft-inkling"
 partner_tracks: ["modal", "openrouter"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: "A crop game teaches a looped model to zoom before it clicks: ScreenSpot-Pro 52.8% to 60.9% with no written reasoning"
+title: "Learning where to look: teaching a looped model to zoom before it clicks"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
 description: >-
-  TML-d24-varloop-research can run its middle layers one to five times, and when it writes no reasoning those
-  passes are the only extra computation it has. I post-trained it with Halo's SFT (LoRA rank 64 on the text
-  tower's attention) to play a crop game on a screenshot: each call shows one view of about 960 image tokens, and
-  the model answers with one token that zooms into one of nine windows, steps sideways or looks again with one
-  more pass, or with the click. The 69,529 training rows are decisions of a teacher's games on GroundCUA
-  screenshots, with instructions written by Muse Ember 1.1 and checked by Jev, on canvases of the benchmark's
-  screen sizes; no ScreenSpot-Pro image or text was used. On all 1,581 ScreenSpot-Pro items the model hits 60.85%
-  with greedy play, against 52.81% for the strongest training-free method I found on the same checkpoint and 44.6%
-  for one look at the full screenshot. Everything is under competition/: zoom/ (the game, and a forward that runs
-  K copies of a view as K passes), data/ (labels, games, dataset), train/ (the SFT and offline GRPO entry points
-  and configs), eval/ (the one-command evaluation), demo/ (a computer-use demo) and writeup/. Offline GRPO with a
-  hit-or-miss reward was run twice and did not improve the model, so the submitted adapter is the supervised one.
+  I used Halo SFT with a rank-64 LoRA to teach TML-d24-varloop-research to pick a crop, look again
+  or click. On ScreenSpot-Pro the adapter and its learned policy hit 962 of 1,581 targets against
+  835 for the base model with a fixed zoom policy, both greedy with no written reasoning. The adapter
+  gained 270 items and lost 143. Of 127 net fewer misses, 121 were on final views that did not
+  contain the entire target. Generation took 2.04 seconds per item against 3.88. The 69,529 supervised
+  decisions cover 43,341 GroundCUA targets. The code under competition/ includes the variable-pass
+  training forward, the game, two rounds of supervised training, offline GRPO experiments, the evaluation,
+  paired analysis and desktop demo. The released model is the supervised adapter.
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -66,7 +62,7 @@ base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out /tmp/ssp-eval/crop-game"       # ONE command that reproduces your result
+  command: "python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out-root /tmp/ssp-eval"       # ONE command that reproduces your result
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H200"      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
@@ -86,7 +82,12 @@ result:
   value: 60.85       # the same WITH it
   repeats: null     # how many times you measured each side. At least 3.
   seed: 42
-  conditions: "One H200, likaixin/ScreenSpot-Pro at commit 210e78d3, all 1,581 items, reasoning effort 0 with the answer prefilled, greedy decoding on both sides (the likeliest token at every step, so the result does not depend on the evaluation seed). Baseline: the base model with the strongest training-free method on our development split, which zooms twice towards its own click with two looks per call. Value: the base model with the adapter, playing the crop game with at most six moves. Seed 42 is the training seed, Transformers' default, as the training command sets none."    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: >-
+    One H200, ScreenSpot-Pro 210e78d3, all 1,581 items, batch size 1, effort 0, direct answer prefill,
+    greedy decoding. Base: click-zoom, two zooms toward the predicted click, two loop passes per call.
+    Adapter: learned zoom policy, up to six calls. The headline compares systems; both use the same
+    checkpoint family, prompt, screen coordinates and hit test. Training seed 42 (Transformers default).
+    The paired analysis uses evaluation seed 0.
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -98,7 +99,13 @@ result:
     - {label: "ScreenSpot-Pro, sampled at temperature 1, mean of seeds 0 to 2: the adapter is below the baseline", baseline: 51.72, value: 50.71}
     - {label: "ScreenSpot-Pro, baseline = the base model's one look at the full-size screenshot (sampled, 3 seeds)", baseline: 44.63, value: 60.85}
     - {label: "ScreenSpot-Pro, three looks forced before each click, greedy (baseline = the adapter's own play)", baseline: 60.85, value: 61.67}
-    - {label: "ScreenSpot-Pro, the adapter with no zoom (baseline = the base model at the same view, sampled)", baseline: 30.34, value: 37.0}
+    - {label: "Original no zoom: first token sampled then greedy, base at same view sampled", baseline: 30.34, value: 37.0}
+    - {label: "No verbatim instruction match (1,509 items)", baseline: 52.29, value: 60.11}
+    - {label: "No normalized instruction match (1,461 items)", baseline: 52.64, value: 59.89}
+    - {label: "No similar instruction at ratio >= 0.90 (1,418 items)", baseline: 52.68, value: 59.66}
+    - {label: "Similar instructions at ratio >= 0.90 (163 items)", baseline: 53.99, value: 71.17}
+    - {label: "Outside the eight training canvas sizes (143 items)", baseline: 49.65, value: 62.24}
+    - {label: "SFT round 1 to round 2 on 1,083 development targets", baseline: 75.44, value: 76.92}
     - {label: "Development split, 300 targets of 8 held-out applications (baseline sampled, 3 seeds; value greedy)", baseline: 60.11, value: 79.0}
     - {label: "Offline GRPO round 1, step 100, on ScreenSpot-Pro (baseline = the submitted SFT adapter)", baseline: 60.85, value: 59.77}
     - {label: "Offline GRPO, corrected groups, step 200, development split of 1,083 targets (baseline = the SFT adapter)", baseline: 76.92, value: 77.56}
@@ -131,7 +138,7 @@ finetune:
   dataset: "https://huggingface.co/datasets/ebsco/groundcua-crop-game"           # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/data"      # path of the code that generated it
   generated_with: ["meta: muse-ember-1.1", "openrouter: typesafe/jev-1.14"]    # models that generated the data, each as "<service>: <model>"
-  eval_command: "python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 3 --out /tmp/ssp-eval/crop-game"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 3 --out-root /tmp/ssp-eval"      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "https://huggingface.co/datasets/likaixin/ScreenSpot-Pro"         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
@@ -142,7 +149,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: "Modal: the base model's measurements, the rank-16 training run, the labelling and training-set jobs, and the volume that held the data. OpenRouter: the Jev decision model scored all 120,183 instruction phrases; Gemini 4 Neon judged the labelling pilot and four models wrote pilot phrases; Inkling-2-Mini with reasoning was measured through it."          # which partner platforms you used, and for what
+  used: "Modal: the base model's measurements, the rank-16 training run, the labelling and training-set jobs, and the volume that held the data. OpenRouter: the Jev decision model scored 120,041 nonempty instruction phrases; Gemini 4 Neon judged the labelling pilot and four models wrote pilot phrases; Inkling-2-Mini with reasoning was measured through it."          # which partner platforms you used, and for what
   url: "https://huggingface.co/spaces/ebsco/crop-game"           # where to look at what you built, for example a demo
   video: "https://huggingface.co/spaces/ebsco/crop-game/resolve/main/media/demo-texstudio.mp4"
 
@@ -188,8 +195,23 @@ agents:             # coding agents used: - {name: "Claude Code", model: "..."}
   - {name: "pi", model: "gpt-6.2-sol"}
   - {name: "pi", model: "gemini-4-neon"}
   - {name: "pi", model: "deepseek-v4p1-flash"}
-notes: "The evaluation command scores any model: --model takes the base model (thinkingmachines/TML-d24-varloop-research), which then plays the training-free baseline, or an adapter of it, which plays the crop game; both play greedily, so its seeds give one result. It downloads the model, the adapter and the benchmark, needs no token and installs nothing. The same command with --data <episodes_dev.jsonl> scores the development split. run.minutes is derived from 2.27 wall seconds per item on the full run, which ran as two processes on one H200; a 20-item run of the exact command took 59 seconds with the model cached, and the base model takes about 110 minutes. The two training rounds ran through competition/train/hf_train.py, which passed the rank, alpha and learning rate on the command line; finetune.command is the same training with the committed configs, and the copies of the configs that ran are under competition/artifacts/train. Training took about 14 hours on one H200. The base commit is on Halo 1.3.0."           # free form: anything else the judges should know
-limitations: "The adapter has to be played greedily: with moves and click sampled at temperature 1 it scores 50.71% over three seeds, below the training-free baseline. It is for the crop game only: with it the model no longer writes reasoning on click prompts (no thinking block on 40 of 40 benchmark items). The result is below the 72% the checkpoint's card reports with written reasoning, at about a hundredth of the time per answer. Reinforcement learning with a sparse reward did not help. Measured on ScreenSpot-Pro and on a development split of GroundCUA applications only. About 4% of the kept training instructions are wrong by the labelling pilot's estimate."     # free form: where it does not help, what it costs, what you did not test
+notes: >-
+  Replace only --model with thinkingmachines/TML-d24-varloop-research to score the base. The evaluation
+  writes to one directory per model. The time estimate is for one seed, excluding cold downloads,
+  derived from 2.27 wall seconds per item with two concurrent shards on one H200. The original jobs ran
+  on Halo 1.3.0 with launchers and logging. SFT round 1 resumed from step 1,000 after moving from Modal
+  to Hugging Face Jobs. Round 2 used competition/train/varloop-views-lora-round2.yaml settings from
+  checkpoint 2627. The release is checkpoint 1719 of round 2. finetune.command consolidates these jobs
+  with logging off. Mount a writable volume at /mnt/halo. The article and competition/artifacts give
+  the controls, limitations, paired analysis, error breakdowns, training histories and original predictions.
+limitations: >-
+  The gain is for greedy play. Sampling at temperature 1 reverses it. The adapter changes responses to
+  unrelated prompts, and is intended only for this game. Offline GRPO did not improve the benchmark
+  score. The base model card reports 72% under other conditions. Public benchmark statistics shaped
+  the training canvases and instructions. The writers saw GroundCUA, not benchmark examples, but some
+  instructions match. One source screenshot occurs in both training and development under different
+  app names. No training source image matched a ScreenSpot-Pro PNG by SHA-256. The overlap analyses
+  are post hoc. The model was trained once.
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

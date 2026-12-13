@@ -1,0 +1,101 @@
+:root {
+  color-scheme: dark;
+  --ink: #efefef; --body: #c6c9cd; --quiet: #a1a4ab; --rule: #292929;
+  --blue: #73bbff; --hit: #8ce99a; --miss: #ff73c9; --sheet: #0a0a0a;
+  --serif: 'ABC Otto', 'ABC Otto Variable', Georgia, 'Times New Roman', serif;
+  --sans: 'ABC Monument Grotesk', 'ABC Monument Grotesk Variable', Arial, Helvetica, sans-serif;
+  font: 17px/1.62 var(--sans); background: black; color: var(--body);
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+main { max-width: 900px; padding: 0 26px; margin: auto }
+header, footer { display: flex; justify-content: space-between; padding: 1.15rem 0; color: var(--quiet); font-size: .85rem }
+header { border-bottom: 1px solid var(--rule) }
+footer { margin-top: 3rem; padding-bottom: 3rem; border-top: 1px solid var(--rule) }
+article > p, article > h1, article > h2, article > h3 { max-width: 708px; margin-inline: auto }
+h1, h2, h3, .chart-title, .request { color: var(--ink); font: 400 1.6rem/1.13 var(--serif); letter-spacing: -.025em; text-wrap: balance }
+h1 { font-size: clamp(2.85rem, 7.2vw, 3.78rem); line-height: 1.01; margin: 2.1rem auto .6rem }
+h2 { margin: 3.65rem auto 1.2rem; font-size: clamp(2rem, 5vw, 2.65rem); border-top: 1px solid var(--rule); padding-top: 1.5rem; scroll-margin-top: 1rem }
+h3 { margin: 2.4rem auto .7rem }
+p { text-wrap: pretty; margin-block: .95rem }
+article > p:first-of-type, article > p:nth-of-type(4) { color: var(--quiet); font-size: .85rem; margin-top: .4rem }
+article > p:nth-of-type(2) { font: 400 1.45rem/1.38 var(--serif); margin-top: 1.85rem; color: var(--ink) }
+article > p:nth-of-type(3) { font-size: 1.11rem }
+article > p:nth-of-type(4) a { display: inline-block; margin: 0 .22rem .12rem; color: var(--ink) }
+article > p:nth-of-type(4) a:first-child { margin-left: 0 }
+a { color: inherit; text-underline-offset: .18em; text-decoration-color: #666; text-decoration-thickness: 1px }
+a:hover, a:focus-visible { color: white; text-decoration-color: currentColor }
+strong { font-weight: 600; color: white }
+code { font: .85em/1.45 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; background: #171717; color: var(--ink); padding: .08rem .22rem }
+pre { padding: 1rem; background: var(--sheet); border: 1px solid var(--rule); overflow-x: auto; font-size: .92rem; margin: 1.35rem auto }
+pre code { background: transparent; padding: 0 }
+table { border-spacing: 0; width: 100%; font-size: .91rem; line-height: 1.4; margin: 1.55rem auto 1.75rem }
+th, td { padding: .55rem .65rem; text-align: left; border-bottom: 1px solid var(--rule); vertical-align: top }
+th { font-weight: 500; color: var(--quiet); background: var(--sheet); border-top: 1px solid var(--rule) }
+td[style], th[style] { white-space: nowrap; color: var(--ink) }
+tr:hover td { background: #101010 }
+figure { margin: 1.75rem auto; width: 100% }
+figcaption, .detail { font: .84rem/1.5 var(--sans); color: var(--quiet); margin: .75rem auto 0; text-wrap: pretty }
+video, svg, img { width: 100%; height: auto; display: block }
+video { aspect-ratio: 1920/1282; background: var(--sheet) }
+fieldset { border: 1px solid #333; margin: 0; padding: .45rem 1.1rem .95rem; background: var(--sheet); min-inline-size: 0 }
+legend { font: .78rem var(--sans); padding: 0 .45rem; color: var(--quiet); letter-spacing: .04em }
+.request { margin: .5rem 0 .95rem; font-size: 1.42rem }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative }
+.tabs input { position: absolute; width: 1px; height: 1px; opacity: 0 }
+.tabs label { display: block; cursor: pointer; color: var(--quiet); border-top: 2px solid #383838; padding: .5rem .35rem .6rem; font-size: .91rem; line-height: 1.4; text-align: left }
+.tabs label small { margin-right: .55em; font-size: .8em; color: var(--quiet) }
+.tabs input:checked + label { border-color: var(--blue); color: white; background: #13171b }
+.tabs input:checked + label small { color: var(--blue) }
+.tabs input:focus-visible + label { outline: 2px solid var(--ink); outline-offset: -2px }
+.tabs label:hover { background: #191919; color: white }
+.tabs code { display: block; background: none; font-size: .91rem; margin-top: .1rem; padding: 0 }
+.pane { grid-column: 1/-1; display: none }
+#call0:checked ~ .p0, #call1:checked ~ .p1, #call2:checked ~ .p2, #call3:checked ~ .p3 { display: block }
+.screen { overflow: hidden; position: relative }
+.window, .point { position: absolute; pointer-events: none; border: 3px solid #1864ab; box-shadow: inset 0 0 0 1px white, 0 0 0 1px white }
+.window { width: 50%; height: 50%; box-shadow: inset 0 0 0 1px white, 0 0 0 1px white, 0 0 0 150vw #0008 }
+.point { border-radius: 50%; width: 6.1%; aspect-ratio: 1; border-color: #087f2e; transform: translate(-50%, -50%) }
+.detail { color: var(--body); display: flex; gap: 1rem; min-height: 2.65em; align-items: baseline }
+.detail span { color: var(--quiet); flex: none }
+.chart-title { font-size: 1.45rem }
+.errors, .rl { border: 1px solid var(--rule); background: var(--sheet); padding: 1.4rem }
+.key { display: flex; gap: .3rem 1rem; flex-wrap: wrap; margin: 1rem 0 1.2rem; font-size: .83rem }
+.key span:before { content: ''; width: .72rem; height: .72rem; margin-right: .35rem; background: var(--blue); display: inline-block }
+.errors .key span:first-child:before, .stack span:first-child { background: var(--hit) }
+.key span:nth-child(2):before, .stack span:nth-child(2) { background: var(--miss) }
+.series { display: flex; margin: .55rem auto; align-items: center }
+.series b { font: 400 .92rem var(--sans); width: 7rem }
+.stack { display: flex; flex: 1; background: var(--blue) }
+.stack span { padding: .55rem 0; text-align: center; color: black; font-size: 1rem }
+.stack span + span { border-left: 2px solid var(--sheet) }
+.rl svg { max-width: 675px; margin: auto }
+@media (max-width: 720px) {
+  :root { font-size: 16px }
+  main { padding: 0 18px }
+  table { display: block; overflow-x: auto; font-size: .86rem }
+  th, td { padding: .55rem .45rem }
+  tr > :first-child { min-width: 8rem }
+  .key, .tabs label { font-size: .8rem }
+  fieldset, .errors, .rl { padding: .75rem }
+  .tabs label { text-align: center; padding-inline: .1rem }
+  .tabs label small { display: none }
+  .tabs code { font-size: .78rem }
+  .detail { display: block; min-height: 4.5em }
+  .detail span { display: block }
+  .window, .point { border-width: 2px }
+  .series { display: block }
+  .stack { margin-top: .28rem }
+  .stack span { font-size: .86rem }
+  .request { font-size: 1.24rem }
+}
+@media print {
+  :root { color-scheme: light; --ink: black; --body: #222; --quiet: #444; --sheet: white; --rule: #aaa; background: white; font-size: 11pt }
+  strong, a, article > p:nth-of-type(4) a { color: black }
+  code, .tabs input:checked + label { background: #eee; color: black }
+  .key, .stack, svg { print-color-adjust: exact }
+  h2, h3 { break-after: avoid }
+  figure, tr { break-inside: avoid }
+  pre { white-space: pre-wrap }
+}

@@ -1,0 +1,91 @@
+{
+  "unit": "file bytes: SHA-256 from the Hub's LFS record of each PNG (exact duplicates only, not perceptual)",
+  "revisions": {
+    "ebsco/groundcua-crop-game": "c1e46ebd6ffbebc8fdef9a8ce3a9a7ffbd269383",
+    "ServiceNow/GroundCUA": "5d6845b0116029d46ec762e734701c5b8ce207c3",
+    "likaixin/ScreenSpot-Pro": "210e78d3844251110bff86c95835ebd37a6930fa"
+  },
+  "rows": {
+    "rows": 69529,
+    "episodes": 67029,
+    "episode_missing": 0,
+    "rows_with_a_view_outside_their_episode": 0
+  },
+  "episodes": {
+    "train": 80618,
+    "dev": 1805
+  },
+  "targets_not_on_their_canvas": 0,
+  "development": {
+    "shared_source_files": [
+      "images/Element/1a4bea5ed5edea426f0c862ebf313990af647acbc497b29764869cd0836b1422.png"
+    ],
+    "affected_targets": [
+      "dev-43e0e1fb06db",
+      "dev-4cf050c2b440"
+    ]
+  },
+  "groundcua": {
+    "images": 51175,
+    "distinct_sha256": 49934,
+    "names_equal_to_their_sha256": 0
+  },
+  "screenspot_pro": {
+    "images": 1585,
+    "annotated_images": 1581,
+    "distinct_annotated_sha256": 1551,
+    "annotated_absent_from_tree": 0,
+    "distinct_sha256": 1553
+  },
+  "levels": {
+    "sft_rows": {
+      "screenshots": 19455,
+      "absent_from_groundcua_tree": 0,
+      "distinct_sha256": 19189,
+      "in_shared_apps": 0,
+      "sha256_shared_with_screenspot_pro_all": 0,
+      "sha256_shared_with_screenspot_pro_annotated": 0,
+      "matches": []
+    },
+    "train_episodes": {
+      "screenshots": 19628,
+      "absent_from_groundcua_tree": 0,
+      "distinct_sha256": 19357,
+      "in_shared_apps": 0,
+      "sha256_shared_with_screenspot_pro_all": 0,
+      "sha256_shared_with_screenspot_pro_annotated": 0,
+      "matches": []
+    },
+    "dev_episodes": {
+      "screenshots": 761,
+      "absent_from_groundcua_tree": 0,
+      "distinct_sha256": 761,
+      "in_shared_apps": 0,
+      "sha256_shared_with_screenspot_pro_all": 0,
+      "sha256_shared_with_screenspot_pro_annotated": 0,
+      "matches": []
+    },
+    "groundcua_all": {
+      "screenshots": 51175,
+      "absent_from_groundcua_tree": 0,
+      "distinct_sha256": 49934,
+      "in_shared_apps": 1151,
+      "sha256_shared_with_screenspot_pro_all": 0,
+      "sha256_shared_with_screenspot_pro_annotated": 0,
+      "matches": []
+    }
+  },
+  "byte_check": {
+    "ServiceNow/GroundCUA": {
+      "files_hashed": 131,
+      "downloaded": 0,
+      "digest_differs": []
+    },
+    "likaixin/ScreenSpot-Pro": {
+      "files_hashed": 0,
+      "downloaded": 0,
+      "digest_differs": []
+    }
+  },
+  "seconds": 14.9
+}

@@ -16,10 +16,15 @@ and the training episodes from [the dataset](https://huggingface.co/datasets/ebs
 their paths. `--annotations <folder>` reads local ScreenSpot-Pro annotation JSONs at revision `210e78d3`.
 
 The script checks item IDs, sizes and boxes, reconstructs points from the last reply and the window path, and checks
-every hit and final-window flag. It uses seed 0 once, not repeated copies of the same examples. Paired bootstrap
+every hit and final-window flag. It uses one pair of predictions per item from evaluation seed 0. Paired bootstrap
 intervals use 10,000 draws with replacement and random seed 7. Each draw samples 1,581 items or 26 application IDs
 with all their items, keeping the two systems paired. The endpoints are the 250th and 9,750th ordered differences.
 The intervals describe variation across these items or applications, not training variance.
+
+The source-image audit reads pinned file digests and the released row and episode metadata. It does not
+need a GPU. Run `python competition/data/audit_images.py` for [the report](image-audit.json).
+`development.affected_targets` lists development items whose canvas uses a file also present in supervised
+training under another name. The two items were both hits for both supervised rounds.
 
 ## Files
 

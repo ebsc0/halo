@@ -133,3 +133,22 @@ item on 13 benchmark items and hit 8. The adapter opened no thinking block on 40
 tokens, gave a move token on 10 and hit 14. On 16 prompts that are not clicks
 (`competition/eval/regression_probe.py`) the adapter answered 14 correctly, opened a thinking block on one, and
 replied with the move token `=` to one. The adapter is for the crop game only.
+
+## Corrections from the paired audit, Dec 12
+
+The first GRPO run had 829 unparseable final answers at step 300 on development. The corrected run reached
+274/334 in the log. Its last evaluated checkpoint was at 200, before the first run's collapse, so the effect on
+late collapse is unknown. The negative sum of advantages for answers starting with an opening parenthesis is a
+possible mechanism. It does not measure the gradient on each token.
+
+The original forced no-zoom diagnostic sampled its first allowed token even with greedy clicks. Commit 548c446d
+corrects that path. Neither headline run used this mask. The teacher diagnostic used more loop passes and lost
+41 items the crop game hit. Its score is neither a bound nor an estimate of the effect of changing only the crops.
+
+`lost` records incomplete containment, which can happen on a hit. Among misses only, the baseline has 518 with
+part or all of the box outside the final view and 228 with the whole box visible. The adapter has 397 and 222.
+The 127 net extra hits are 270 gains and 143 losses. The comparison changes both the weights and the policy.
+
+The audit script and results are `competition/eval/paired.py` and `competition/artifacts/paired.json`. The two
+greedy runs on seed 0 are paired by item ID. Sorted bootstrap units make the results independent of file order.
+Resampling applications keeps repeated benchmark screenshots in the same cluster.

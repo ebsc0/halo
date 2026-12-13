@@ -1,9 +1,4 @@
-# Submission
-
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
-
-## Track
+# Learning where to look
 
 - Track: ft-inkling
 - Model: thinkingmachines/TML-d24-varloop-research
@@ -13,56 +8,44 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-The model can run its middle layers one to five times, and when it writes no reasoning those passes are the only
-extra computation it has. I post-trained it with Halo's SFT (LoRA rank 64 on the text tower's attention) to play a
-crop game on a screenshot. Each call shows one view of about 960 image tokens, and the model answers with one
-token that zooms into one of nine windows, steps sideways or looks again with one more pass, or with the click.
-The training rows are decisions of a teacher's games on GroundCUA screenshots, with instructions written by Muse
-Ember 1.1 and checked by Jev, on canvases of the benchmark's screen sizes. No ScreenSpot-Pro image or text was
-used. Everything is under `competition/`: `zoom/` (the game and the forward that runs K copies of a view as K
-passes), `data/`, `train/`, `eval/`, `demo/` and `writeup/`. Offline GRPO with a hit-or-miss reward was run twice
-and did not improve the model, so the submitted adapter is the supervised one.
+On a dense desktop, one wrong zoom can put a button outside the next view. I used Halo SFT to train a rank-64
+LoRA on 69,529 decisions in a crop game. The model selects a window, steps sideways, asks for another pass
+through its loop or clicks. The training forward in `competition/zoom/views.py` lets the pass count vary by row.
+The adapter comes from the last step of round two. Offline GRPO did not improve it.
 
 ## Result
 
-ScreenSpot-Pro accuracy with no written reasoning, all 1,581 items, one H200, greedy decoding on both sides:
-**52.81%** for the base model with the strongest training-free method I found, and **60.85%** with the adapter.
+On all 1,581 ScreenSpot-Pro items, the base model zooming twice toward its own click hit **52.81%**.
+The adapter playing the crop game hit **60.85%**. Both used greedy decoding, batch size 1 and no written
+reasoning on one H200. The adapter gained 270 items and lost 143. Of 127 net fewer misses, 121 were on
+final views that did not contain the entire target.
 
-- Text targets: 63.36 to 70.62. Icon targets: 35.76 to 45.03.
-- Against the base model's one look at the full-size screenshot (44.63): 60.85.
-- Sampled at temperature 1, mean of three seeds: 51.72 for the baseline and 50.71 for the adapter, which is lower.
-- Three looks forced before each click: 60.85 to 61.67.
-- The adapter with no zoom: 37.0, against 30.34 for the base model at the same view.
-- Development split, 300 targets of 8 held-out applications: 60.11 to 79.0.
-- Offline GRPO on top of the adapter: 59.77 on the benchmark after round 1 (from 60.85), and 77.56 on the 1,083
-  development targets with corrected groups (from 76.92).
+- Text: 63.36% to 70.62%. Icons: 35.76% to 45.03%. Mean generation time: 3.88 to 2.04 seconds.
+- Sampled at temperature 1: 51.72% to 50.71%. The original no-zoom diagnostic sampled its first token.
+- On 1,418 items without a similar training instruction: 52.68% to 59.66%.
+- The [writeup](https://huggingface.co/spaces/ebsco/crop-game) gives the other controls and [evidence](artifacts/README.md).
 
 ## How to reproduce
 
 ```bash
-python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out /tmp/ssp-eval/crop-game
+python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out-root /tmp/ssp-eval
 ```
 
-One GPU. Measured on an H200, where it takes about 60 minutes. With
-`--model thinkingmachines/TML-d24-varloop-research` the same command scores the baseline. It downloads the model,
-the adapter and the benchmark, needs no token and installs nothing.
+In the Halo 1.3.0 image, allow about 60 minutes for one adapter evaluation, excluding downloads.
+For the baseline replace only the model ID with `thinkingmachines/TML-d24-varloop-research`.
 
 ## What it builds on
 
-- `thinkingmachines/TML-d24-varloop-research`, the base model (Apache-2.0).
-- `ServiceNow/GroundCUA`, the screenshots and element labels of the training data (MIT).
-- `likaixin/ScreenSpot-Pro`, the benchmark.
+[Thinking Machines](https://huggingface.co/thinkingmachines/TML-d24-varloop-research) released the checkpoint.
+[GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA) supplied screenshots and labels.
+[ScreenSpot-Pro](https://huggingface.co/datasets/likaixin/ScreenSpot-Pro) supplied the benchmark.
 
 ## Limits
 
-- The adapter has to be played greedily: sampled at temperature 1 it is below the training-free baseline.
-- It is for the crop game only. With it the model no longer writes reasoning on click prompts.
-- The result is below the score the checkpoint's card reports with written reasoning.
-- Reinforcement learning with a sparse reward did not help.
-- Measured on ScreenSpot-Pro and on a development split of GroundCUA applications only.
+The comparison changes both weights and policy. Public benchmark statistics shaped the training data.
+Common instructions recur, and one training screenshot also appears in development. No source PNG matched
+the benchmark by SHA-256. The adapter changes responses outside the game. Use the base model for other tasks.
 
 ## Acknowledgment
-
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
 - Rules read and accepted by: @ebsc0, 2026-12-04
