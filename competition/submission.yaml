@@ -39,7 +39,8 @@ description: >-
   or click. On ScreenSpot-Pro the adapter and its learned policy hit 962 of 1,581 targets against
   835 for the base model with a fixed zoom policy, both greedy with no written reasoning. The adapter
   gained 270 items and lost 143. Of 127 net fewer misses, 121 were on final views that did not
-  contain the entire target. Generation took 2.03 seconds per item against 3.81. The 69,529 supervised
+  contain the entire target. Generation took 2.03 seconds per item against 3.81. A separate
+  control with the same fixed zoom rule for both models scored 52.81% and 61.92%. The 69,529 supervised
   decisions cover 43,341 GroundCUA targets. The code under competition/ includes the variable-pass
   training forward, the game, two rounds of supervised training, offline GRPO experiments, the evaluation,
   paired analysis and desktop demo. The released model is the supervised adapter.
@@ -88,13 +89,17 @@ result:
     Adapter: learned zoom policy, up to six calls. The headline compares systems; both use the same
     checkpoint family, prompt, screen coordinates and hit test. Training seed 42 (Transformers default).
     The three evaluation seeds (0, 1, 2) gave identical moves and points within each system.
-    Timing averages all three runs. Paired accuracy analysis uses one copy of each item, seed 0.
+    Headline timing averages all three runs. Paired accuracy analysis uses one copy of each item, seed 0.
+    The fixed-rule control used --policy click-zoom --depth 2 --looks 2 --forbid-moves --click greedy on both models.
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
   points:        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
     - {label: "ScreenSpot-Pro, all 1,581 items, greedy decoding (the headline)", baseline: 52.81, value: 60.85}
+    - {label: "Same fixed click-zoom rule and move mask for both, greedy seed 0, final point", baseline: 52.81, value: 61.92}
+    - {label: "Same fixed rule, intermediate point before zooming", baseline: 27.13, value: 34.91}
+    - {label: "Same fixed rule, intermediate point after one zoom", baseline: 46.87, value: 56.42}
     - {label: "ScreenSpot-Pro, text targets (977), greedy decoding", baseline: 63.36, value: 70.62}
     - {label: "ScreenSpot-Pro, icon targets (604), greedy decoding", baseline: 35.76, value: 45.03}
     - {label: "ScreenSpot-Pro, sampled at temperature 1, mean of seeds 0 to 2: the adapter is below the baseline", baseline: 51.72, value: 50.71}

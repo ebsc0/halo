@@ -6,6 +6,8 @@ A model can miss a button before it ever tries to click. If its first zoom cuts 
 
 I used Halo to teach Thinking Machines' TML-d24-varloop-research to choose its next view with a single token. On ScreenSpot-Pro, accuracy rose from **52.81% to 60.85%** and mean generation time fell from **3.81 to 2.03 seconds** on one H200. Both systems zoomed. Neither wrote out its reasoning.
 
+Was the gain just a better zoom strategy? When I made both models follow the same fixed rule, the trained model hit 61.92%. Letting it choose its own moves saved time, not extra hits.
+
 [Code](https://github.com/ebsc0/halo/tree/work/competition) · [Adapter](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora) · [Training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) · [Predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts) · [Video](#demo) · [Reproduce](#reproduce)
 
 {{trace}}
@@ -23,6 +25,22 @@ The trained model chooses windows directly. Across all 1,581 benchmark instructi
 I counted each miss once, according to whether the final view contained the entire target box. Of the 127 net fewer misses, 121 were on views missing some or all of the target. A click can still hit a partly visible target. I counted 20 such hits for the baseline and 12 for the trained model.
 
 The difference appears early. Among zooms that started with the whole target visible, the first zoom kept it visible 74.5% of the time for the baseline and 81.9% for the trained model. At the next depth the rates were 88.6% and 88.4%. The two policies reach different views, so these counts describe where the errors occurred. They don't isolate the effect of the weights.
+
+### What if the zoom rule stays fixed?
+
+The headline comparison changes the weights and the way the model plays. To separate them, I ran one additional greedy evaluation per model. Both had to predict coordinates three times, with two loop passes per call. I blocked the move tokens on both sides. The same rule picked the window nearest each predicted point. The mask left every base prediction unchanged.
+
+| Coordinate prediction | Base | With adapter | Gain |
+|---|---:|---:|---:|
+| Before either zoom | 429 / 1,581 | 552 / 1,581 | +7.78 pp |
+| After one zoom | 741 / 1,581 | 892 / 1,581 | +9.55 pp |
+| After two zooms | 835 / 1,581 | 979 / 1,581 | +9.11 pp |
+
+Only the last point counts in the score. The two earlier rows are intermediate predictions from the same runs. At the first step both models saw exactly the same pixels. The adapter already hit 123 more targets. After that their crops could differ because their points differed.
+
+With the fixed rule, training raised accuracy from 52.81% to 61.92%. The adapter gained 266 items and lost 122. The application-level 95% interval for the gain was +5.95 to +12.22 percentage points.
+
+The fixed rule also scored 17 more hits than the learned policy on the same adapter. It gained 104 items and lost 87, a difference of +1.08 points with an application-level interval of −0.45 to +2.60. The clearer difference was time: 3.60 seconds with the fixed rule versus 2.03 with the learned one. I kept the policy selected on development data as the headline and report this later control separately.
 
 ### How consistent was the gain?
 
@@ -75,10 +93,11 @@ I kept the model's usual message passing within a view and discarded it across v
 | Base, one small view | 30.34% ± 0.60 | 1 | 3 | 944 | 1.8 |
 | Base, one full view | 44.63% ± 0.73 | 1 | 3 | 3,402 | 4.1 |
 | Base, two zooms | 52.81% | 3 | 6 | 2,832 | 3.81 |
+| Adapter, two fixed zooms | 61.92% | 3 | 6 | 2,832 | 3.60 |
 | Adapter, crop game | 60.85% | 3.90 | 4.76 | 3,684 | 2.03 |
 | Adapter, three looks before clicking | 61.67% | 4.99 | 7.99 | 4,711 | 3.04 |
 
-All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The forced three-look result is one run.
+All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The adapter with fixed zooms and the forced three-look policy each ran once.
 
 The crop game reads 30% more image tokens than the baseline zoom. But the baseline writes full coordinates at every step. A window choice costs one output token, so the trained model generates 11.2 tokens per item instead of 25.8. Forcing three looks gained 28 items and lost 15 for about one extra second per item.
 
@@ -214,6 +233,8 @@ cd halo
 python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research --seeds 1 --out-root /tmp/ssp-eval
 python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out-root /tmp/ssp-eval
 ```
+
+To reproduce the fixed-rule control, run both commands with `--policy click-zoom --depth 2 --looks 2 --forbid-moves --click greedy` and a fresh `--out-root /tmp/ssp-fixed`.
 
 For three evaluation seeds, change `--seeds 1` to `--seeds 3`. To check the paired comparison without loading a model, run `python competition/eval/paired.py`. The [evidence guide](https://github.com/ebsc0/halo/blob/work/competition/artifacts/README.md) includes the overlap command and the original logs.
 

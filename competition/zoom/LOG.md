@@ -160,3 +160,14 @@ pass counts, points and hits agreed within each system across seeds. The adapter
 Mean generation times across all three runs were 2.0335 seconds per item for the adapter and 3.8148 for
 the base. The original seed-0 means of 2.0445 and 3.8771 remain in the paired analysis. The repeats cost
 about $18.30 on Brev. They check repeatability of evaluation. There was one supervised training run.
+
+## Fixed rule for both models, Dec 12
+
+The follow-up control used greedy click-zoom with two zooms, two loop passes per call and the same move-token
+mask on each model. The base produced identical moves, clicks and hits to the original base run. The adapter
+gained 266 items and lost 122 against the masked base, scoring 979/1,581 against 835/1,581. The control used
+the same adapter bytes as the crop game. Both ran once on seed 0. The two jobs cost $5.80 and $5.44 on Brev.
+
+The fixed rule gave the adapter 104 hits it missed under its learned policy and lost 87. The paired interval
+over applications includes zero. It generated 24.9 tokens per item in 3.60 seconds against 11.2 tokens in
+2.03 seconds under the learned policy. The original policy remains the reported result.

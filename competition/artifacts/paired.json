@@ -39,6 +39,74 @@
     4.68,
     11.36
   ],
+  "fixed_policy": {
+    "clicks_before_and_after_each_zoom": [
+      {
+        "n": 1581,
+        "both": 329,
+        "gained": 223,
+        "lost": 100,
+        "neither": 929,
+        "base_pct": 27.13,
+        "adapter_pct": 34.91,
+        "delta_pp": 7.78
+      },
+      {
+        "n": 1581,
+        "both": 625,
+        "gained": 267,
+        "lost": 116,
+        "neither": 573,
+        "base_pct": 46.87,
+        "adapter_pct": 56.42,
+        "delta_pp": 9.55
+      },
+      {
+        "n": 1581,
+        "both": 713,
+        "gained": 266,
+        "lost": 122,
+        "neither": 480,
+        "base_pct": 52.81,
+        "adapter_pct": 61.92,
+        "delta_pp": 9.11
+      }
+    ],
+    "base": {
+      "hits": 835,
+      "miss_not_contained": 518,
+      "miss_contained": 228,
+      "hits_not_contained": 20,
+      "mean_generated_tokens": 25.756,
+      "mean_seconds": 3.7797
+    },
+    "adapter": {
+      "hits": 979,
+      "miss_not_contained": 413,
+      "miss_contained": 189,
+      "hits_not_contained": 13,
+      "mean_generated_tokens": 24.874,
+      "mean_seconds": 3.596
+    },
+    "application_95_pp": [
+      5.95,
+      12.22
+    ],
+    "adaptive_to_fixed": {
+      "n": 1581,
+      "both": 875,
+      "gained": 104,
+      "lost": 87,
+      "neither": 515,
+      "base_pct": 60.85,
+      "adapter_pct": 61.92,
+      "delta_pp": 1.08
+    },
+    "adaptive_to_fixed_application_95_pp": [
+      -0.45,
+      2.6
+    ]
+  },
   "overlap": {
     "training_targets": 43341,
     "verbatim": {

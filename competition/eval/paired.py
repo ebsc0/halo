@@ -164,6 +164,35 @@ def development_sensitivity(path):
     return scores
 
 
+def fixed_policy(items, base, trained):
+    """Check that the fixed control changed only the adapter, then compare coordinates at each depth."""
+    paths = [RUNS / name for name in ("base-fixed-masked", "adapter-fixed-masked")]
+    configs = [json.loads((path / "config.json").read_text()) for path in paths]
+    if configs[0].pop("adapter") or not configs[1].pop("adapter") or configs[0] != configs[1]:
+        raise ValueError("the two controls must differ only in the adapter")
+    plain, adapted = (score(path, items) for path in paths)
+    if any(plain[k][field] != base[k][field] for k in items for field in ("moves", "point", "hit")):
+        raise ValueError("the move mask changed the base model's greedy predictions")
+    depths = []
+    for step in range(3):
+        hits = []
+        for system in (plain, adapted):
+            points = {}
+            for key, row in system.items():
+                call = row["calls"][step]
+                left, top, right, bottom = items[key]["bbox"]
+                x, y = call["point"]
+                if len(row["calls"]) != 3 or call["looks"] != 2 or len(call["path"]) != step:
+                    raise ValueError(f"unexpected path at step {step} of {key}")
+                points[key] = {"hit": left <= x <= right and top <= y <= bottom}
+            hits.append(points)
+        depths.append(compare(*hits, items))
+    return {"clicks_before_and_after_each_zoom": depths, "base": describe(plain.values()),
+            "adapter": describe(adapted.values()), "application_95_pp": interval(plain, adapted, items, True),
+            "adaptive_to_fixed": compare(trained, adapted, items),
+            "adaptive_to_fixed_application_95_pp": interval(trained, adapted, items, True)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rows", type=Path, nargs=2, metavar=("ROUND1", "ROUND2"))
@@ -191,6 +220,7 @@ def main():
               "base": describe(base.values()), "adapter": describe(trained.values()),
               "apps_won_tied_lost": [sum(d > 0 for d in differences), differences.count(0), sum(d < 0 for d in differences)],
               "paired_95_pp": interval(base, trained, items), "application_95_pp": interval(base, trained, items, True)}
+    report["fixed_policy"] = fixed_policy(items, base, trained)
     if args.rows:
         report["overlap"] = overlap(args.rows, items, base, trained, args.episodes)
     if args.dev_episodes:
