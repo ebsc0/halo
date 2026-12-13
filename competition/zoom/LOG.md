@@ -96,7 +96,7 @@ Clicks earn less than moves on average (0.54 against 0.67 for a look again), so 
 click were pushed down for the whole run.
 
 `competition/train/regroup.py` splits each group into its clicks and its moves, and drops a part whose answers all
-earned the same. That leaves 2,227 groups: 446 of clicks and 1,781 of moves. The second run (`rl-r1b`) trained on
+earned the same. The 2,227 groups that remain are 446 of clicks and 1,781 of moves. The second run (`rl-r1b`) trained on
 them and was cut at step 200 of 334 when the compute credit ran out. Scores on the 1,083 development targets:
 76.82 at step 100 and 77.56 at step 200, with 44 targets gained and 37 lost at step 200. The clicks stayed whole
 (19 unparsed calls at step 200), and the gain is inside the noise of the split.
@@ -109,7 +109,7 @@ the submitted adapter is the supervised one.
 
 Every score of a trained model on the development split used the likeliest move, and the likeliest click was
 chosen there too (0 to 2 points above a sampled click on four checkpoints). Three measurements on all 1,581
-benchmark items on Dec 12 show what that choice is worth (`competition/artifacts/eval/screenspot-pro`):
+benchmark items on Dec 12 show how much that choice matters (`competition/artifacts/eval/screenspot-pro`):
 
 | Model | Play | Hit |
 |---|---|---|
