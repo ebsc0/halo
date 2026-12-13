@@ -76,3 +76,60 @@ The RL games are played on targets that no supervised row used, so that the mist
 on unseen targets. They are 5,029 whole-canvas games of second-draw targets whose games were not drawn for round 2
 (`rl/episodes_unseen_whole.jsonl` on the bucket).
 
+
+## The RL runs, Dec 11 and 12
+
+Round 1 (`rl-r1`) trained the round-2 adapter with Halo's offline GRPO on 2,351 groups from 3,000 games, for 392
+steps (`competition/artifacts/train/grpo-round1`). Scores on all 1,083 development targets, against 76.92 before:
+
+| Step | 100 | 200 | 300 | 392 |
+|---|---|---|---|---|
+| Hit | 78.49 | 78.30 | 19.85 | 34.26 |
+
+At step 100 the model looks again more often (5.1 passes a game against 3.7). By step 300 its clicks no longer
+parse. On ScreenSpot-Pro the step-100 model scored 59.77 against 60.85 for the supervised model: it gained 75 items
+and lost 92, and lost the target on 476 items against 409.
+
+The collapse has a cause in the groups. A group held every answer drawn at one state, clicks and moves together.
+Clicks earn less than moves on average (0.54 against 0.67 for a look again), so the click answers carried a net
+312 units of negative advantage, and the loss pushes down every token of an answer. The digits and brackets of a
+click were pushed down for the whole run.
+
+`competition/train/regroup.py` splits each group into its clicks and its moves, and drops a part whose answers all
+earned the same. That leaves 2,227 groups: 446 of clicks and 1,781 of moves. The second run (`rl-r1b`) trained on
+them and was cut at step 200 of 334 when the compute credit ran out. Scores on the 1,083 development targets:
+76.82 at step 100 and 77.56 at step 200, with 44 targets gained and 37 lost at step 200. The clicks stayed whole
+(19 unparsed calls at step 200), and the gain is inside the noise of the split.
+
+Decision, fixed before the second run was scored: a second round needs 78.4 or more on the development split,
+which is the supervised model plus 1.5. Neither checkpoint reached it, so reinforcement learning stopped there and
+the submitted adapter is the supervised one.
+
+## How the model has to be played, Dec 12
+
+Every score of a trained model on the development split used the likeliest move, and the likeliest click was
+chosen there too (0 to 2 points above a sampled click on four checkpoints). Three measurements on all 1,581
+benchmark items on Dec 12 show what that choice is worth (`competition/artifacts/eval/screenspot-pro`):
+
+| Model | Play | Hit |
+|---|---|---|
+| Base, zoom twice by its own click | sampled, 3 seeds | 51.72 ± 0.88 |
+| Base, zoom twice by its own click | greedy | 52.81 |
+| Adapter, crop game | greedy | 60.85 |
+| Adapter, crop game | moves and click sampled, 3 seeds | 50.71 ± 0.65 |
+
+Sampled, the adapter's first zoom keeps the target 72.7% of the time against 81.9%, it steps sideways 660 times a
+seed against 146, and it loses the target on 551 items a seed against 409. So the evaluation plays both models
+greedily when no policy is named, and the baseline of the result is the greedy 52.81.
+
+Two runs split the adapter's result: forced to click on the whole screen at view size it scores 37.0, and with a
+teacher's zooms (a diagnostic that reads the true box) its click scores 77.17. The zooms carry the gain, and wrong
+windows cost 16.3 points.
+
+## What the adapter does outside the game, Dec 12
+
+With written reasoning switched on (policy `think`), the base model took 213 seconds and 1,245 generated tokens an
+item on 13 benchmark items and hit 8. The adapter opened no thinking block on 40 of 40 items, answered in about 9
+tokens, gave a move token on 10 and hit 14. On 16 prompts that are not clicks
+(`competition/eval/regression_probe.py`) the adapter answered 14 correctly, opened a thinking block on one, and
+replied with the move token `=` to one. The adapter is for the crop game only.
