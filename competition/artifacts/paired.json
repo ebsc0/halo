@@ -1,0 +1,133 @@
+{
+  "seed": 0,
+  "overall": {
+    "n": 1581,
+    "both": 692,
+    "gained": 270,
+    "lost": 143,
+    "neither": 476,
+    "base_pct": 52.81,
+    "adapter_pct": 60.85,
+    "delta_pp": 8.03
+  },
+  "base": {
+    "hits": 835,
+    "miss_not_contained": 518,
+    "miss_contained": 228,
+    "hits_not_contained": 20,
+    "mean_generated_tokens": 25.756,
+    "mean_seconds": 3.8771
+  },
+  "adapter": {
+    "hits": 962,
+    "miss_not_contained": 397,
+    "miss_contained": 222,
+    "hits_not_contained": 12,
+    "mean_generated_tokens": 11.226,
+    "mean_seconds": 2.0445
+  },
+  "apps_won_tied_lost": [
+    19,
+    2,
+    5
+  ],
+  "paired_95_pp": [
+    5.57,
+    10.5
+  ],
+  "application_95_pp": [
+    4.68,
+    11.36
+  ],
+  "overlap": {
+    "training_targets": 43341,
+    "verbatim": {
+      "match": {
+        "n": 72,
+        "both": 42,
+        "gained": 13,
+        "lost": 4,
+        "neither": 13,
+        "base_pct": 63.89,
+        "adapter_pct": 76.39,
+        "delta_pp": 12.5
+      },
+      "other": {
+        "n": 1509,
+        "both": 650,
+        "gained": 257,
+        "lost": 139,
+        "neither": 463,
+        "base_pct": 52.29,
+        "adapter_pct": 60.11,
+        "delta_pp": 7.82
+      }
+    },
+    "normalized": {
+      "match": {
+        "n": 120,
+        "both": 61,
+        "gained": 26,
+        "lost": 5,
+        "neither": 28,
+        "base_pct": 55.0,
+        "adapter_pct": 72.5,
+        "delta_pp": 17.5
+      },
+      "other": {
+        "n": 1461,
+        "both": 631,
+        "gained": 244,
+        "lost": 138,
+        "neither": 448,
+        "base_pct": 52.64,
+        "adapter_pct": 59.89,
+        "delta_pp": 7.26
+      }
+    },
+    "similar": {
+      "match": {
+        "n": 163,
+        "both": 81,
+        "gained": 35,
+        "lost": 7,
+        "neither": 40,
+        "base_pct": 53.99,
+        "adapter_pct": 71.17,
+        "delta_pp": 17.18
+      },
+      "other": {
+        "n": 1418,
+        "both": 611,
+        "gained": 235,
+        "lost": 136,
+        "neither": 436,
+        "base_pct": 52.68,
+        "adapter_pct": 59.66,
+        "delta_pp": 6.98
+      }
+    },
+    "canvas_size": {
+      "match": {
+        "n": 1438,
+        "both": 633,
+        "gained": 240,
+        "lost": 131,
+        "neither": 434,
+        "base_pct": 53.13,
+        "adapter_pct": 60.71,
+        "delta_pp": 7.58
+      },
+      "other": {
+        "n": 143,
+        "both": 59,
+        "gained": 30,
+        "lost": 12,
+        "neither": 42,
+        "base_pct": 49.65,
+        "adapter_pct": 62.24,
+        "delta_pp": 12.59
+      }
+    }
+  }
+}

@@ -1,0 +1,3715 @@
+{
+ "texstudio-1": [
+  {
+   "n": 1,
+   "say": "Go to the Results section",
+   "answer": {
+    "point": [
+     106.1,
+     187.0
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 3,
+    "loop_passes": 3,
+    "replies": [
+     "1",
+     "1",
+     "(272, 478)"
+    ],
+    "seconds": 1.526,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.739
+   },
+   "baseline": {
+    "point": [
+     103.0,
+     453.9
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(66, 290)"
+    ],
+    "seconds": 2.047,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 2.167
+   },
+   "request_seconds": 2.93,
+   "verdict": {
+    "hit": true,
+    "note": "on the Results entry of the structure tree",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 2,
+   "say": "Open the math symbols panel",
+   "answer": {
+    "point": [
+     13.3,
+     265.3
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(34, 678)"
+    ],
+    "seconds": 1.637,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.829
+   },
+   "baseline": {
+    "point": [
+     323.1,
+     328.7
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(207, 210)"
+    ],
+    "seconds": 1.452,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.519
+   },
+   "request_seconds": 2.99,
+   "verdict": {
+    "hit": true,
+    "note": "on the symbols-panel icon of the side bar; the panel opens",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 3,
+   "say": "Insert the infinity symbol",
+   "answer": {
+    "point": [
+     97.2,
+     805.3
+    ],
+    "moves": [
+     "zoom:4",
+     "zoom:4",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      360.0,
+      1280.0,
+      1080.0
+     ],
+     [
+      0.0,
+      540.0,
+      640.0,
+      900.0
+     ],
+     [
+      0.0,
+      540.0,
+      640.0,
+      900.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "4",
+     "4",
+     "=",
+     "(249, 678)"
+    ],
+    "seconds": 1.639,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.83
+   },
+   "baseline": {
+    "point": [
+     137.4,
+     757.6
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(88, 484)"
+    ],
+    "seconds": 1.48,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.55
+   },
+   "request_seconds": 2.99,
+   "verdict": {
+    "hit": false,
+    "note": "no infinity sign in the open symbol category; clicked a triple integral",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 4,
+   "say": "Make the text bold",
+   "answer": {
+    "point": [
+     323.9,
+     179.2
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(830, 458)"
+    ],
+    "seconds": 1.577,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.762
+   },
+   "baseline": {
+    "point": [
+     318.4,
+     191.0
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(204, 122)"
+    ],
+    "seconds": 1.477,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.546
+   },
+   "request_seconds": 2.95,
+   "verdict": {
+    "hit": true,
+    "note": "on the bold button",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 5,
+   "say": "Undo the last change",
+   "answer": {
+    "point": [
+     177.6,
+     89.2
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(455, 228)"
+    ],
+    "seconds": 1.626,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.817
+   },
+   "baseline": {
+    "point": [
+     173.3,
+     89.2
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(111, 57)"
+    ],
+    "seconds": 1.48,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.549
+   },
+   "request_seconds": 2.98,
+   "verdict": {
+    "hit": true,
+    "note": "on the undo button",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 6,
+   "say": "Open the bookmarks panel",
+   "answer": {
+    "point": [
+     14.0,
+     221.5
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(36, 566)"
+    ],
+    "seconds": 1.647,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.841
+   },
+   "baseline": {
+    "point": [
+     28.1,
+     1424.3
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(18, 910)"
+    ],
+    "seconds": 1.485,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.555
+   },
+   "request_seconds": 3.0,
+   "verdict": {
+    "hit": true,
+    "note": "on the bookmarks icon of the side bar; the panel opens",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 7,
+   "say": "Switch to the Log tab",
+   "answer": {
+    "point": [
+     418.3,
+     1174.7
+    ],
+    "moves": [
+     "zoom:7",
+     "zoom:7",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      720.0,
+      1280.0,
+      1440.0
+     ],
+     [
+      0.0,
+      1080.0,
+      640.0,
+      1440.0
+     ],
+     [
+      0.0,
+      1080.0,
+      640.0,
+      1440.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "7",
+     "7",
+     "=",
+     "(1072, 242)"
+    ],
+    "seconds": 1.766,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.955
+   },
+   "baseline": {
+    "point": [
+     424.6,
+     1175.5
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(272, 751)"
+    ],
+    "seconds": 1.488,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.557
+   },
+   "request_seconds": 3.18,
+   "verdict": {
+    "hit": true,
+    "note": "on the Log tab",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 8,
+   "say": "Save the document",
+   "answer": {
+    "point": [
+     96.0,
+     89.6
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(246, 229)"
+    ],
+    "seconds": 1.597,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.787
+   },
+   "baseline": {
+    "point": [
+     128.0,
+     89.2
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(82, 57)"
+    ],
+    "seconds": 1.503,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.57
+   },
+   "request_seconds": 2.94,
+   "verdict": {
+    "hit": true,
+    "note": "on the save button",
+    "base_hit": false
+   }
+  }
+ ],
+ "texstudio-2": [
+  {
+   "n": 1,
+   "say": "Go to the Results section",
+   "answer": {
+    "point": [
+     106.1,
+     187.0
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 3,
+    "loop_passes": 3,
+    "replies": [
+     "1",
+     "1",
+     "(272, 478)"
+    ],
+    "seconds": 1.054,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.209
+   },
+   "baseline": {
+    "point": [
+     410.5,
+     457.0
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(263, 292)"
+    ],
+    "seconds": 1.535,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.608
+   },
+   "request_seconds": 2.36,
+   "verdict": {
+    "hit": true,
+    "note": "on the Results entry of the structure tree",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 2,
+   "say": "Open the math symbols panel",
+   "answer": {
+    "point": [
+     13.3,
+     265.3
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(34, 678)"
+    ],
+    "seconds": 1.646,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.846
+   },
+   "baseline": {
+    "point": [
+     323.1,
+     325.6
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(207, 208)"
+    ],
+    "seconds": 1.504,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.576
+   },
+   "request_seconds": 2.99,
+   "verdict": {
+    "hit": true,
+    "note": "on the symbols-panel icon of the side bar; the panel opens",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 3,
+   "say": "Insert the summation sign",
+   "answer": {
+    "point": [
+     178.0,
+     763.8
+    ],
+    "moves": [
+     "zoom:4",
+     "zoom:4",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      360.0,
+      1280.0,
+      1080.0
+     ],
+     [
+      0.0,
+      540.0,
+      640.0,
+      900.0
+     ],
+     [
+      0.0,
+      540.0,
+      640.0,
+      900.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "4",
+     "4",
+     "=",
+     "(456, 572)"
+    ],
+    "seconds": 1.639,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.835
+   },
+   "baseline": {
+    "point": [
+     51.5,
+     801.4
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(33, 512)"
+    ],
+    "seconds": 1.477,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.549
+   },
+   "request_seconds": 3.0,
+   "verdict": {
+    "hit": true,
+    "note": "on the summation sign of the symbol grid",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 4,
+   "say": "Make the text bold",
+   "answer": {
+    "point": [
+     323.9,
+     179.2
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(830, 458)"
+    ],
+    "seconds": 1.638,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.838
+   },
+   "baseline": {
+    "point": [
+     318.4,
+     175.3
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(204, 112)"
+    ],
+    "seconds": 1.472,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.544
+   },
+   "request_seconds": 3.0,
+   "verdict": {
+    "hit": true,
+    "note": "on the bold button",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 5,
+   "say": "Undo the last change",
+   "answer": {
+    "point": [
+     177.6,
+     89.6
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(455, 229)"
+    ],
+    "seconds": 1.625,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.821
+   },
+   "baseline": {
+    "point": [
+     173.3,
+     89.2
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(111, 57)"
+    ],
+    "seconds": 1.508,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.579
+   },
+   "request_seconds": 2.98,
+   "verdict": {
+    "hit": true,
+    "note": "on the undo button",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 6,
+   "say": "Open the bookmarks panel",
+   "answer": {
+    "point": [
+     14.0,
+     221.5
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(36, 566)"
+    ],
+    "seconds": 1.612,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.804
+   },
+   "baseline": {
+    "point": [
+     25.0,
+     1424.3
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(16, 910)"
+    ],
+    "seconds": 1.467,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.537
+   },
+   "request_seconds": 2.97,
+   "verdict": {
+    "hit": true,
+    "note": "on the bookmarks icon of the side bar; the panel opens",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 7,
+   "say": "Switch to the Log tab",
+   "answer": {
+    "point": [
+     418.3,
+     1174.7
+    ],
+    "moves": [
+     "zoom:7",
+     "zoom:7",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      720.0,
+      1280.0,
+      1440.0
+     ],
+     [
+      0.0,
+      1080.0,
+      640.0,
+      1440.0
+     ],
+     [
+      0.0,
+      1080.0,
+      640.0,
+      1440.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "7",
+     "7",
+     "=",
+     "(1072, 242)"
+    ],
+    "seconds": 1.74,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.932
+   },
+   "baseline": {
+    "point": [
+     424.6,
+     1175.5
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(272, 751)"
+    ],
+    "seconds": 1.484,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.555
+   },
+   "request_seconds": 3.16,
+   "verdict": {
+    "hit": true,
+    "note": "on the Log tab",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 8,
+   "say": "Save the document",
+   "answer": {
+    "point": [
+     96.0,
+     89.6
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(246, 229)"
+    ],
+    "seconds": 1.627,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.825
+   },
+   "baseline": {
+    "point": [
+     128.0,
+     89.2
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(82, 57)"
+    ],
+    "seconds": 1.503,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.574
+   },
+   "request_seconds": 2.98,
+   "verdict": {
+    "hit": true,
+    "note": "on the save button",
+    "base_hit": false
+   }
+  }
+ ],
+ "texstudio-format-1": [
+  {
+   "n": 1,
+   "say": "Go to the Conclusion section",
+   "answer": {
+    "point": [
+     451.1,
+     580.7
+    ],
+    "moves": [
+     "zoom:4",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      360.0,
+      1280.0,
+      1080.0
+     ],
+     [
+      0.0,
+      360.0,
+      1280.0,
+      1080.0
+     ]
+    ],
+    "passes": 3,
+    "loop_passes": 4,
+    "replies": [
+     "4",
+     "=",
+     "(578, 282)"
+    ],
+    "seconds": 1.434,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.596
+   },
+   "baseline": {
+    "point": [
+     438.6,
+     579.1
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(281, 370)"
+    ],
+    "seconds": 1.502,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.573
+   },
+   "request_seconds": 2.75,
+   "verdict": {
+    "hit": true,
+    "note": "on the \\section{Conclusion} line of the editor; the cursor moves there",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 2,
+   "say": "Make the text italic",
+   "answer": {
+    "point": [
+     323.9,
+     203.5
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(830, 520)"
+    ],
+    "seconds": 1.63,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.826
+   },
+   "baseline": {
+    "point": [
+     323.1,
+     89.2
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(207, 57)"
+    ],
+    "seconds": 1.475,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.546
+   },
+   "request_seconds": 2.97,
+   "verdict": {
+    "hit": true,
+    "note": "on the italic button; \\textit{} is inserted",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 3,
+   "say": "Insert a square root",
+   "answer": {
+    "point": [
+     323.9,
+     481.3
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:7",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      360.0,
+      640.0,
+      720.0
+     ],
+     [
+      0.0,
+      360.0,
+      640.0,
+      720.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "7",
+     "=",
+     "(830, 310)"
+    ],
+    "seconds": 1.65,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.851
+   },
+   "baseline": {
+    "point": [
+     318.4,
+     90.8
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(204, 58)"
+    ],
+    "seconds": 1.447,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.518
+   },
+   "request_seconds": 3.0,
+   "verdict": {
+    "hit": true,
+    "note": "on the square-root button; \\sqrt{} is inserted",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 4,
+   "say": "Add a subscript",
+   "answer": {
+    "point": [
+     323.9,
+     407.0
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:4",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      180.0,
+      640.0,
+      540.0
+     ],
+     [
+      0.0,
+      180.0,
+      640.0,
+      540.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "4",
+     "=",
+     "(830, 580)"
+    ],
+    "seconds": 1.6,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.796
+   },
+   "baseline": {
+    "point": [
+     327.8,
+     425.7
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(210, 272)"
+    ],
+    "seconds": 1.522,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.595
+   },
+   "request_seconds": 2.94,
+   "verdict": {
+    "hit": false,
+    "note": "on the superscript button, next to the subscript one; ^{} is inserted",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 5,
+   "say": "Open the Wizards menu",
+   "answer": {
+    "point": [
+     290.3,
+     60.3
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(744, 154)"
+    ],
+    "seconds": 1.619,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.821
+   },
+   "baseline": {
+    "point": [
+     535.4,
+     59.5
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(343, 38)"
+    ],
+    "seconds": 1.499,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.57
+   },
+   "request_seconds": 2.98,
+   "verdict": {
+    "hit": true,
+    "note": "on the Wizards menu",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 6,
+   "say": "Open the Quick Start wizard",
+   "answer": {
+    "point": [
+     377.8,
+     81.4
+    ],
+    "moves": [
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ]
+    ],
+    "passes": 3,
+    "loop_passes": 4,
+    "replies": [
+     "1",
+     "=",
+     "(484, 104)"
+    ],
+    "seconds": 1.454,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.616
+   },
+   "baseline": {
+    "point": [
+     296.6,
+     79.8
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(190, 51)"
+    ],
+    "seconds": 1.478,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.55
+   },
+   "request_seconds": 2.78,
+   "verdict": {
+    "hit": true,
+    "note": "on the Quick Start item; the wizard opens",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 7,
+   "say": "Cancel the wizard",
+   "answer": {
+    "point": [
+     1493.9,
+     939.1
+    ],
+    "moves": [
+     "zoom:8",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      640.0,
+      720.0,
+      1920.0,
+      1440.0
+     ],
+     [
+      640.0,
+      720.0,
+      1920.0,
+      1440.0
+     ]
+    ],
+    "passes": 3,
+    "loop_passes": 4,
+    "replies": [
+     "8",
+     "=",
+     "(1094, 280)"
+    ],
+    "seconds": 1.54,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.7
+   },
+   "baseline": {
+    "point": [
+     1498.5,
+     936.0
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(960, 598)"
+    ],
+    "seconds": 1.525,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.598
+   },
+   "request_seconds": 2.87,
+   "verdict": {
+    "hit": true,
+    "note": "on the Cancel button; the wizard closes",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 8,
+   "say": "Switch to the Preview tab",
+   "answer": {
+    "point": [
+     476.1,
+     1173.9
+    ],
+    "moves": [
+     "zoom:7",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      720.0,
+      1280.0,
+      1440.0
+     ],
+     [
+      0.0,
+      720.0,
+      1280.0,
+      1440.0
+     ]
+    ],
+    "passes": 3,
+    "loop_passes": 4,
+    "replies": [
+     "7",
+     "=",
+     "(610, 580)"
+    ],
+    "seconds": 1.444,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.607
+   },
+   "baseline": {
+    "point": [
+     476.1,
+     1173.9
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(305, 750)"
+    ],
+    "seconds": 1.501,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.572
+   },
+   "request_seconds": 2.76,
+   "verdict": {
+    "hit": true,
+    "note": "on the Preview tab",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 9,
+   "say": "Compile the document",
+   "answer": {
+    "point": [
+     390.2,
+     89.6
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(1000, 229)"
+    ],
+    "seconds": 1.721,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.914
+   },
+   "baseline": {
+    "point": [
+     409.0,
+     89.2
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "[(262, 57)]"
+    ],
+    "seconds": 1.812,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.884
+   },
+   "request_seconds": 3.11,
+   "verdict": {
+    "hit": true,
+    "note": "on the compile button (no LaTeX is installed, so it reports an error)",
+    "base_hit": false
+   }
+  }
+ ],
+ "wireshark-1": [
+  {
+   "n": 1,
+   "say": "Go to the last packet",
+   "answer": {
+    "point": [
+     399.6,
+     88.4
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(1024, 226)"
+    ],
+    "seconds": 1.732,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.93
+   },
+   "baseline": {
+    "point": [
+     1270.6,
+     87.7
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(814, 56)"
+    ],
+    "seconds": 1.502,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.573
+   },
+   "request_seconds": 3.27,
+   "verdict": {
+    "hit": false,
+    "note": "on the Go to packet button, next to Go to last packet; a packet-number bar opens",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 2,
+   "say": "Go to the first packet",
+   "answer": {
+    "point": [
+     2492.9,
+     39.9
+    ],
+    "moves": [
+     "zoom:3",
+     "zoom:3",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ],
+     [
+      1920.0,
+      0.0,
+      2560.0,
+      360.0
+     ],
+     [
+      1920.0,
+      0.0,
+      2560.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "3",
+     "3",
+     "=",
+     "(1468, 102)"
+    ],
+    "seconds": 1.739,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.932
+   },
+   "baseline": {
+    "point": [
+     15.6,
+     119.0
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(10, 76)"
+    ],
+    "seconds": 1.515,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.584
+   },
+   "request_seconds": 3.27,
+   "verdict": {
+    "hit": false,
+    "note": "on the window's minimize button; Wireshark disappears from the screen",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 3,
+   "say": "Make the packet list text larger",
+   "answer": {
+    "point": null,
+    "moves": [
+     "zoom:3",
+     "side:1",
+     "side:2",
+     "side:3",
+     "side:1",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      640.0,
+      0.0,
+      1920.0,
+      720.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ]
+    ],
+    "passes": 6,
+    "loop_passes": 6,
+    "replies": [
+     "3",
+     "A",
+     "B",
+     "C",
+     "A",
+     "J"
+    ],
+    "seconds": 1.218,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.515
+   },
+   "baseline": {
+    "point": [
+     1216.0,
+     1419.7
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "[(779, 907)]"
+    ],
+    "seconds": 1.843,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.912
+   },
+   "request_seconds": 2.7,
+   "verdict": {
+    "hit": false,
+    "note": "no Wireshark window on screen",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 4,
+   "say": "Open the Statistics menu",
+   "answer": {
+    "point": [
+     68.7,
+     14.9
+    ],
+    "moves": [
+     "zoom:3",
+     "side:1",
+     "side:2",
+     "side:3",
+     "side:1",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      640.0,
+      0.0,
+      1920.0,
+      720.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ]
+    ],
+    "passes": 6,
+    "loop_passes": 6,
+    "replies": [
+     "3",
+     "A",
+     "B",
+     "C",
+     "A",
+     "(88, 19)"
+    ],
+    "seconds": 1.577,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.882
+   },
+   "baseline": {
+    "point": [
+     0.0,
+     14.1
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "[0, 9]"
+    ],
+    "seconds": 1.519,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.591
+   },
+   "request_seconds": 3.09,
+   "verdict": {
+    "hit": false,
+    "note": "no Wireshark window on screen",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 5,
+   "say": "Show the protocol hierarchy",
+   "answer": {
+    "point": [
+     85.9,
+     12.5
+    ],
+    "moves": [
+     "zoom:3",
+     "side:1",
+     "side:2",
+     "side:3",
+     "side:1",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      640.0,
+      0.0,
+      1920.0,
+      720.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ]
+    ],
+    "passes": 6,
+    "loop_passes": 6,
+    "replies": [
+     "3",
+     "A",
+     "B",
+     "C",
+     "A",
+     "(110, 16)"
+    ],
+    "seconds": 1.584,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.896
+   },
+   "baseline": {
+    "point": [
+     15.6,
+     15.7
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "[10, 10]"
+    ],
+    "seconds": 1.472,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.545
+   },
+   "request_seconds": 3.24,
+   "verdict": {
+    "hit": false,
+    "note": "no Wireshark window on screen",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 6,
+   "say": "Close this window",
+   "answer": {
+    "point": [
+     2265.0,
+     13.3
+    ],
+    "moves": [
+     "zoom:1",
+     "side:3",
+     "side:2",
+     "side:1",
+     "side:3",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ],
+     [
+      640.0,
+      0.0,
+      1920.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ]
+    ],
+    "passes": 6,
+    "loop_passes": 6,
+    "replies": [
+     "1",
+     "C",
+     "B",
+     "A",
+     "C",
+     "(1262, 17)"
+    ],
+    "seconds": 1.656,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.961
+   },
+   "baseline": {
+    "point": [
+     313.8,
+     14.1
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "[(201, 9)]"
+    ],
+    "seconds": 1.793,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.863
+   },
+   "request_seconds": 3.15,
+   "verdict": {
+    "hit": false,
+    "note": "no Wireshark window on screen",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 7,
+   "say": "Open the display filter bookmarks",
+   "answer": {
+    "point": [
+     1351.0,
+     1415.7
+    ],
+    "moves": [
+     "zoom:8",
+     "zoom:8",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      640.0,
+      720.0,
+      1920.0,
+      1440.0
+     ],
+     [
+      960.0,
+      1080.0,
+      1600.0,
+      1440.0
+     ],
+     [
+      960.0,
+      1080.0,
+      1600.0,
+      1440.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "8",
+     "8",
+     "=",
+     "(1002, 858)"
+    ],
+    "seconds": 1.756,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.953
+   },
+   "baseline": {
+    "point": [
+     1237.9,
+     1416.5
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "[(793, 905)]"
+    ],
+    "seconds": 1.869,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.942
+   },
+   "request_seconds": 3.12,
+   "verdict": {
+    "hit": false,
+    "note": "no Wireshark window on screen",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 8,
+   "say": "Reload the capture file",
+   "answer": {
+    "point": [
+     124.1,
+     14.1
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "side:2",
+     "side:3",
+     "side:1",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      320.0,
+      0.0,
+      960.0,
+      360.0
+     ],
+     [
+      640.0,
+      0.0,
+      1280.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 6,
+    "loop_passes": 6,
+    "replies": [
+     "1",
+     "1",
+     "B",
+     "C",
+     "A",
+     "(318, 36)"
+    ],
+    "seconds": 1.558,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.842
+   },
+   "baseline": {
+    "point": [
+     112.4,
+     14.1
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(72, 9)"
+    ],
+    "seconds": 1.493,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.565
+   },
+   "request_seconds": 3.19,
+   "verdict": {
+    "hit": false,
+    "note": "no Wireshark window on screen",
+    "base_hit": false
+   }
+  }
+ ],
+ "wireshark-stats-1": [
+  {
+   "n": 1,
+   "say": "Open the Statistics menu",
+   "answer": {
+    "point": [
+     309.5,
+     60.3
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(793, 154)"
+    ],
+    "seconds": 1.609,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.807
+   },
+   "baseline": {
+    "point": [
+     409.0,
+     59.5
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(262, 38)"
+    ],
+    "seconds": 1.449,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.516
+   },
+   "request_seconds": 3.14,
+   "verdict": {
+    "hit": true,
+    "note": "on the Statistics menu",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 2,
+   "say": "Show the protocol hierarchy",
+   "answer": {
+    "point": [
+     360.6,
+     123.7
+    ],
+    "moves": [
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ]
+    ],
+    "passes": 3,
+    "loop_passes": 4,
+    "replies": [
+     "1",
+     "=",
+     "(462, 158)"
+    ],
+    "seconds": 1.414,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.575
+   },
+   "baseline": {
+    "point": [
+     296.6,
+     125.2
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(190, 80)"
+    ],
+    "seconds": 1.479,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.548
+   },
+   "request_seconds": 2.9,
+   "verdict": {
+    "hit": true,
+    "note": "on the Protocol Hierarchy item; its window opens",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 3,
+   "say": "Close this window",
+   "answer": {
+    "point": [
+     2286.8,
+     126.0
+    ],
+    "moves": [
+     "zoom:3",
+     "zoom:3",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ],
+     [
+      1920.0,
+      0.0,
+      2560.0,
+      360.0
+     ],
+     [
+      1920.0,
+      0.0,
+      2560.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "3",
+     "3",
+     "=",
+     "(940, 322)"
+    ],
+    "seconds": 1.642,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.835
+   },
+   "baseline": {
+    "point": [
+     2275.9,
+     125.2
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(1458, 80)"
+    ],
+    "seconds": 1.621,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.69
+   },
+   "request_seconds": 2.99,
+   "verdict": {
+    "hit": true,
+    "note": "on the window's close button",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 4,
+   "say": "Open the Analyze menu",
+   "answer": {
+    "point": [
+     244.3,
+     60.3
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ],
+     [
+      0.0,
+      0.0,
+      640.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "1",
+     "=",
+     "(626, 154)"
+    ],
+    "seconds": 1.641,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.845
+   },
+   "baseline": {
+    "point": [
+     137.4,
+     59.5
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(88, 38)"
+    ],
+    "seconds": 1.477,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.546
+   },
+   "request_seconds": 3.19,
+   "verdict": {
+    "hit": true,
+    "note": "on the Analyze menu",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 5,
+   "say": "Open the expert information",
+   "answer": {
+    "point": [
+     388.7,
+     374.1
+    ],
+    "moves": [
+     "zoom:1",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ]
+    ],
+    "passes": 3,
+    "loop_passes": 4,
+    "replies": [
+     "1",
+     "=",
+     "(498, 478)"
+    ],
+    "seconds": 1.461,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.621
+   },
+   "baseline": {
+    "point": [
+     245.1,
+     372.5
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(157, 238)"
+    ],
+    "seconds": 1.505,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.574
+   },
+   "request_seconds": 2.96,
+   "verdict": {
+    "hit": true,
+    "note": "on the Expert Information item; its window opens",
+    "base_hit": true
+   }
+  },
+  {
+   "n": 6,
+   "say": "Close this window",
+   "answer": {
+    "point": [
+     2028.5,
+     43.0
+    ],
+    "moves": [
+     "zoom:3",
+     "zoom:2",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      1280.0,
+      0.0,
+      2560.0,
+      720.0
+     ],
+     [
+      1600.0,
+      0.0,
+      2240.0,
+      360.0
+     ],
+     [
+      1600.0,
+      0.0,
+      2240.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "3",
+     "2",
+     "=",
+     "(1098, 110)"
+    ],
+    "seconds": 1.764,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.97
+   },
+   "baseline": {
+    "point": [
+     2013.7,
+     43.8
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(1290, 28)"
+    ],
+    "seconds": 1.672,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.746
+   },
+   "request_seconds": 3.22,
+   "verdict": {
+    "hit": true,
+    "note": "on the window's close button",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 7,
+   "say": "Zoom in on the packet list",
+   "answer": {
+    "point": [
+     576.8,
+     89.2
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:2",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      320.0,
+      0.0,
+      960.0,
+      360.0
+     ],
+     [
+      320.0,
+      0.0,
+      960.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "2",
+     "=",
+     "(658, 228)"
+    ],
+    "seconds": 1.675,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.879
+   },
+   "baseline": {
+    "point": [
+     188.9,
+     90.8
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "[(121, 58)]"
+    ],
+    "seconds": 1.842,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.914
+   },
+   "request_seconds": 3.22,
+   "verdict": {
+    "hit": true,
+    "note": "on the zoom-in button; the packet list text grows",
+    "base_hit": false
+   }
+  },
+  {
+   "n": 8,
+   "say": "Open the Help menu",
+   "answer": {
+    "point": [
+     548.7,
+     60.3
+    ],
+    "moves": [
+     "zoom:1",
+     "zoom:2",
+     "again",
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ],
+     [
+      0.0,
+      0.0,
+      1280.0,
+      720.0
+     ],
+     [
+      320.0,
+      0.0,
+      960.0,
+      360.0
+     ],
+     [
+      320.0,
+      0.0,
+      960.0,
+      360.0
+     ]
+    ],
+    "passes": 4,
+    "loop_passes": 5,
+    "replies": [
+     "1",
+     "2",
+     "=",
+     "(586, 154)"
+    ],
+    "seconds": 1.635,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.838
+   },
+   "baseline": {
+    "point": [
+     705.6,
+     59.5
+    ],
+    "moves": [
+     "click"
+    ],
+    "views": [
+     [
+      0.0,
+      0.0,
+      2560.0,
+      1440.0
+     ]
+    ],
+    "passes": 1,
+    "loop_passes": 3,
+    "replies": [
+     "(452, 38)"
+    ],
+    "seconds": 1.501,
+    "size": [
+     2560,
+     1440
+    ],
+    "wall_seconds": 1.569
+   },
+   "request_seconds": 3.18,
+   "verdict": {
+    "hit": true,
+    "note": "on the Help menu",
+    "base_hit": false
+   }
+  }
+ ]
+}

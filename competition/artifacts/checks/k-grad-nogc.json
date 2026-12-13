@@ -1,0 +1,864 @@
+{
+ "checkpointed_layers": 0,
+ "shipped_passes": 3,
+ "by_passes": {
+  "1": {
+   "lengths": {
+    "stock": 1002,
+    "installed": 1002
+   },
+   "calls": {
+    "stock": {
+     "forward": {
+      "0-5": 1,
+      "6-17": 1,
+      "18-23": 1
+     }
+    },
+    "installed": {
+     "forward": {
+      "0-5": 1,
+      "6-17": 1,
+      "18-23": 1
+     }
+    }
+   },
+   "installed_vs_stock": {
+    "loss": 10.489375114440918,
+    "expected_loss": 10.489375114440918,
+    "loss_diff": 0.0,
+    "tensors": 240,
+    "grad_norm": 22.218320846557617,
+    "expected_grad_norm": 22.218320846557617,
+    "relative_diff": 0.0,
+    "cosine": 1.0000001192092896,
+    "watched": {
+     "layers.0.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.q_proj.linear.lora_B": {
+      "norm": 0.82635897397995,
+      "expected_norm": 0.82635897397995,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.3108162879943848,
+      "expected_norm": 2.3108162879943848,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.4192568063735962,
+      "expected_norm": 1.4192568063735962,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.7067949771881104,
+      "expected_norm": 2.7067949771881104,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.1577473878860474,
+      "expected_norm": 1.1577473878860474,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.503154754638672,
+      "expected_norm": 2.503154754638672,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.763076901435852,
+      "expected_norm": 1.763076901435852,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.o_proj.linear.lora_B": {
+      "norm": 6.734784126281738,
+      "expected_norm": 6.734784126281738,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.3166272640228271,
+      "expected_norm": 1.3166272640228271,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.o_proj.linear.lora_B": {
+      "norm": 6.697654724121094,
+      "expected_norm": 6.697654724121094,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.q_proj.linear.lora_B": {
+      "norm": 2.3403337001800537,
+      "expected_norm": 2.3403337001800537,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.567455291748047,
+      "expected_norm": 2.567455291748047,
+      "max_abs_diff": 0.0
+     }
+    }
+   }
+  },
+  "2": {
+   "lengths": {
+    "stock": 1002,
+    "installed": 1948
+   },
+   "calls": {
+    "stock": {
+     "forward": {
+      "0-5": 1,
+      "6-17": 2,
+      "18-23": 1
+     }
+    },
+    "installed": {
+     "forward": {
+      "0-5": 1,
+      "6-17": 2,
+      "18-23": 1
+     }
+    }
+   },
+   "installed_vs_stock": {
+    "loss": 10.599671363830566,
+    "expected_loss": 10.599671363830566,
+    "loss_diff": 0.0,
+    "tensors": 240,
+    "grad_norm": 26.754831314086914,
+    "expected_grad_norm": 26.764217376708984,
+    "relative_diff": 0.014911106787621975,
+    "cosine": 0.9998888969421387,
+    "watched": {
+     "layers.0.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.q_proj.linear.lora_B": {
+      "norm": 0.7639936804771423,
+      "expected_norm": 0.7660462260246277,
+      "max_abs_diff": 0.0013427734375
+     },
+     "layers.0.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.o_proj.linear.lora_B": {
+      "norm": 1.9668419361114502,
+      "expected_norm": 1.963219165802002,
+      "max_abs_diff": 0.0025177001953125
+     },
+     "layers.5.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.4122045040130615,
+      "expected_norm": 1.407831072807312,
+      "max_abs_diff": 0.0029296875
+     },
+     "layers.5.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.o_proj.linear.lora_B": {
+      "norm": 3.001922369003296,
+      "expected_norm": 3.0014007091522217,
+      "max_abs_diff": 0.00390625
+     },
+     "layers.6.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.7127313613891602,
+      "expected_norm": 1.7158699035644531,
+      "max_abs_diff": 0.00244140625
+     },
+     "layers.6.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.o_proj.linear.lora_B": {
+      "norm": 3.3458800315856934,
+      "expected_norm": 3.3527536392211914,
+      "max_abs_diff": 0.0057373046875
+     },
+     "layers.17.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.q_proj.linear.lora_B": {
+      "norm": 2.662278175354004,
+      "expected_norm": 2.6608235836029053,
+      "max_abs_diff": 0.00146484375
+     },
+     "layers.17.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.o_proj.linear.lora_B": {
+      "norm": 8.144082069396973,
+      "expected_norm": 8.145708084106445,
+      "max_abs_diff": 0.00439453125
+     },
+     "layers.18.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.5000131130218506,
+      "expected_norm": 1.5002485513687134,
+      "max_abs_diff": 0.00103759765625
+     },
+     "layers.18.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.o_proj.linear.lora_B": {
+      "norm": 8.02149772644043,
+      "expected_norm": 8.021434783935547,
+      "max_abs_diff": 0.00390625
+     },
+     "layers.23.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.q_proj.linear.lora_B": {
+      "norm": 2.3682947158813477,
+      "expected_norm": 2.368568181991577,
+      "max_abs_diff": 0.0009765625
+     },
+     "layers.23.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.o_proj.linear.lora_B": {
+      "norm": 3.163266897201538,
+      "expected_norm": 3.1633660793304443,
+      "max_abs_diff": 0.00048828125
+     }
+    }
+   }
+  },
+  "3": {
+   "lengths": {
+    "stock": 1002,
+    "installed": 2894
+   },
+   "calls": {
+    "stock": {
+     "forward": {
+      "0-5": 1,
+      "6-17": 3,
+      "18-23": 1
+     }
+    },
+    "installed": {
+     "forward": {
+      "0-5": 1,
+      "6-17": 3,
+      "18-23": 1
+     }
+    }
+   },
+   "installed_vs_stock": {
+    "loss": 11.814587593078613,
+    "expected_loss": 11.814587593078613,
+    "loss_diff": 0.0,
+    "tensors": 240,
+    "grad_norm": 23.559999465942383,
+    "expected_grad_norm": 23.513961791992188,
+    "relative_diff": 0.013278215192258358,
+    "cosine": 0.9999140501022339,
+    "watched": {
+     "layers.0.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.q_proj.linear.lora_B": {
+      "norm": 0.6463825702667236,
+      "expected_norm": 0.6406190395355225,
+      "max_abs_diff": 0.0009765625
+     },
+     "layers.0.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.o_proj.linear.lora_B": {
+      "norm": 1.7115558385849,
+      "expected_norm": 1.7002445459365845,
+      "max_abs_diff": 0.002197265625
+     },
+     "layers.5.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.2909152507781982,
+      "expected_norm": 1.2825112342834473,
+      "max_abs_diff": 0.001953125
+     },
+     "layers.5.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.7402591705322266,
+      "expected_norm": 2.7261884212493896,
+      "max_abs_diff": 0.00244140625
+     },
+     "layers.6.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.3939334154129028,
+      "expected_norm": 1.3825304508209229,
+      "max_abs_diff": 0.001953125
+     },
+     "layers.6.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.o_proj.linear.lora_B": {
+      "norm": 3.298201560974121,
+      "expected_norm": 3.2663040161132812,
+      "max_abs_diff": 0.005859375
+     },
+     "layers.17.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.9212285280227661,
+      "expected_norm": 1.920454740524292,
+      "max_abs_diff": 0.00079345703125
+     },
+     "layers.17.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.o_proj.linear.lora_B": {
+      "norm": 8.103917121887207,
+      "expected_norm": 8.099437713623047,
+      "max_abs_diff": 0.0029296875
+     },
+     "layers.18.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.192975401878357,
+      "expected_norm": 1.1926112174987793,
+      "max_abs_diff": 0.0013427734375
+     },
+     "layers.18.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.o_proj.linear.lora_B": {
+      "norm": 6.647414207458496,
+      "expected_norm": 6.6571149826049805,
+      "max_abs_diff": 0.00390625
+     },
+     "layers.23.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.q_proj.linear.lora_B": {
+      "norm": 2.135110378265381,
+      "expected_norm": 2.13460636138916,
+      "max_abs_diff": 0.0009765625
+     },
+     "layers.23.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.987297773361206,
+      "expected_norm": 2.9872426986694336,
+      "max_abs_diff": 0.00048828125
+     }
+    }
+   },
+   "stock_again_vs_stock": {
+    "loss": 11.814587593078613,
+    "expected_loss": 11.814587593078613,
+    "loss_diff": 0.0,
+    "tensors": 240,
+    "grad_norm": 23.513961791992188,
+    "expected_grad_norm": 23.513961791992188,
+    "relative_diff": 0.0,
+    "cosine": 1.0000001192092896,
+    "watched": {
+     "layers.0.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.q_proj.linear.lora_B": {
+      "norm": 0.6406190395355225,
+      "expected_norm": 0.6406190395355225,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.o_proj.linear.lora_B": {
+      "norm": 1.7002445459365845,
+      "expected_norm": 1.7002445459365845,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.2825112342834473,
+      "expected_norm": 1.2825112342834473,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.7261884212493896,
+      "expected_norm": 2.7261884212493896,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.3825304508209229,
+      "expected_norm": 1.3825304508209229,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.o_proj.linear.lora_B": {
+      "norm": 3.2663040161132812,
+      "expected_norm": 3.2663040161132812,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.920454740524292,
+      "expected_norm": 1.920454740524292,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.o_proj.linear.lora_B": {
+      "norm": 8.099437713623047,
+      "expected_norm": 8.099437713623047,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.1926112174987793,
+      "expected_norm": 1.1926112174987793,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.o_proj.linear.lora_B": {
+      "norm": 6.6571149826049805,
+      "expected_norm": 6.6571149826049805,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.q_proj.linear.lora_B": {
+      "norm": 2.13460636138916,
+      "expected_norm": 2.13460636138916,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.9872426986694336,
+      "expected_norm": 2.9872426986694336,
+      "max_abs_diff": 0.0
+     }
+    }
+   },
+   "passes_only_vs_stock": {
+    "loss": 11.814587593078613,
+    "expected_loss": 11.814587593078613,
+    "loss_diff": 0.0,
+    "tensors": 240,
+    "grad_norm": 23.513961791992188,
+    "expected_grad_norm": 23.513961791992188,
+    "relative_diff": 0.0,
+    "cosine": 1.0000001192092896,
+    "watched": {
+     "layers.0.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.q_proj.linear.lora_B": {
+      "norm": 0.6406190395355225,
+      "expected_norm": 0.6406190395355225,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.o_proj.linear.lora_B": {
+      "norm": 1.7002445459365845,
+      "expected_norm": 1.7002445459365845,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.2825112342834473,
+      "expected_norm": 1.2825112342834473,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.7261884212493896,
+      "expected_norm": 2.7261884212493896,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.3825304508209229,
+      "expected_norm": 1.3825304508209229,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.o_proj.linear.lora_B": {
+      "norm": 3.2663040161132812,
+      "expected_norm": 3.2663040161132812,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.920454740524292,
+      "expected_norm": 1.920454740524292,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.o_proj.linear.lora_B": {
+      "norm": 8.099437713623047,
+      "expected_norm": 8.099437713623047,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.1926112174987793,
+      "expected_norm": 1.1926112174987793,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.o_proj.linear.lora_B": {
+      "norm": 6.6571149826049805,
+      "expected_norm": 6.6571149826049805,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.q_proj.linear.lora_B": {
+      "norm": 2.13460636138916,
+      "expected_norm": 2.13460636138916,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.9872426986694336,
+      "expected_norm": 2.9872426986694336,
+      "max_abs_diff": 0.0
+     }
+    }
+   },
+   "installed_vs_folded_stock": {
+    "loss": 11.814587593078613,
+    "expected_loss": 11.814587593078613,
+    "loss_diff": 0.0,
+    "tensors": 240,
+    "grad_norm": 23.559999465942383,
+    "expected_grad_norm": 23.559999465942383,
+    "relative_diff": 0.0,
+    "cosine": 1.0000001192092896,
+    "watched": {
+     "layers.0.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.q_proj.linear.lora_B": {
+      "norm": 0.6463825702667236,
+      "expected_norm": 0.6463825702667236,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.0.self_attn.o_proj.linear.lora_B": {
+      "norm": 1.7115558385849,
+      "expected_norm": 1.7115558385849,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.2909152507781982,
+      "expected_norm": 1.2909152507781982,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.5.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.7402591705322266,
+      "expected_norm": 2.7402591705322266,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.3939334154129028,
+      "expected_norm": 1.3939334154129028,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.6.self_attn.o_proj.linear.lora_B": {
+      "norm": 3.298201560974121,
+      "expected_norm": 3.298201560974121,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.9212285280227661,
+      "expected_norm": 1.9212285280227661,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.17.self_attn.o_proj.linear.lora_B": {
+      "norm": 8.103917121887207,
+      "expected_norm": 8.103917121887207,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.q_proj.linear.lora_B": {
+      "norm": 1.192975401878357,
+      "expected_norm": 1.192975401878357,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.18.self_attn.o_proj.linear.lora_B": {
+      "norm": 6.647414207458496,
+      "expected_norm": 6.647414207458496,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.q_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.q_proj.linear.lora_B": {
+      "norm": 2.135110378265381,
+      "expected_norm": 2.135110378265381,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.o_proj.linear.lora_A": {
+      "norm": 0.0,
+      "expected_norm": 0.0,
+      "max_abs_diff": 0.0
+     },
+     "layers.23.self_attn.o_proj.linear.lora_B": {
+      "norm": 2.987297773361206,
+      "expected_norm": 2.987297773361206,
+      "max_abs_diff": 0.0
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,18 +1,46 @@
-# Artifacts
+# Evidence for the crop game
 
-The logs and per-item results behind the numbers of `competition/submission.yaml` and the writeup.
+## Check the main comparison without a GPU
 
-- `train/<run>/`: the config a training run used (`config.yaml`), its command and exit code (`exit.json`), and its
-  log (`train.log`). `sft-round1` and `sft-round2` made the submitted adapter; `grpo-round1` and `grpo-corrected`
-  are the two reinforcement-learning runs.
-- `eval/<set>/<run>/`: one run of `competition/eval/screenspot_pro.py`. `config.json` holds the policy and its
-  options, `results.json` the accuracy with its breakdowns and costs, `env-*.json` the machine and library
-  versions, and `rows-s<seed>*.jsonl.gz` one line per item with the calls, the moves and the click. To rebuild a
-  `results.json`, unpack the rows and run the script with `--report` on the folder.
-  - `screenspot-pro/`: all 1,581 items of the benchmark.
-  - `development/`: the held-out GroundCUA applications, 300 targets or all 1,083 (`-all` runs).
-  - `one-command-smoke/`: 20 items through the command of the manifest, for the adapter and for the base model.
-  - `with-reasoning/`: the base model and the adapter with written reasoning switched on.
-  - `regression-probe/`: 16 prompts that are not clicks (`competition/eval/regression_probe.py`).
+Run this in the Halo 1.3.0 image at the checkout root. The first command needs only the benchmark annotations and the
+committed predictions. The second adds the instruction and canvas-size audit using the files from `fetch_dataset.py`.
 
-A run named `diagnostic` reads the true box and is never a result.
+```bash
+python competition/eval/paired.py
+python competition/eval/paired.py --rows /mnt/halo/trainset/v1/rows_train.jsonl /mnt/halo/rows/s2/rows_s2.jsonl \
+  --episodes /mnt/halo/trainset/v2/episodes_train.jsonl
+```
+
+The second command produced [paired.json](paired.json). To skip the 19 GB of views, download just the two rows files
+and the training episodes from [the dataset](https://huggingface.co/datasets/ebsco/groundcua-crop-game) and substitute
+their paths. `--annotations <folder>` reads local ScreenSpot-Pro annotation JSONs at revision `210e78d3`.
+
+The script checks item IDs, sizes and boxes, reconstructs points from the last reply and the window path, and checks
+every hit and final-window flag. It uses seed 0 once, not repeated copies of the same examples. Paired bootstrap
+intervals use 10,000 draws with replacement and random seed 7. Each draw samples 1,581 items or 26 application IDs
+with all their items, keeping the two systems paired. The endpoints are the 250th and 9,750th ordered differences.
+The intervals describe variation across these items or applications, not training variance.
+
+## Files
+
+- `eval/screenspot-pro/` contains the full benchmark runs. The headline pair is `base-click-zoom-greedy` and
+  `adapter-crop-game-greedy`. The teacher diagnostic reads the true box and is not a competing policy. The original
+  `adapter-no-zoom` sampled the first token under the move mask, then decoded greedily. This did not affect either
+  headline run. Commit `548c446d` makes the masked first token follow `--click` and distinguishes the new configs.
+- An evaluation folder contains the policy in `config.json`, versions in `env-*.json`, scores in `results.json` and
+  predictions in `rows-s<seed>*.jsonl.gz`. `lost` means the last view did not fully contain the target, even on a
+  hit. `paired.py` counts only misses in its failure breakdown. To re-run `--report`, copy the folder outside the
+  checkout, decompress its rows and supply the original data, item selection and number of seeds.
+- `eval/development/` covers held-out GroundCUA applications. Where both exist, `results.json` is the 300-item subset
+  and `results-all.json` covers 1,083 targets. `eval/one-command-smoke/` holds two 20-item checks. The timed base run
+  in `eval/with-reasoning/` finished only 13 items. `eval/regression-probe/` is a separate 16-prompt spot check.
+- `checks/views-v0-*.json` records the early 145-game probe on teacher crops. `checks/k-grad-*.json` compares the
+  training forward with the stock forward on one training example with gradient checkpointing on and off.
+- `train/` contains launch configs, logs and, for completed jobs, `exit.json` with command-line overrides. Values
+  there take precedence over the configs and their old comments. Both supervised rounds used rank 64, alpha 128.
+  The first round resumed from step 1,000 on Hugging Face after the Modal job stopped. Its `train.log` starts at
+  resume. The two `history.csv` files contain step, epoch, learning rate, loss and gradient norm from the final
+  checkpoints' `trainer_state.json` log histories. The first 100 entries matched checkpoint 1,000 exactly.
+  The corrected GRPO log ends at 274/334; the last checkpoint evaluated was step 200.
+- `demo/steps.json` records all five desktop attempts, including each instruction, model replies, unexecuted
+  baseline clicks and visual verdicts. The video shows one complete attempt with fixed frame durations.
