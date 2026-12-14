@@ -20,8 +20,6 @@ On ScreenSpot-Pro, a click is correct if it lands inside the target's box. The m
 
 An image token represents a 40-by-40-pixel patch of the resized screenshot. Running the loop again can help it interpret those 12 pixels, but it can't recover detail lost during resizing. For each zoom, I went back to the original screenshot and cropped it *before* resizing. After two zooms, that same icon would be about 48 pixels across at the same input resolution.
 
-I [tested this before training](#whole-screens-and-known-crops) on 80 items. For 79 of them, I could fit the whole target inside one of the available crops. At three loop passes, the model hit 24 of those 79 targets on the full screens and 51 on the crops. Five passes on the full screens still gave me 24 hits. I used the annotated boxes to choose the crops for this test.
-
 ## From loop passes to a crop game
 
 A **model call** takes one request and returns one reply. My first plan was to train the model to choose a crop at the end of each loop pass within that call. My code would take that region from the original screenshot and feed it into the next pass.
