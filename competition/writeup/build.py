@@ -18,8 +18,23 @@ def load(name):
     return json.loads((DATA / name).read_text())
 
 
+def slideshow(name, legend, request, slides, caption):
+    """Four related images, each with an explanatory caption and a keyboard-selectable tab."""
+    tabs, panes = [], []
+    assert len(slides) == 4
+    for n, (title, token, file, label, description, overlay) in enumerate(slides):
+        checked = " checked" if not n else ""
+        tabs.append(f'<input id="{name}{n}" type="radio" name="{name}"{checked}>'
+                    f'<label for="{name}{n}"><small>0{n+1}</small>{title}<code>{escape(token)}</code></label>')
+        panes.append(f'<div class="pane p{n}"><div class="screen"><img src="media/{file}" '
+                     f'width="1640" height="920" alt="{escape(title)}. {escape(description)}">{overlay}</div>'
+                     f'<div class="detail"><span>{label}</span>{escape(description)}</div></div>')
+    return (f'<figure class="replay {name}"><fieldset><legend>{legend}</legend>'
+            f'<div class="request">“{escape(request)}”</div><div class="tabs">{"".join(tabs)}'
+            f'{"".join(panes)}</div></fieldset><figcaption>{caption}</figcaption></figure>')
+
+
 def trace():
-    """An accessible, keyboard-selectable replay. The PNGs are renders of the first three distinct crops."""
     step = load("demo/steps.json")["wireshark-stats-1"][6]
     answer = step["answer"]
     views, replies = answer["views"], answer["replies"]
@@ -28,27 +43,40 @@ def trace():
     descriptions = ["The upper left window holds the toolbar.", "The top middle window contains three magnifiers.",
                     "The model requested a second pass over this crop.",
                     "The point maps to (576.8, 89.2) on the desktop. The packet list text grew."]
-    tabs, panes = [], []
+    slides = []
     for n, (view, token, title, description) in enumerate(zip(views, replies, titles, descriptions, strict=True)):
         x, y, right, bottom = view
         w, h = right - x, bottom - y
-        checked = " checked" if not n else ""
-        tabs.append(f'<input id="call{n}" type="radio" name="call"{checked}>'
-                    f'<label for="call{n}"><small>0{n+1}</small>{title}<code>{escape(token)}</code></label>')
         overlay = ""
         if n < 2:
             left, top, _, _ = views[n + 1]
             overlay = f'<i class="window" style="left:{100*(left-x)/w}%;top:{100*(top-y)/h}%"></i>'
         if n == 3:
             overlay = '<i class="point" style="left:40.12%;top:24.78%"></i>'
-        panes.append(f'<div class="pane p{n}"><div class="screen"><img src="media/look-{min(n + 1, 3)}.png" '
-                     f'width="1640" height="920" alt="Wireshark. {description}">{overlay}</div>'
-                     f'<div class="detail"><span>{int(w):,} × {int(h):,} px</span>{description}</div></div>')
-    return ('<figure class="replay"><fieldset><legend>Wireshark · Step 7 of 8</legend>'
-            f'<div class="request">“{escape(step["say"])}”</div><div class="tabs">{"".join(tabs)}'
-            f'{"".join(panes)}</div></fieldset><figcaption>Select a step to see the image I gave the model. '
-            'I added the blue crop outlines and the click marker for the replay. '
-            f'Four calls, five loop passes, {answer["seconds"]:.2f} seconds of generation.</figcaption></figure>')
+        slides.append((title, token, f"look-{min(n + 1, 3)}.png", f"{int(w):,} × {int(h):,} px", description, overlay))
+    return slideshow("call", "Wireshark · Step 7 of 8", step["say"], slides,
+                     "Select a step to see the image I gave the model. I added the crop outlines and click marker "
+                     f'for the replay. Four calls, five loop passes, {answer["seconds"]:.2f} seconds of generation.')
+
+
+def training():
+    slides = [
+        ("Label", "italic", "writer-label.jpg", "Labelling only",
+         "The red box identifies the Writer button for the instruction writer and checker.", ""),
+        ("Full view", "6", "writer-view-0.jpg", "One pass",
+         "From the full canvas, choose window 6, the middle right.",
+         '<i class="window" style="left:50%;top:25%"></i>'),
+        ("First crop", "7", "writer-view-1.jpg", "One pass",
+         "From window 6, choose window 7, the lower left.",
+         '<i class="window" style="left:0;top:50%"></i>'),
+        ("Last crop", "(1137, 251)", "writer-view-2.jpg", "Three passes",
+         "The centre of the italic button in the 1640 by 920 training view.",
+         '<i class="point" style="left:69.33%;top:27.28%"></i>'),
+    ]
+    return slideshow("row", "LibreOffice Writer · Training example", "make the selected text italic", slides,
+                     "The first panel shows part of the labelled screenshot. The other three show the supervised "
+                     "rows for this button, one from each starting position. I added the blue windows and green "
+                     "click marker for this figure. The model saw unmarked images.")
 
 
 def errors():
@@ -109,7 +137,7 @@ def video():
             'was not installed.</figcaption></figure>')
 
 
-FIGURES = {"trace": trace, "errors": errors, "rl": rl, "video": video}
+FIGURES = {"trace": trace, "training": training, "errors": errors, "rl": rl, "video": video}
 
 
 def appendix(body):

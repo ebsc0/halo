@@ -1,10 +1,14 @@
 # Learning where to look
 
+On ScreenSpot-Pro, the model I fine-tuned with Halo hit **60.85% of targets in 2.03 seconds** per instruction. The original model with a fixed zoom rule hit **52.81% in 3.81 seconds**. I measured average generation time on one H200, with both models answering directly and without written reasoning.
+
 Team lead: @ebsc0 · White Circle Halo Competition · `ft-inkling`
+
+## The idea
 
 I wanted each pass through a looped transformer to focus on a smaller part of a desktop screenshot.
 
-I got the idea from [Thinking Machines' TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research). Its middle 12 layers can run up to five times in a single forward pass. They reuse the same weights, and each pass through the loop can build on the previous one.
+I got the idea from the way [Thinking Machines' TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research) reuses its middle 12 layers. They can run up to five times in a single forward pass, passing information from one iteration to the next.
 
 Desktop interfaces have a natural hierarchy. Take an instruction like "Make the text italic." I wanted the first pass to locate the formatting toolbar, the second to find the italic button within it, and the third to pick a point inside that button.
 
@@ -36,23 +40,47 @@ In this Wireshark example, the first two replies, `1` and `2`, narrow the screen
 
 [Code](https://github.com/ebsc0/halo/tree/work/competition) · [Adapter](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora) · [Training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) · [Predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts) · [Video](#demo) · [Reproduce](#reproduce) · [Platforms](#platforms-used)
 
-## Supervised training
+## Building the training data
 
-I used [GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA) screenshots with labelled boxes around controls. Meta's Muse Ember turned labels like "Bold" into requests like "make the text bold." A second model, Jev via OpenRouter, checked each request against a close-up of the control.
+[GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA) gave me screenshots, the names of the controls and a box around each one. I needed two more things for training: a request someone might make and a sequence of moves that would get them to the right control.
 
-Since I knew the target box, I could generate a sequence of crops leading to it. I also started some examples in the wrong window so the model could learn to recover.
+### Collecting and checking instructions
 
-Each training example showed the current view and instruction, with the next move as the answer. I [wrapped the model's forward pass](#the-game-and-the-variable-pass-training-code) so each example could use one, two or three passes through the loop. I trained a rank-64 LoRA adapter on 69,529 of these decisions with Halo's supervised fine-tuning (SFT) trainer. The two rounds took about 14 hours on one H200.
+I sampled 20,000 screenshots from 76 apps for training and 800 from eight other apps for development. I looked for controls whose label appeared only once on the screen. Where possible I picked one small, roughly square control and one other element per screenshot. This gave me a mix of icons and text.
+
+For example, in one LibreOffice Writer screenshot the label was just `italic`. I outlined the button in red and gave Meta's Muse Ember the crop, the app name and the label. It wrote "make the selected text italic." A second model, Jev via OpenRouter, checked the phrase against a smaller crop and gave it a score of 0.95. My cutoff for short phrases was 0.8.
+
+My first sample had far too many menu items. In GnuCash alone, "open the file menu" passed the check 60 times. I kept the three highest-scoring examples and looked for less common controls on the remaining screenshots. I also asked for alternative wordings and longer instructions. About one in five targets kept the original label as the instruction.
+
+### Turning a box into a sequence of moves
+
+I wanted the controls to be small relative to the screen, as they are on a large desktop. I built larger screens by arranging up to four screenshots together and adjusting the target box for the new scale and position. For the italic example, I placed Writer in the lower right of a 2560 by 1440 canvas with WordPress, Brave and LibreOffice Impress.
+
+{{training}}
+
+Only the labelling models saw the red box. A script used the box coordinates to generate the training answers. I refer to that script as the teacher. Starting from the whole canvas, it picked window `6`, then window `7` inside it, asked for another look with `=`, and clicked the centre of the button at `(1137, 251)` in the final view.
+
+I also started games partway through a sequence or in the wrong window. In the wrong-window version of this example, the first move was `F`: switch sideways to window 6 to bring the target back into view.
+
+### What went into Halo
+
+A game gave me several possible training examples. I sampled individual decisions so the model learned to choose its next move from the current view. The three training images above come from three different games for the same button.
+
+| Starting position | Decision sampled | Input to the model | Answer |
+|---|---|---|---|
+| Whole screen | First | Full canvas | `6` |
+| Partway through | First | Crop 6 | `7` |
+| Wrong window | Fifth, after recovery | Three copies of crop 7 inside crop 6 | `(1137, 251)` |
+
+Each row pairs the unmarked view and the same instruction with one answer. The model never sees the earlier moves or the target box. The third row lists the same image three times because the teacher asked for two extra looks in that game. I [wrapped the model's forward pass](#the-game-and-the-variable-pass-training-code) so the number of copies sets the number of loop passes.
+
+I trained a rank-64 LoRA adapter with Halo's supervised fine-tuning (SFT) trainer. Round one used 42,029 decisions. For round two I sampled more controls from the same screenshots and trained on 25,000 decisions for new targets plus 2,500 unused decisions from the first set. In total, [69,529 rows came from 43,341 distinct targets](#the-teacher-and-the-instruction-writers). Training took about 14 hours on one H200.
 
 ## Results on ScreenSpot-Pro
 
-The supervised model hit **60.85%** of the 1,581 targets in **2.03 seconds** per instruction. The original model with a fixed zoom rule hit 52.81% in 3.81 seconds. I timed generation on one H200.
+I gave the original model a way to zoom without training. It returned coordinates on each of three calls. After each of the first two calls, my script chose the window closest to that point. Only the third point counted as the click. Neither model could call Python during this evaluation.
 
-I measured direct answers, a different setup from the model card. Neither model could call a Python tool or write out its reasoning. My script handled the crops for both.
-
-For the original model I asked for coordinates on each of three calls. After each of the first two calls my script zoomed into the window nearest the predicted point. Only the third pair of coordinates counted as the click.
-
-The trained model gained 270 targets and lost 143 compared with that baseline, for a net gain of 127 hits.
+Across all 1,581 instructions the trained model hit 270 targets this baseline missed and missed 143 that the baseline hit. That gave me 127 extra hits.
 
 {{errors}}
 
@@ -90,7 +118,7 @@ The adapter is specific to clicking. It changed how the model answered [unrelate
 
 The supervised examples came from a script that knew the right box. I wanted to see whether the model could improve by learning from the clicks it actually made.
 
-I let it play 3,000 games on new targets. Halo's offline GRPO trainer compared moves from the same position. Each move earned one point if the game ended in a hit and zero otherwise.
+There were 5,029 targets that hadn't contributed a supervised row. The trained model played 3,000 games on those targets and sampled six candidate moves at each position. I scored each candidate by whether the game ended in a hit and used Halo's offline GRPO trainer to compare moves from the same position.
 
 On the eight apps I'd set aside for development, accuracy rose from 76.9% to 78.5% after 100 steps. By step 300, I couldn't parse coordinates from 829 of the 1,083 answers.
 
@@ -249,11 +277,11 @@ I kept the model's usual message passing within a view and discarded it across v
 
 #### Supervised training
 
-Each training row shows one view, an instruction and the next action. To request *K* passes in a row, the dataset lists that view *K* times. A [training forward](https://github.com/ebsc0/halo/blob/work/competition/zoom/views.py) folds the repeated image blocks onto one span of token positions, runs the loop *K* times and restores the row length for the existing loss. Inference uses the stock model with its pass count set for each call.
+Each training row contains a user message with the current view and instruction, followed by an assistant message with the next action. To request *K* passes in a row, the dataset lists that view *K* times. A [training forward](https://github.com/ebsc0/halo/blob/work/competition/zoom/views.py) folds the repeated image blocks onto one span of token positions, runs the loop *K* times and restores the row length for the existing loss. Inference uses the stock model with its pass count set for each call.
 
 I checked this against Halo's stock forward on a training example. The losses matched at one, two and three passes. The adapter gradients matched bit for bit at one pass. At two and three, relative differences reached 2.65%, with cosine similarity at least 0.99965. A control that gave both heads the same unfolded tensor shape eliminated the discrepancy. The [checks](https://github.com/ebsc0/halo/tree/work/competition/artifacts/checks) include runs with and without gradient checkpointing.
 
-Halo 1.3.0 trained a rank-64 LoRA with alpha 128 on the text tower's attention projections. That updates 30,867,456 parameters. Each step accumulated 16 rows of batch size one on one H200.
+Halo 1.3.0 trained a rank-64 LoRA with alpha 128 on the text tower's attention projections. I froze the base weights and updated 30,867,456 adapter parameters. Each optimizer step accumulated gradients over 16 single-row batches. Both rounds ran for one epoch with a cosine learning rate schedule and 50 warm-up steps. I started round two from round one's adapter weights with a new optimizer and half the peak learning rate.
 
 | Supervised round | Rows | Steps | Peak learning rate | Development hits |
 |---|---:|---:|---:|---:|
@@ -264,13 +292,76 @@ Round one started on Modal and resumed from step 1,000 on Hugging Face Jobs. Rou
 
 ### The teacher and the instruction writers
 
-To turn [GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA) labels into instructions, I showed Muse Ember 1.1 a screenshot crop with the control outlined and asked it to describe the action. Jev 1.14 checked each phrase against a smaller crop.
+#### Sampling controls
 
-I compared 14 writers on 200 elements. Gemini 4 Neon graded the phrases. In a separate review of 69 phrases, the grades agreed 93% of the time. For Ember, the pilot had 175 graded phrases in the correct-or-wrong comparison. The checker kept 140 at a threshold of 0.8. Of those, six were graded wrong, down from 18 errors in 175 before filtering. I didn't grade the final corpus. The longer wording bands used a stricter threshold of 0.85 from nine words up.
+I started with the 51,175 screenshots in [ServiceNow/GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA). After excluding three applications and holding out eight, I sampled up to 264 screenshots per training application and filled the shortfall from the remaining screenshots. The [sampling script](https://github.com/ebsc0/halo/blob/work/competition/data/label_groundcua.py) used seed 7. Each development application contributed 100 screenshots.
 
-The teacher knows the box. It zooms until the target appears at least 80 pixels along its long side and 20 along its short side, or until the game limits stop it. It then clicks the centre. I also started games partway down the path and in wrong windows so the model could practise recovery.
+I filtered out pointers, repeated labels on the same screen, display-only categories, boxes smaller than eight pixels on either side and boxes covering more than 5% of the screen. For the icon sample, the longer side had to be at most 48 pixels and the width-to-height ratio between 0.6 and 1.7. This is a size heuristic. GroundCUA doesn't provide the same text and icon classes as ScreenSpot-Pro. Requiring a unique label also leaves out many repeated controls such as buttons on rows of a list.
 
-The pool contains 80,618 games on 48,370 training targets. The two supervised rounds together used 69,529 decisions on 43,341 distinct targets. Other targets were available for reinforcement learning. The [data log](https://github.com/ebsc0/halo/blob/work/competition/data/LOG.md) records the draws, thresholds, rejected alternatives and label checks.
+#### Writing and checking labels
+
+I tested 14 writers on 200 elements. Gemini 4 Neon graded the phrases, and a second review of 69 phrases agreed with it 93% of the time. For Muse Ember 1.1, 18 of the 175 phrases graded correct or wrong were wrong. At a Jev threshold of 0.8, six of the 140 retained phrases were wrong. That pilot used a larger checker image. In a follow-up on 338 phrases, the smaller crop gave a similar error rate at about a third of the cost. I didn't grade the final corpus.
+
+For each selected control, the [writer](https://github.com/ebsc0/halo/blob/work/competition/data/rewrite_pilot.py) saw a 640 by 480 region magnified twofold, with the control outlined, its name and the app name. The checker saw a native-size crop, the label and the proposed action. I kept short phrases and the 6–8 word band at scores of 0.8 or higher. The 9–13 and 12–16 word bands required 0.85. I didn't run a separate pilot for the longest band.
+
+| Raw file suffix | What changed | Scored phrases | Passed threshold |
+|---|---|---:|---:|
+| First draw | One icon-like control and one other where available | 39,738 | 30,411 |
+| `_swaps` | Replace frequently repeated controls | 8,472 | 5,599 |
+| `_reworded` | Rephrase non-menu actions starting with "open" | 5,419 | 5,033 |
+| `_long` | Add longer requests | 13,151 | 11,368 |
+| `_more` | Draw new controls from training screens | 36,892 | 24,558 |
+| `_more_reworded` | Rephrase the second draw | 4,290 | 3,899 |
+| `_more_long` | Add longer requests to the second draw | 12,079 | 9,975 |
+| Total | | 120,041 | 90,843 |
+
+The [seven raw files](https://huggingface.co/datasets/ebsco/groundcua-action-phrases-raw) also retain 29 empty-screen records and 142 other attempts without a scored phrase. The first draw includes development data. Several phrases can describe one control, so the last column counts alternatives, not distinct targets.
+
+#### Choosing an instruction and building a screen
+
+For each target I chose between its original label and the retained phrasings. The [builder](https://github.com/ebsc0/halo/blob/work/competition/data/build_trainset.py) favours lengths that are underrepresented so far. I aimed for at most three copies of the same instruction per app, at most 8% starting with any one word and 20% bare labels. The first build relaxed limits for a few targets. The second draw dropped targets that couldn't fit. "Open" fell from 34.5% of the first set of accepted phrases to 6.6% of instructions in the final training pool.
+
+The builder chooses one of eight canvas sizes and fits the screenshots into one, two or four cells. All tiles come from the same split. For the extra cells it rejects other screenshots from the same application and tiles with a label that matches or shares a content word with the target label. Window controls get a screen of their own to avoid competing sets of minimize and close buttons. These rules reduce ambiguity but don't guarantee a unique answer.
+
+In the Writer example, the original screenshot measured 1894 by 986. The builder resized it to 1280 by 666 and placed its top left at `(1280, 734)`. It applied the same scale and offset to the box around `italic`. The centre landed near `(1724, 818)` on the canvas. Window 7 inside window 6 starts at `(1280, 720)` and measures 640 by 360. Rescaling the centre into the 1640 by 920 model view and rounding gave the training answer `(1137, 251)`. The script uses the unrounded box throughout.
+
+#### Generating games and sampling decisions
+
+Each window is half the width and height of the current view. The teacher picks one that contains the entire target. In about 70% of games it uses the window that puts the target nearest the centre. Otherwise it samples a valid window. It stops zooming once the target appears at least 80 pixels along the long side and 20 along the short side, or when no further zoom fits. The teacher draws zero, one or two extra looks with probabilities 30%, 50% and 20%. Those counts are sampled, not labels for how difficult a particular control is.
+
+Of 80,618 games, 48,370 start on the whole screen, 16,124 start on a crop along a correct path and 16,124 start in a wrong window. In the last case the parent view still contains the target, so the teacher can reach it with a sideways move.
+
+For the Writer target `train-2614e7c570bd`, the three paths below produced three rows in round one. The bolded decision in each path is the answer used for training.
+
+| Start | Teacher moves in order | Saved row suffix |
+|---|---|---|
+| Whole screen | **6** → 7 → = → (1137, 251) | `whole-1` |
+| Inside window 6 | **7** → (1137, 251) | `inside-1` |
+| Inside window 7 of the original screen | F → 7 → = → = → **(1137, 251)** | `wrong-5` |
+
+In all three rows the text after the image parts was identical:
+
+```text
+Task: make the selected text italic
+
+The image is 1640x920 pixels. Reply with only the pixel coordinates of the point to click, as (x, y).
+```
+
+I kept the base model's coordinate prompt. The training answers taught the adapter when to emit a move instead. For the first row, the assistant's entire answer was `6`. For the last, it was `(1137, 251)`. Halo trained on the assistant response as text. I only used the boxes to construct the examples offline.
+
+The [illustration script](https://github.com/ebsc0/halo/blob/work/competition/writeup/training_example.py) reads the raw label, rebuilds the canvas and checks these three examples against the released training rows. The instruction names a control. It doesn't guarantee an action will succeed in the pictured app. For example, the Writer screen shows the italic control but no selected text.
+
+The [row sampler](https://github.com/ebsc0/halo/blob/work/competition/train/rows.py) gives `=` a quarter of the sampling weight of other decisions because the teacher chose repeat counts at random. In the first round I sampled one decision per game. The second round drew 25,000 rows from 38,589 new games and 2,500 previously unused decisions from the first round's games. I checked the row IDs against the first file to exclude repeats.
+
+| Supervised answer | Round one | Round two | Total |
+|---|---:|---:|---:|
+| Pick a smaller window | 16,133 | 10,690 | 26,823 |
+| Move sideways | 3,296 | 2,047 | 5,343 |
+| Look again | 3,977 | 3,148 | 7,125 |
+| Click | 18,623 | 11,615 | 30,238 |
+| Total | 42,029 | 27,500 | 69,529 |
+
+The first draw contributed 25,217 distinct targets to SFT. Of 23,153 targets added to the pool in the second draw, 18,124 contributed a row. That leaves 5,029 targets outside supervised training. The [build records](https://github.com/ebsc0/halo/tree/work/competition/artifacts/train) and [data log](https://github.com/ebsc0/halo/blob/work/competition/data/LOG.md) give the counts and settings for both rounds.
 
 ### Overlap
 
