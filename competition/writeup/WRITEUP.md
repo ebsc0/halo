@@ -10,7 +10,7 @@ Team lead: @ebsc0 · White Circle Halo Competition · `ft-inkling`
 
 I thought a model might learn a hierarchy of information implicitly across those passes. An early pass could work out the layout of a screen, for example, and a later pass could use that layout to locate individual controls.
 
-Desktop apps gave me a way to train that hierarchy explicitly. For "Make the text italic" in LibreOffice Writer, I wanted the first pass to locate the formatting toolbar. The second would find the italic button within it, and the third would pick a point inside the button.
+My original plan was to train each loop pass to handle one level of that hierarchy. For "Make the text italic" in LibreOffice Writer, the first pass would locate the toolbar, the second would find the italic button and the third would pick a point inside it.
 
 Thinking Machines' [model page](https://huggingface.co/thinkingmachines/TML-d24-varloop-research/blob/422ff4f8/README.md) reports two [ScreenSpot-Pro](https://huggingface.co/datasets/likaixin/ScreenSpot-Pro) scores at three loop passes: **72.0% on the original task and 87.7% with Python**. Python lets the model crop the screen. That gap of 15.7 percentage points motivated me to try cropping, though the published results don't tell us how much of the gain came from cropping alone.
 
@@ -22,11 +22,21 @@ An image token represents a 40-by-40-pixel patch of the resized screenshot. Runn
 
 ## From loop passes to a crop game
 
-A **model call** takes one request and returns one reply. My first plan was to train the model to choose a crop at the end of each loop pass within that call. My code would take that region from the original screenshot and feed it into the next pass.
+### Why I stopped changing the image inside the loop
 
-Before training, I tried this on 145 development examples with the correct crops supplied. When I carried information from one crop into the next through the loop, the model hit only 20 targets. When I showed it just the final crop for one pass, it hit 99.
+I originally wanted the model to zoom between loop passes within a single **model call**. In the Writer example, the first pass would see the whole screen. The next would see a crop of the toolbar along with the information the first pass had computed about the screen. The model would return one reply at the end: the click coordinates.
 
-I kept the hierarchy but moved each decision into a separate model call. Each new crop starts with one loop pass. The model can also ask for another pass on the same crop.
+Before training the model to choose crops, I checked whether it could still click accurately when the image changed between passes. I used the known target boxes to supply the correct crops on 145 development examples. That way, a bad choice of crop couldn't explain a miss.
+
+**The model did much worse when it carried information from one view to the next.** It hit 20 of 145 targets (13.8%). When I started fresh on the same final crop, a single pass hit 99 targets (68.3%).
+
+I dropped the single-call design after [that test](#the-first-design). I never fine-tuned it, so I don't know whether training could have closed the gap.
+
+### What I trained instead
+
+I trained the model to choose where to zoom. It returns a window number, and my script crops that region from the original screenshot and sends it back in a new call. The new call gets the instruction and the new image, without the previous call's internal state.
+
+Within a call, every loop pass sees the same image. I only increase the pass count when the model asks for another look at that image.
 
 I called this the crop game. On each call the model chooses one of four actions:
 
@@ -273,7 +283,7 @@ I budgeted about 960 image tokens per view, so each whole-screen and crop pair u
 
 #### The first design
 
-My initial design passed the loop's hidden state from one crop into the next inside a single forward pass. Before training, I tested it on 145 early development games where an automated teacher chose the crops from the true box, so the model only had to click.
+I used the base checkpoint before fine-tuning. On 145 early development games, a script chose a sequence of crops using the target box. The [experiment](https://github.com/ebsc0/halo/blob/work/competition/jobs/views_probe.py) varied which information the loop passed between views. Each comparison used the same instruction, final crop and sampling seed for a given item. The model only had to predict the click.
 
 | What reached the last view | Hits out of 145 |
 |---|---:|
@@ -282,7 +292,9 @@ My initial design passed the loop's hidden state from one crop into the next ins
 | No earlier view, one pass on the final crop | 99 |
 | No earlier view, three passes on the final crop | 113 |
 
-I kept standard loop state passing within one view and discarded it whenever the crop changed. Because this test ran on the untrained checkpoint, it does not rule out that fine-tuning could teach the model to carry state across different crops.
+I also tried giving the model a second pass on the final crop. It hit 73 of 145 targets after carrying information from earlier views at every position, compared with 104 of 145 when both passes saw only the final crop. The [saved predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts/checks) are in the two `views-v0-*.json` files.
+
+These comparisons test the base model's ability to use changing inputs. The later [one-look control](#scoring-timing-and-uncertainty) tests whether the trained model benefits from repeating the loop on an unchanged crop.
 
 #### Supervised training
 
