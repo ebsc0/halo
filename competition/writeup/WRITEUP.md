@@ -4,13 +4,15 @@ Team lead: @ebsc0 · White Circle Halo Competition · `ft-inkling`
 
 I fine-tuned a vision model with Halo to find small buttons and menu items in desktop screenshots.
 
-I started with [Thinking Machines' TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research) and a short script. Given an instruction like "Make the text italic," the script asked the model where to click and cropped the screenshot around its guess. It did this twice, then used the third prediction for the click.
+For an instruction like "Make the text italic," my baseline script called [Thinking Machines' TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research) three times. Each call returned a pair of coordinates. The script used the first pair to crop the screenshot, the second to zoom in further and the third to place the click.
 
-For the first two steps I only needed a rough location, so I trained the model to pick a region with a single token. On [ScreenSpot-Pro](https://huggingface.co/datasets/likaixin/ScreenSpot-Pro), accuracy rose from 52.81% to **60.85%** and average generation time fell from 3.81 to **2.03 seconds** per instruction on one H200. Both models answered without written reasoning.
+The first two calls only needed to identify a region, so I trained the model to select one with a single token instead of writing out coordinates.
+
+On [ScreenSpot-Pro](https://huggingface.co/datasets/likaixin/ScreenSpot-Pro), accuracy rose from 52.81% to **60.85%** and average generation time fell from 3.81 to **2.03 seconds** per instruction on one H200. Both models answered without written reasoning.
 
 {{trace}}
 
-In this Wireshark example, `1` and `2` narrow the view to a 640 by 360 crop of the toolbar. The model sees that crop resized to 1640 by 920 pixels. It asks for a second pass over the same image with `=`, then returns `(658, 228)`. My script maps that to `(577, 89)` on the desktop.
+In this Wireshark example, the trained model makes two zoom moves, `1` and `2`, to narrow the view to a 640 by 360 crop of the toolbar. On the third call it returns `=`, asking to see that crop again. On the fourth it returns `(658, 228)` in the resized 1640 by 920 image. My script maps that point back to `(577, 89)` on the desktop.
 
 [Code](https://github.com/ebsc0/halo/tree/work/competition) · [Adapter](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora) · [Training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) · [Predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts) · [Video](#demo) · [Reproduce](#reproduce) · [Platforms](#platforms-used)
 
@@ -22,9 +24,11 @@ In two early tests with sampled answers, the original model hit 30.34% of the ta
 
 Both versions use the same nine overlapping windows. Each is half the width and height of the current view. My baseline script picked the window closest to the predicted click. In the version I call the crop game, the model picks a window directly. It can also move sideways, look again or click. I capped each game at six calls.
 
-The model's middle 12 layers can run more than once, which is why I chose it for this experiment. At first I tried showing a different crop on each pass, carrying information over from the previous view. I tested this on 145 examples where I supplied the correct crops. The untrained model hit 20 targets. When I gave it just the last crop for a single pass, it hit 99.
+I chose this model because I can set how many times it runs its middle 12 layers. Each run through those layers is a **loop pass**. My baseline used two passes per model call, so its three calls used six loop passes in total.
 
-After that I started a fresh call for each crop. If the model asks for another look, I give it the same image again and increase the number of passes through those 12 layers.
+At first I tried showing a different crop on each pass, carrying information over from the previous view. I tested this on 145 examples where I supplied the correct crops. The untrained model hit 20 targets. When I gave it just the last crop for a single pass, it hit 99.
+
+In the crop game, each new view starts with one loop pass. When the model returns `=`, my script makes a new call with the same image and increases the pass count by one. In the Wireshark example, the first three calls used one pass each and the fourth used two. That's five loop passes across four calls.
 
 ## Training
 
@@ -54,7 +58,7 @@ Since I'd changed both the weights and the way the model zoomed, I ran the train
 | Trained, two fixed zooms | 61.92% | 3.60 s |
 | Trained, chooses its own moves | 60.85% | 2.03 s |
 
-The highest accuracy came from the trained model using the original rule. With that rule held fixed, training added 9.11 percentage points. Even on the first prediction, before either model zoomed, the trained model hit 123 more targets on the same pixels.
+The highest accuracy came from the trained model using the original rule. With that rule held fixed, training added 9.11 percentage points. On the first call, before either model zoomed, the trained model's coordinates landed inside 123 more targets on the same screenshots.
 
 Letting the trained model choose its own moves cut the average output from 25 tokens to 11 and saved 1.57 seconds per instruction. It hit 17 fewer targets. The [uncertainty interval](#fixed-zooms-and-other-controls) for that accuracy difference includes zero.
 
@@ -156,7 +160,7 @@ I ran each greedy headline policy three times, with seeds 0, 1 and 2. Within eac
 | Adapter, crop game | 60.85% | 3.90 | 4.76 | 3,684 | 2.03 |
 | Adapter, three looks before clicking | 61.67% | 4.99 | 7.99 | 4,711 | 3.04 |
 
-All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The adapter with fixed zooms, the one-look control and the three-look policy each ran once.
+All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. For the loop-pass column I summed the configured pass counts once per model call, irrespective of how many tokens it generated. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The adapter with fixed zooms, the one-look control and the three-look policy each ran once.
 
 The one-look control changed only `--looks model` to `--looks 1`. All 4,947 calls ran a single pass. Allowing `=` gained 65 items and lost 32, a gain of 2.09 points with a paired 95% interval of +0.73 to +3.36 across applications. All 230 games that never chose `=` kept their moves and points. This tests the option to look again. It doesn't show whether the learned timing beats always taking two looks.
 
@@ -176,7 +180,7 @@ The headline comparison changes the weights and the way the model plays. To sepa
 | After one zoom | 741 / 1,581 | 892 / 1,581 | +9.55 pp |
 | After two zooms | 835 / 1,581 | 979 / 1,581 | +9.11 pp |
 
-Only the last point counts in the score. The two earlier rows are intermediate predictions from the same runs. At the first step both models saw exactly the same pixels. The adapter already hit 123 more targets. After that their crops could differ because their points differed.
+Only the coordinates from the third call count toward the score. The first two rows show how often the coordinates used to choose each crop already fell inside the target. On the first call both models saw exactly the same pixels. The adapter already hit 123 more targets. After that their crops could differ because their points differed.
 
 With the fixed rule, training raised accuracy from 52.81% to 61.92%. The adapter gained 266 items and lost 122. The application-level 95% interval for the gain was +5.95 to +12.22 percentage points.
 
@@ -196,7 +200,7 @@ Both systems hit 692 targets and missed 476, agreeing on 1,168 items. I classifi
 
 ### The game and the variable-pass training code
 
-The model has 24 layers. Layers 6 through 17 can run one to five times. A new view starts with one pass. Within a view the pass count increases by one each time the model asks for another look.
+The model has 24 layers. The setting `loop_num_passes` controls how many times layers 6 through 17 run during each forward pass, from one to five. A new view starts with one pass. Within a view the pass count increases by one each time the model asks for another look.
 
 | First token | What happens next |
 |---|---|
