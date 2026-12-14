@@ -38,6 +38,17 @@ def test_two_side_steps_in_one_game_can_recover_the_box_but_miss_the_click():
     assert counts["final_depth"] == {1: 1}
 
 
+def test_look_control_verifies_actual_passes_even_when_config_says_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(paired, "RUNS", tmp_path)
+    for run, looks in [(paired.ADAPTER, "model"), ("adapter-crop-game-one-look", "1")]:
+        (tmp_path / run).mkdir()
+        (tmp_path / run / "config.json").write_text(json.dumps({"options": {"looks": looks}}))
+    bad_rows = {"a": {"calls": [{"move": "click", "looks": 2}]}}
+    monkeypatch.setattr(paired, "score", lambda *_: bad_rows)
+    with pytest.raises(ValueError, match="extra pass"):
+        paired.one_look_control({}, {})
+
+
 def test_same_marginal_score_can_hide_different_predictions():
     first = {"a": {"hit": True}, "b": {"hit": False}}
     other = {"b": {"hit": True}, "a": {"hit": False}}

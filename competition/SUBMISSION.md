@@ -22,6 +22,7 @@ The adapter gained 270 items and lost 143. Of 127 net fewer misses, 121 were on
 final views that did not contain the entire target.
 
 - A separate control using the same fixed zoom rule on both sides scored 52.81% and 61.92%.
+- With zoom still available, disabling repeat looks reduced accuracy from 60.85% to 58.76%.
 - Text: 63.36% to 70.62%. Icons: 35.76% to 45.03%. Mean generation time: 3.81 to 2.03 seconds.
 - Sampled at temperature 1: 51.72% to 50.71%. Without zoom the greedy adapter scored 37.25%.
 - On 1,418 items without a similar training instruction: 52.68% to 59.66%.

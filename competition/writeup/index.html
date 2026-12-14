@@ -181,8 +181,11 @@ legend { font: .78rem var(--sans); padding: 0 .45rem; color: var(--quiet); lette
 <p>Greedy decoding mattered. When I sampled at temperature 1, the first zoom kept the whole target in view only 72.7% of the time, down from 81.9%. The game fell to 50.71%, below the sampled baseline of 51.72%.</p>
 <p>The writers saw GroundCUA examples only. I used public benchmark counts to choose screen sizes, instruction lengths and capitalization. Some requests still recur in both sets. On the 1,418 instructions <a href="#overlap">without a close text match</a>, the game gained 6.98 points.</p>
 <p>I'd only load the adapter for clicking. When I <a href="#behaviour-outside-the-game">asked it for a Python function</a>, it replied <code>=</code>. That's a perfectly good move in the game and a pretty bad function.</p>
+<h2 id="was-the-second-look-worth-it">Was the second look worth it?</h2>
+<p>Remember the <code>=</code> in Wireshark? The model asked for a second look on 1,351 of 1,581 tasks and never asked for a third. To see what that move was doing, I took it away. The model could still zoom and step sideways, but it got just one pass on each view.</p>
+<p>It got faster, down to 1.43 seconds per item, and accuracy fell from 60.85% to 58.76%. The surprise was <em>which</em> clicks changed. Giving it the second look back gained 47 text targets and lost 14. On icons it gained 18 and lost 18. All 33 net extra hits came from text.</p>
 <h2 id="could-it-learn-from-its-own-mistakes">Could it learn from its own mistakes?</h2>
-<p>The model asked for a second look on 1,351 of 1,581 tasks and never asked for a third. Was it learning when to use <code>=</code>, or just copying the teacher's habits? I wanted to see whether it could learn from its own misses.</p>
+<p>The teacher knew where the button was. It couldn't tell which moves would turn the model's own misses into hits. Could the model learn that by playing the game itself?</p>
 <p>I let it play 3,000 games and used Halo's offline GRPO trainer to compare moves from the same position. Each move earned one point if the game ended in a hit and zero otherwise.</p>
 <p>After 100 steps the model was looking again more often. Accuracy on eight development apps I'd set aside rose from 76.9% to 78.5%. By step 300, I couldn't read a pair of coordinates out of 829 of its 1,083 replies.</p>
 <figure class="rl"><div class="chart-title">When the model stopped giving coordinates</div><div class="key"><span>Hits</span><span>No parseable click</span></div><svg viewBox="0 0 620 283" role="img" aria-label="Development hits peaked at 78.5% at step 100. At step 300 they fell to 19.9% and 829 of 1,083 answers had no parseable click." fill="currentColor" font-size="15"><path d="M48 220.0H600" stroke="#333"/><text x="41" y="225.0" text-anchor="end">0%</text><path d="M48 174.0H600" stroke="#333"/><text x="41" y="179.0" text-anchor="end">20%</text><path d="M48 128.0H600" stroke="#333"/><text x="41" y="133.0" text-anchor="end">40%</text><path d="M48 82.0H600" stroke="#333"/><text x="41" y="87.0" text-anchor="end">60%</text><path d="M48 36.0H600" stroke="#333"/><text x="41" y="41.0" text-anchor="end">80%</text><circle cx="59.0" cy="43.084" r="4" fill="#73bbff"/><text x="59.0" y="32.084" text-anchor="middle" fill="#73bbff">76.9</text><text x="59.0" y="244" text-anchor="middle">0</text><circle cx="193.0" cy="39.47300000000001" r="4" fill="#73bbff"/><text x="193.0" y="28.473000000000013" text-anchor="middle" fill="#73bbff">78.5</text><text x="193.0" y="244" text-anchor="middle">100</text><circle cx="327.0" cy="39.910000000000025" r="4" fill="#73bbff"/><text x="327.0" y="28.910000000000025" text-anchor="middle" fill="#73bbff">78.3</text><text x="327.0" y="244" text-anchor="middle">200</text><circle cx="461.0" cy="174.345" r="4" fill="#73bbff"/><text x="461.0" y="163.345" text-anchor="middle" fill="#73bbff">19.9</text><text x="461.0" y="244" text-anchor="middle">300</text><circle cx="584.2800000000001" cy="141.202" r="4" fill="#73bbff"/><text x="584.2800000000001" y="130.202" text-anchor="middle" fill="#73bbff">34.3</text><text x="584.2800000000001" y="244" text-anchor="middle">392</text><polyline points="59.00,43.08 193.00,39.47 327.00,39.91 461.00,174.34 584.28,141.20" stroke="#73bbff" stroke-width="2.5" fill="none"/><circle cx="59.0" cy="219.78762696214218" r="4" fill="#ff73c9"/><circle cx="193.0" cy="218.3010156971376" r="4" fill="#ff73c9"/><circle cx="327.0" cy="217.45152354570638" r="4" fill="#ff73c9"/><circle cx="461.0" cy="43.94275161588183" r="4" fill="#ff73c9"/><text x="461.0" y="32.94275161588183" text-anchor="middle" fill="#ff73c9">76.5</text><circle cx="584.2800000000001" cy="98.73499538319484" r="4" fill="#ff73c9"/><text x="584.2800000000001" y="87.73499538319484" text-anchor="middle" fill="#ff73c9">52.7</text><polyline points="59.00,219.79 193.00,218.30 327.00,217.45 461.00,43.94 584.28,98.73" stroke="#ff73c9" stroke-width="2.5" fill="none"/><text x="324" y="272" text-anchor="middle">Optimizer step</text></svg><figcaption>First offline GRPO run. Step 0 is the supervised adapter. Each point covers the same 1,083 development targets.</figcaption></figure>
@@ -207,6 +210,7 @@ cd halo
 python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varloop-research --seeds 1 --out-root /tmp/ssp-eval
 python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out-root /tmp/ssp-eval
 </code></pre>
+<p>To disable only the second look, keep the adapter and use <code>--policy zoom --looks 1 --moves greedy --click greedy --out-root /tmp/ssp-one-look</code> instead of the original output option.</p>
 <p>To reproduce the fixed-rule control, run both commands with <code>--policy click-zoom --depth 2 --looks 2 --forbid-moves --click greedy</code> and a fresh <code>--out-root /tmp/ssp-fixed</code>. For the adapter without zoom, use <code>--policy click-zoom --depth 0 --looks 3 --forbid-moves --click greedy --out-root /tmp/ssp-no-zoom</code> in place of those options.</p>
 <p>For three evaluation seeds, change <code>--seeds 1</code> to <code>--seeds 3</code>. To check the paired comparison without loading a model, run <code>python competition/eval/paired.py</code>. The <a href="https://github.com/ebsc0/halo/blob/work/competition/artifacts/README.md">evidence guide</a> includes the overlap command and the original logs.</p>
 <p>For training, mount a writable scratch volume at <code>/mnt/halo</code> for the 19 GB of views and the checkpoints. These commands reproduce the two stages with external logging disabled. The <a href="https://github.com/ebsc0/halo/blob/work/competition/train/REPRODUCE.md">training notes</a> explain how the original jobs resumed across providers. I checked the settings against their logs, but haven't repeated training end to end.</p>
@@ -326,6 +330,14 @@ python competition/train/sft_views.py competition/train/varloop-views-lora-round
 <td style="text-align: right;">3.60</td>
 </tr>
 <tr>
+<td>Adapter, crop game without <code>=</code></td>
+<td style="text-align: right;">58.76%</td>
+<td style="text-align: right;">3.13</td>
+<td style="text-align: right;">3.13</td>
+<td style="text-align: right;">2,954</td>
+<td style="text-align: right;">1.43</td>
+</tr>
+<tr>
 <td>Adapter, crop game</td>
 <td style="text-align: right;">60.85%</td>
 <td style="text-align: right;">3.90</td>
@@ -343,7 +355,8 @@ python competition/train/sft_views.py competition/train/varloop-views-lora-round
 </tr>
 </tbody>
 </table>
-<p>All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The adapter with fixed zooms and the forced three-look policy each ran once.</p>
+<p>All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The adapter with fixed zooms, the one-look control and the three-look policy each ran once.</p>
+<p>The one-look control changed only <code>--looks model</code> to <code>--looks 1</code>. All 4,947 calls ran a single pass. Allowing <code>=</code> gained 65 items and lost 32, a gain of 2.09 points with a paired 95% interval of +0.73 to +3.36 across applications. All 230 games that never chose <code>=</code> kept their moves and points. This tests the option to look again. It doesn't show whether the learned timing beats always taking two looks.</p>
 <p>The learned policy made 3,092 zooms on seed 0. It finished at depths 0, 1, 2 and 3 on 6, 349, 935 and 291 items respectively. It stepped sideways 146 times across 74 items. In 15 of those games a sideways step brought the whole target back into view, and ten of those ended in hits.</p>
 <p>The learned policy reads 30% more image tokens than the base zoom. It generates 11.2 tokens per item against 25.8. Forcing three looks gained 28 items and lost 15 for about one extra second per item.</p>
 <p>With sampling at temperature 1 over three seeds, the adapter scored 50.71% ± 0.65 against 51.72% ± 0.88. Its first zoom kept the target only 72.7% of the time.</p>
@@ -673,7 +686,7 @@ python competition/train/sft_views.py competition/train/varloop-views-lora-round
 </tr>
 <tr>
 <td>NVIDIA Brev</td>
-<td>H200 evaluations, controls and demo server. About $79 in total at $6.48 per hour, estimated from running time.</td>
+<td>H200 evaluations, controls and demo server. About $83 in total at $6.48 per hour, estimated from running time.</td>
 </tr>
 <tr>
 <td>Daytona</td>

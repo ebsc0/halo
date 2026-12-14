@@ -90,6 +90,7 @@ result:
     checkpoint family, prompt, screen coordinates and hit test. Training seed 42 (Transformers default).
     The three evaluation seeds (0, 1, 2) gave identical moves and points within each system.
     Headline timing averages all three runs. Paired accuracy analysis uses one copy of each item, seed 0.
+    A separate adapter control disabled repeat looks with --policy zoom --looks 1 --moves greedy --click greedy.
     The fixed-rule control used --policy click-zoom --depth 2 --looks 2 --forbid-moves --click greedy on both models.
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
@@ -104,6 +105,9 @@ result:
     - {label: "ScreenSpot-Pro, icon targets (604), greedy decoding", baseline: 35.76, value: 45.03}
     - {label: "ScreenSpot-Pro, sampled at temperature 1, mean of seeds 0 to 2: the adapter is below the baseline", baseline: 51.72, value: 50.71}
     - {label: "ScreenSpot-Pro, baseline = the base model's one look at the full-size screenshot (sampled, 3 seeds)", baseline: 44.63, value: 60.85}
+    - {label: "Same greedy crop game, seed 0, one pass per view versus learned looks", baseline: 58.76, value: 60.85}
+    - {label: "One pass per view versus learned looks on text, seed 0", baseline: 67.25, value: 70.62}
+    - {label: "One pass per view versus learned looks on icons, seed 0", baseline: 45.03, value: 45.03}
     - {label: "ScreenSpot-Pro, three looks forced before each click, greedy (baseline = the adapter's own play)", baseline: 60.85, value: 61.67}
     - {label: "Same adapter, greedy, three passes without zoom versus learned policy", baseline: 37.25, value: 60.85}
     - {label: "Original no zoom: first token sampled then greedy, base at same view sampled", baseline: 30.34, value: 37.0}

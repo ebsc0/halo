@@ -128,6 +128,71 @@
       2.6
     ]
   },
+  "look_control": {
+    "one_look": {
+      "hits": 929,
+      "miss_not_contained": 404,
+      "miss_contained": 248,
+      "hits_not_contained": 13,
+      "mean_generated_tokens": 10.454,
+      "mean_seconds": 1.4312
+    },
+    "moves": {
+      "actions": {
+        "click": 1581,
+        "side": 189,
+        "zoom": 3177
+      },
+      "final_depth": {
+        "0": 5,
+        "1": 286,
+        "2": 979,
+        "3": 311
+      },
+      "maximum_looks": {
+        "1": 1581
+      },
+      "games_with_side_moves": 94,
+      "games_recovering_by_side_move": 18,
+      "hits_after_recovery": 10
+    },
+    "one_to_learned": {
+      "n": 1581,
+      "both": 897,
+      "gained": 65,
+      "lost": 32,
+      "neither": 587,
+      "base_pct": 58.76,
+      "adapter_pct": 60.85,
+      "delta_pp": 2.09
+    },
+    "application_95_pp": [
+      0.73,
+      3.36
+    ],
+    "by_type": {
+      "text": {
+        "n": 977,
+        "both": 643,
+        "gained": 47,
+        "lost": 14,
+        "neither": 273,
+        "base_pct": 67.25,
+        "adapter_pct": 70.62,
+        "delta_pp": 3.38
+      },
+      "icon": {
+        "n": 604,
+        "both": 254,
+        "gained": 18,
+        "lost": 18,
+        "neither": 314,
+        "base_pct": 45.03,
+        "adapter_pct": 45.03,
+        "delta_pp": 0.0
+      }
+    }
+  },
   "overlap": {
     "training_targets": 43341,
     "verbatim": {

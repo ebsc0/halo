@@ -48,6 +48,8 @@ python competition/data/visual_overlap.py compare --work /tmp/screen-audit
 - `eval/screenspot-pro/` contains the full benchmark runs. The headline pair is `base-click-zoom-greedy` and
   `adapter-crop-game-greedy`. The `base-fixed-masked` and `adapter-fixed-masked` folders are the matched-rule
   control. `paired.py` checks their configs, then scores each intermediate point and the final prediction.
+  The one-look control is `adapter-crop-game-one-look`. It allows zooms but forbids `=`. In its paired
+  comparison, `base_pct` is the one-look score and `adapter_pct` the same weights with learned looks.
   The teacher diagnostic reads the true box and is not a competing policy. The original
   `adapter-no-zoom` sampled the first token under the move mask, then decoded greedily. This did not affect either
   headline run. Commit `548c446d` makes the masked first token follow `--click` and distinguishes the new configs.

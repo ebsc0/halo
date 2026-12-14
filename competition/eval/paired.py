@@ -185,6 +185,26 @@ def development_sensitivity(path):
     return scores
 
 
+def one_look_control(items, trained):
+    """Compare the same greedy adapter with and without permission to request another pass."""
+    path = RUNS / "adapter-crop-game-one-look"
+    config = json.loads((path / "config.json").read_text())
+    expected = json.loads((RUNS / ADAPTER / "config.json").read_text())
+    if expected["options"]["looks"] != "model":
+        raise ValueError("expected the learned look policy")
+    expected["options"]["looks"] = "1"
+    if config != expected:
+        raise ValueError("only the look setting may change in the one-look control")
+    control = score(path, items)
+    if any(c["move"] == "again" or c["looks"] != 1 for row in control.values() for c in row["calls"]):
+        raise ValueError("the one-look control used an extra pass")
+    return {"one_look": describe(control.values()), "moves": moves_by_game(control.values()),
+            "one_to_learned": compare(control, trained, items),
+            "application_95_pp": interval(control, trained, items, True),
+            "by_type": {kind: compare(control, trained, [k for k, v in items.items() if v["ui_type"] == kind])
+                        for kind in ("text", "icon")}}
+
+
 def fixed_policy(items, base, trained):
     """Check that the fixed control changed only the adapter, then compare coordinates at each depth."""
     paths = [RUNS / name for name in ("base-fixed-masked", "adapter-fixed-masked")]
@@ -243,6 +263,7 @@ def main():
               "paired_95_pp": interval(base, trained, items), "application_95_pp": interval(base, trained, items, True)}
     report["moves"] = moves_by_game(trained.values())
     report["fixed_policy"] = fixed_policy(items, base, trained)
+    report["look_control"] = one_look_control(items, trained)
     if args.rows:
         report["overlap"] = overlap(args.rows, items, base, trained, args.episodes)
     if args.dev_episodes:

@@ -178,3 +178,17 @@ With three passes, no zoom and the masked first token now greedy, the adapter hi
 The earlier first-token sample hit 585. The points agree on 1,544 items. The corrected run gained four hits
 and lost none. Text targets scored 52.81% and icons 12.09%. This run took 23 minutes on Brev, about $2.50.
 Both models also ran with a single output root and distinct model IDs in a two-item smoke test.
+
+## Removing only the repeat look, Dec 13
+
+The last control used the supervised adapter on all 1,581 benchmark items, evaluation seed 0, two shards
+on one H200. The only change from the default crop game was `--looks 1`: every call took one pass, while
+the model could still zoom, step sideways or click. There were no `=` moves in 4,947 calls. The run hit
+929 items (58.76%, 1.43 seconds of generation per item). The machine took about 33 minutes to reach
+STOPPED from start, about $3.50 on Brev.
+
+With repeat looks available the model hit 962 items. It gained 65 and lost 32 compared with a single
+look, a paired gain of 2.09 points. Text accounted for the entire net gain (47 gained, 14 lost).
+On icons it gained 18 and lost 18. Allowing the model to look again also lets it choose a different
+next move. This is a test of the option to repeat, not a comparison with a fixed two-look policy.
+The chosen checkpoint, headline and decoding settings are unchanged.

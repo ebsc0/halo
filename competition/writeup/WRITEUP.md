@@ -76,9 +76,15 @@ The writers saw GroundCUA examples only. I used public benchmark counts to choos
 
 I'd only load the adapter for clicking. When I [asked it for a Python function](#behaviour-outside-the-game), it replied `=`. That's a perfectly good move in the game and a pretty bad function.
 
+## Was the second look worth it?
+
+Remember the `=` in Wireshark? The model asked for a second look on 1,351 of 1,581 tasks and never asked for a third. To see what that move was doing, I took it away. The model could still zoom and step sideways, but it got just one pass on each view.
+
+It got faster, down to 1.43 seconds per item, and accuracy fell from 60.85% to 58.76%. The surprise was *which* clicks changed. Giving it the second look back gained 47 text targets and lost 14. On icons it gained 18 and lost 18. All 33 net extra hits came from text.
+
 ## Could it learn from its own mistakes?
 
-The model asked for a second look on 1,351 of 1,581 tasks and never asked for a third. Was it learning when to use `=`, or just copying the teacher's habits? I wanted to see whether it could learn from its own misses.
+The teacher knew where the button was. It couldn't tell which moves would turn the model's own misses into hits. Could the model learn that by playing the game itself?
 
 I let it play 3,000 games and used Halo's offline GRPO trainer to compare moves from the same position. Each move earned one point if the game ended in a hit and zero otherwise.
 
@@ -125,6 +131,8 @@ python competition/eval/screenspot_pro.py --model thinkingmachines/TML-d24-varlo
 python competition/eval/screenspot_pro.py --model ebsco/TML-d24-varloop-crop-game-lora --seeds 1 --out-root /tmp/ssp-eval
 ```
 
+To disable only the second look, keep the adapter and use `--policy zoom --looks 1 --moves greedy --click greedy --out-root /tmp/ssp-one-look` instead of the original output option.
+
 To reproduce the fixed-rule control, run both commands with `--policy click-zoom --depth 2 --looks 2 --forbid-moves --click greedy` and a fresh `--out-root /tmp/ssp-fixed`. For the adapter without zoom, use `--policy click-zoom --depth 0 --looks 3 --forbid-moves --click greedy --out-root /tmp/ssp-no-zoom` in place of those options.
 
 For three evaluation seeds, change `--seeds 1` to `--seeds 3`. To check the paired comparison without loading a model, run `python competition/eval/paired.py`. The [evidence guide](https://github.com/ebsc0/halo/blob/work/competition/artifacts/README.md) includes the overlap command and the original logs.
@@ -162,10 +170,13 @@ I ran each greedy headline policy three times, with seeds 0, 1 and 2. Within eac
 | Base, one full view | 44.63% ± 0.73 | 1 | 3 | 3,402 | 4.16 |
 | Base, two zooms | 52.81% | 3 | 6 | 2,832 | 3.81 |
 | Adapter, two fixed zooms | 61.92% | 3 | 6 | 2,832 | 3.60 |
+| Adapter, crop game without `=` | 58.76% | 3.13 | 3.13 | 2,954 | 1.43 |
 | Adapter, crop game | 60.85% | 3.90 | 4.76 | 3,684 | 2.03 |
 | Adapter, three looks before clicking | 61.67% | 4.99 | 7.99 | 4,711 | 3.04 |
 
-All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The adapter with fixed zooms and the forced three-look policy each ran once.
+All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The adapter with fixed zooms, the one-look control and the three-look policy each ran once.
+
+The one-look control changed only `--looks model` to `--looks 1`. All 4,947 calls ran a single pass. Allowing `=` gained 65 items and lost 32, a gain of 2.09 points with a paired 95% interval of +0.73 to +3.36 across applications. All 230 games that never chose `=` kept their moves and points. This tests the option to look again. It doesn't show whether the learned timing beats always taking two looks.
 
 The learned policy made 3,092 zooms on seed 0. It finished at depths 0, 1, 2 and 3 on 6, 349, 935 and 291 items respectively. It stepped sideways 146 times across 74 items. In 15 of those games a sideways step brought the whole target back into view, and ten of those ended in hits.
 
@@ -355,7 +366,7 @@ Claude Fable 5.2 and GPT 6.2 Astra led different phases. Claude Opus 5.5, GPT 6.
 |---|---|
 | Modal | H200s for the base measurements, rank-16 pilot and first 1,081 steps of rank-64 training. CPU workers shared a volume to label and render the screens in parallel. About $200 of credits. |
 | Hugging Face | Jobs resumed round one, ran round two, sampled games and trained offline GRPO. Buckets stored runs, the Hub hosts the model and datasets, and a static Space serves this writeup. $150 of job credits. |
-| NVIDIA Brev | H200 evaluations, controls and demo server. About $79 in total at $6.48 per hour, estimated from running time. |
+| NVIDIA Brev | H200 evaluations, controls and demo server. About $83 in total at $6.48 per hour, estimated from running time. |
 | Daytona | Desktop attempts, CPU packing of 40 image shards and comparison of 21,501 source images. Estimated under $1. |
 | Meta Model API | Muse Ember 1.1 generated instructions on the free tier. |
 | OpenRouter | Jev scored 120,041 nonempty phrases for $6.09. Gemini graded the pilot, four models wrote pilot phrases and Inkling-2-Mini ran an early baseline. About $20 total. |
