@@ -353,8 +353,8 @@ Claude Fable 5.2 and GPT 6.2 Astra led different phases. Claude Opus 5.5, GPT 6.
 
 | Platform | Work and scale |
 |---|---|
-| Modal | Base measurements, rank-16 pilot, start of rank-64 training, CPU labelling, canvas rendering and shared storage. About $200 of credits. |
-| Hugging Face | Jobs resumed the first round and ran the second, sampled games and trained offline GRPO. Buckets and Hub stored outputs. $150 of job credits. |
+| Modal | H200s for the base measurements, rank-16 pilot and first 1,081 steps of rank-64 training. CPU workers shared a volume to label and render the screens in parallel. About $200 of credits. |
+| Hugging Face | Jobs resumed round one, ran round two, sampled games and trained offline GRPO. Buckets stored runs, the Hub hosts the model and datasets, and a static Space serves this writeup. $150 of job credits. |
 | NVIDIA Brev | H200 evaluations, controls and demo server. About $79 in total at $6.48 per hour, estimated from running time. |
 | Daytona | Desktop attempts, CPU packing of 40 image shards and comparison of 21,501 source images. Estimated under $1. |
 | Meta Model API | Muse Ember 1.1 generated instructions on the free tier. |

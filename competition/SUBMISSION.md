@@ -47,6 +47,7 @@ For the baseline replace only the model ID with `thinkingmachines/TML-d24-varloo
 The comparison changes both weights and policy. Public benchmark statistics shaped the training data.
 Common instructions recur, and one training screenshot also appears in development. No source PNG matched
 the benchmark by SHA-256. The adapter changes responses outside the game. Use the base model for other tasks.
+The manifest lists the coding agents. Their session logs contain private material and are omitted.
 
 ## Acknowledgment
 

@@ -212,6 +212,8 @@ notes: >-
   checkpoint 2627. The release is checkpoint 1719 of round 2. finetune.command consolidates these jobs
   with logging off. Mount a writable volume at /mnt/halo. The article and competition/artifacts give
   the controls, limitations, paired analysis, error breakdowns, training histories and original predictions.
+  Coding agents are listed in agents. Their full session logs contain private material and are not
+  included in the public release. This entry does not seek awards that require agent trajectories.
 limitations: >-
   The gain is for greedy play. Sampling at temperature 1 reverses it. The adapter changes responses to
   unrelated prompts, and is intended only for this game. Offline GRPO did not improve the benchmark
