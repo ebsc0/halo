@@ -26,7 +26,7 @@ def trace():
     assert replies == ["1", "2", "=", "(658, 228)"] and views[2] == views[3]
     titles = ["Zoom left", "Zoom again", "Look again", "Click"]
     descriptions = ["The upper left window holds the toolbar.", "The top middle window contains three magnifiers.",
-                    "Same pixels. The next call will run two passes instead of one.",
+                    "The model requested a second pass over this crop.",
                     "The point maps to (576.8, 89.2) on the desktop. The packet list text grew."]
     tabs, panes = [], []
     for n, (view, token, title, description) in enumerate(zip(views, replies, titles, descriptions, strict=True)):
@@ -46,8 +46,8 @@ def trace():
                      f'<div class="detail"><span>{int(w):,} × {int(h):,} px</span>{description}</div></div>')
     return ('<figure class="replay"><fieldset><legend>Wireshark · Step 7 of 8</legend>'
             f'<div class="request">“{escape(step["say"])}”</div><div class="tabs">{"".join(tabs)}'
-            f'{"".join(panes)}</div></fieldset><figcaption>Select a step to see what the model saw. '
-            'The blue box marks the next crop. The outline and click marker were added for this replay. '
+            f'{"".join(panes)}</div></fieldset><figcaption>Select a step to see the image I gave the model. '
+            'I added the blue crop outlines and the click marker for the replay. '
             f'Four calls, five loop passes, {answer["seconds"]:.2f} seconds of generation.</figcaption></figure>')
 
 
@@ -60,10 +60,10 @@ def errors():
         assert sum(values) == n
         bars = "".join(f'<span style="width:{100*v/n:.5f}%">{v}</span>' for v in values)
         rows.append(f'<div class="series"><b>{label}</b><div class="stack">{bars}</div></div>')
-    return ('<figure class="errors"><div class="chart-title">What happened on the final view?</div>'
+    return ('<figure class="errors"><div class="chart-title">Hits and misses by final crop</div>'
             '<div class="key"><span>Hit</span><span>Miss, box cut off or absent</span>'
             f'<span>Miss, box fully visible</span></div>{"".join(rows)}'
-            '<figcaption>All 1,581 items, greedy decoding. The two kinds of miss fell by 121 and 6 respectively.'
+            '<figcaption>All 1,581 instructions, greedy decoding. A click on a partially visible target still counts as a hit.'
             '</figcaption></figure>')
 
 
@@ -91,7 +91,7 @@ def rl():
                 parts.append(f'<text x="{x}" y="244" text-anchor="middle">{row[0]}</text>')
         parts.append(f'<polyline points="{" ".join(points)}" stroke="{color}" stroke-width="2.5" fill="none"/>')
     parts.append('<text x="324" y="272" text-anchor="middle">Optimizer step</text>')
-    return ('<figure class="rl"><div class="chart-title">When the model stopped giving coordinates</div>'
+    return ('<figure class="rl"><div class="chart-title">Click accuracy during reinforcement learning</div>'
             '<div class="key"><span>Hits</span><span>No parseable click</span></div>'
             '<svg viewBox="0 0 620 283" role="img" aria-label="Development hits peaked at 78.5% at step 100. '
             'At step 300 they fell to 19.9% and 829 of 1,083 answers had no parseable click." '
@@ -143,7 +143,7 @@ def main():
     page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)} · A crop game for GUI grounding</title>
-<meta name="description" content="Teaching a looped vision model to zoom before it clicks. ScreenSpot-Pro, a live desktop demo, and a failure of offline reinforcement learning.">
+<meta name="description" content="I fine-tuned a vision model with Halo to choose crops on desktop screenshots. It hit 60.85% of ScreenSpot-Pro targets in 2.03 seconds per instruction.">
 <style>{style}</style></head>
 <body><main><header><a href="https://whitecircle.com/halo/competition">Halo Competition</a>
 <span>December 2026</span></header><article>{body}</article>
