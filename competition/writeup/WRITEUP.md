@@ -481,8 +481,6 @@ The [writer registry](https://github.com/ebsc0/halo/blob/work/competition/data/r
 
 I used coding agents in pi to build the data pipeline, run experiments, verify results and edit the writeup. The agents also recomputed accuracy scores from the saved coordinates and original benchmark annotations.
 
-Claude Fable 5.2 and GPT 6.2 Astra led different phases. Gemini 4 Neon drafted the final article and GPT 6.2 Astra reviewed it. Claude Opus 5.5, GPT 6.2 Sol and DeepSeek V4.1 Flash also contributed.
-
 ### Platforms used
 
 | Platform | Work and scale |
