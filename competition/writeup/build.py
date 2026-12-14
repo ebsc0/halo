@@ -85,16 +85,18 @@ def rl():
             x, y = 59 + row[0] * 1.34, 220 - val * 2.3
             points.append(f"{x:.2f},{y:.2f}")
             parts.append(f'<circle cx="{x}" cy="{y}" r="4" fill="{color}"/>')
+            if i == 1 or val >= 10:
+                parts.append(f'<text x="{x}" y="{y-11}" text-anchor="middle" fill="{color}">{val:.1f}</text>')
             if i == 1:
-                parts.append(f'<text x="{x}" y="{y-11}" text-anchor="middle" fill="{color}">{val:.1f}</text>'
-                             f'<text x="{x}" y="244" text-anchor="middle">{row[0]}</text>')
+                parts.append(f'<text x="{x}" y="244" text-anchor="middle">{row[0]}</text>')
         parts.append(f'<polyline points="{" ".join(points)}" stroke="{color}" stroke-width="2.5" fill="none"/>')
+    parts.append('<text x="324" y="272" text-anchor="middle">Optimizer step</text>')
     return ('<figure class="rl"><div class="chart-title">When the model stopped giving coordinates</div>'
             '<div class="key"><span>Hits</span><span>No parseable click</span></div>'
-            '<svg viewBox="0 0 620 260" role="img" aria-label="Development hits peaked at 78.5% at step 100. '
+            '<svg viewBox="0 0 620 283" role="img" aria-label="Development hits peaked at 78.5% at step 100. '
             'At step 300 they fell to 19.9% and 829 of 1,083 answers had no parseable click." '
             f'fill="currentColor" font-size="15">{"".join(parts)}</svg>'
-            '<figcaption>Optimizer steps in the first offline GRPO run. Step 0 is the supervised adapter. '
+            '<figcaption>First offline GRPO run. Step 0 is the supervised adapter. '
             'Each point covers the same 1,083 development targets.</figcaption></figure>')
 
 

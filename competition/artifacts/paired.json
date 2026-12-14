@@ -39,6 +39,27 @@
     4.68,
     11.36
   ],
+  "moves": {
+    "actions": {
+      "again": 1351,
+      "click": 1581,
+      "side": 146,
+      "zoom": 3092
+    },
+    "final_depth": {
+      "0": 6,
+      "1": 349,
+      "2": 935,
+      "3": 291
+    },
+    "maximum_looks": {
+      "1": 230,
+      "2": 1351
+    },
+    "games_with_side_moves": 74,
+    "games_recovering_by_side_move": 15,
+    "hits_after_recovery": 10
+  },
   "fixed_policy": {
     "clicks_before_and_after_each_zoom": [
       {

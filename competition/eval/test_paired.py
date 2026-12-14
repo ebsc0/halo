@@ -24,6 +24,20 @@ def test_partial_visibility_is_not_a_miss_when_the_click_lands(tmp_path):
         paired.score(tmp_path, {"x": {**item, "bbox": [46, 5, 60, 35]}})
 
 
+def test_two_side_steps_in_one_game_can_recover_the_box_but_miss_the_click():
+    calls = [{"path": [], "move": "zoom:1", "in_view": True, "looks": 1},
+             {"path": [1], "move": "side:2", "in_view": False, "looks": 1},
+             {"path": [2], "move": "side:3", "in_view": False, "looks": 1},
+             {"path": [3], "move": "again", "in_view": True, "looks": 1},
+             {"path": [3], "move": "click", "in_view": True, "looks": 2}]
+    counts = paired.moves_by_game([{"calls": calls, "hit": False}])
+    assert counts["actions"]["side"] == 2
+    assert counts["games_with_side_moves"] == counts["games_recovering_by_side_move"] == 1
+    assert counts["hits_after_recovery"] == 0
+    assert counts["maximum_looks"] == {2: 1}
+    assert counts["final_depth"] == {1: 1}
+
+
 def test_same_marginal_score_can_hide_different_predictions():
     first = {"a": {"hit": True}, "b": {"hit": False}}
     other = {"b": {"hit": True}, "a": {"hit": False}}

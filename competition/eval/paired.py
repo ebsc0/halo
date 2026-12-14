@@ -6,6 +6,7 @@ counts, not a list of examples to filter. It never changes the benchmark, the ro
 
 import argparse
 import gzip
+import itertools
 import json
 import random
 import re
@@ -81,6 +82,26 @@ def describe(rows):
             "hits_not_contained": sum(r["hit"] and r["lost"] for r in rows),
             "mean_generated_tokens": round(statistics.mean(sum(c["new_tokens"] for c in r["calls"]) for r in rows), 3),
             "mean_seconds": round(statistics.mean(r["seconds"] for r in rows), 4)}
+
+
+def moves_by_game(rows):
+    """Count games separately from actions: one game can have several sideways moves."""
+    side_games = recoveries = recovery_hits = 0
+    actions, depths, looks = Counter(), Counter(), Counter()
+    for row in rows:
+        calls = row["calls"]
+        moves = [c["move"].partition(":")[0] for c in calls]
+        actions.update(moves)
+        depths[len(calls[-1]["path"])] += 1
+        looks[max(c["looks"] for c in calls)] += 1
+        side_games += "side" in moves
+        recovered = any(a["move"].startswith("side:") and not a["in_view"] and b["in_view"]
+                        for a, b in itertools.pairwise(calls))
+        recoveries += recovered
+        recovery_hits += recovered and row["hit"]
+    return {"actions": dict(sorted(actions.items())), "final_depth": dict(sorted(depths.items())),
+            "maximum_looks": dict(sorted(looks.items())), "games_with_side_moves": side_games,
+            "games_recovering_by_side_move": recoveries, "hits_after_recovery": recovery_hits}
 
 
 def normalize(text):
@@ -220,6 +241,7 @@ def main():
               "base": describe(base.values()), "adapter": describe(trained.values()),
               "apps_won_tied_lost": [sum(d > 0 for d in differences), differences.count(0), sum(d < 0 for d in differences)],
               "paired_95_pp": interval(base, trained, items), "application_95_pp": interval(base, trained, items, True)}
+    report["moves"] = moves_by_game(trained.values())
     report["fixed_policy"] = fixed_policy(items, base, trained)
     if args.rows:
         report["overlap"] = overlap(args.rows, items, base, trained, args.episodes)

@@ -4,7 +4,9 @@ Team lead: @ebsc0 · White Circle Halo Competition · `ft-inkling`
 
 I taught a model to zoom in. Then I asked it to find the zoom button.
 
-Step through the four replies and watch the magnifying glasses in the toolbar.
+On ScreenSpot-Pro, the model I trained with Halo hit **60.85%** of the targets in **2.03 seconds** per instruction. The original model with a fixed zoom rule hit 52.81% in 3.81 seconds. Both answered without writing out their reasoning.
+
+Step through one click in Wireshark. Watch the magnifying glasses in the toolbar.
 
 {{trace}}
 
@@ -12,9 +14,9 @@ The model needed the one with a plus sign. Its first reply, `1`, picked the uppe
 
 Then came `=`, the move for "let me look at this again." The model took another pass over the same pixels before giving me coordinates.
 
-Each of those replies takes time. How often could I get the right click in the couple of seconds I'd be willing to wait for one?
+How could four replies take less time than three? I changed what I asked the model to write.
 
-[Code](https://github.com/ebsc0/halo/tree/work/competition) · [Adapter](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora) · [Training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) · [Predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts) · [Video](#demo) · [Reproduce](#reproduce)
+[Code](https://github.com/ebsc0/halo/tree/work/competition) · [Adapter](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora) · [Training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) · [Predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts) · [Video](#demo) · [Reproduce](#reproduce) · [Platforms](#platforms-used)
 
 ## A guess is good enough to zoom
 
@@ -22,9 +24,9 @@ On [ScreenSpot-Pro](https://huggingface.co/datasets/likaixin/ScreenSpot-Pro), a 
 
 But you don't have to see the plus sign to find the toolbar.
 
-I asked the original model where it would click, zoomed into the window closest to its guess and asked again. Even a guess on the wrong magnifying glass could bring the right one into focus.
+With a single full-screen view, the original model hit 44.63% of targets using sampled answers. So I tried zooming into the window closest to its guess and asking again. Even a guess on the wrong magnifying glass could bring the right one into focus.
 
-After two zooms, I counted a hit if the third click landed inside the target's box. That worked 52.81% of the time, but generation took 3.81 seconds per instruction on one H200. I was waiting for three pairs of coordinates when all I needed from the first two was a rough location.
+After two zooms, I scored the third click against the target's box. With greedy decoding, always picking the most likely token, that got me to 52.81%. I was waiting for three pairs of coordinates when all I needed from the first two was a rough location.
 
 What if I taught it to just name the window?
 
@@ -36,21 +38,21 @@ I picked this model because it can run its middle 12 layers more than once. A zo
 
 I tried carrying information from one crop into the next through that loop. Even with the correct crops, the untrained model hit just 20 of 145 targets. A single pass on the last crop alone got 99. So each new crop starts fresh, and I save the loop for repeat looks at the same picture.
 
-To teach those moves, I used [GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA) screenshots with boxes around the controls. Muse Ember turned labels like "Bold" into requests like "make the text bold." Jev checked whether each request fit the control.
+To teach those moves, I used [GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA) screenshots with boxes around the controls. One model, Muse Ember, turned labels like "Bold" into requests like "make the text bold." A second model, Jev via OpenRouter, checked whether each request fit the control.
 
 A teacher that knew the right box could then play out a path to it. I sometimes started the teacher in the wrong window on purpose. Otherwise, where would the model see an example of how to get back?
 
-I used Halo to train a small set of extra weights, a rank-64 LoRA adapter, on 69,529 decisions from those games. The two rounds of supervised training took about 14 hours on one H200.
+Some decisions needed one pass through the loop, others two or three. I [adapted Halo's training code](#the-game-and-the-variable-pass-training-code) so each example could specify its own pass count. Training a rank-64 LoRA adapter on 69,529 of those decisions took about 14 hours on one H200.
 
 ## What made the clicks better?
 
-On all 1,581 ScreenSpot-Pro instructions, the trained model playing the game hit **60.85%** of the targets in **2.03 seconds** per instruction. It hit 270 targets my original zoom trick missed and missed 143 the original got right. The net gain was 127 hits.
+Across 1,581 instructions, the trained model hit 270 targets my original zoom trick missed and missed 143 the original got right.
 
-I went back through the misses to see where those 127 came from.
+That gave me 127 extra hits. I went back through the misses to see where they came from.
 
 {{errors}}
 
-Misses where the final crop cut off some or all of the target fell from 518 to 397. That's 121 fewer misses. When the whole target was in view, the difference was just six.
+Misses where the final crop cut off some or all of the target fell from 518 to 397. That category accounts for 121 of the 127 fewer misses. When the whole target was in view, the difference was just six.
 
 Did the model need its new moves to get those extra hits? To find out, I put the trained model back under the old rule, right down to writing out all three pairs of coordinates.
 
@@ -66,17 +68,17 @@ I'd still use the game at my desk. The model wrote about 11 tokens per instructi
 
 ### When does the gain hold up?
 
-I asked both models to answer directly, without writing out their reasoning. The base model's card reports 72% under different conditions. I haven't beaten that.
+The [base model's card](https://huggingface.co/thinkingmachines/TML-d24-varloop-research/tree/422ff4f8) reports 72% on the original task. I haven't beaten that. My question was about speed. On 13 items, letting the base model write out its reasoning took 213 seconds per item on my H200. The game took 2.14 seconds. Thirteen items are enough for a timing check, too few to compare accuracy.
 
-I picked the most likely next token at each step. When I sampled at temperature 1 instead, the game fell to 50.71%, below the sampled baseline of 51.72%.
+Greedy decoding mattered. When I sampled at temperature 1, the first zoom kept the whole target in view only 72.7% of the time, down from 81.9%. The game fell to 50.71%, below the sampled baseline of 51.72%.
 
-I used public benchmark statistics to shape the training data, and some short requests recur in both sets. Could familiar wording explain the gain? On the 1,418 instructions [without a close text match](#overlap), the game still gained 6.98 points.
+The writers saw GroundCUA examples only. I used public benchmark counts to choose screen sizes, instruction lengths and capitalization. Some requests still recur in both sets. On the 1,418 instructions [without a close text match](#overlap), the game gained 6.98 points.
 
 I'd only load the adapter for clicking. When I [asked it for a Python function](#behaviour-outside-the-game), it replied `=`. That's a perfectly good move in the game and a pretty bad function.
 
 ## Could it learn from its own mistakes?
 
-Even on real click requests, how would the model know when to use `=`? So far it had only copied a teacher that knew where the button was. I wanted it to learn from the clicks it missed.
+The model asked for a second look on 1,351 of 1,581 tasks and never asked for a third. Was it learning when to use `=`, or just copying the teacher's habits? I wanted to see whether it could learn from its own misses.
 
 I let it play 3,000 games and used Halo's offline GRPO trainer to compare moves from the same position. Each move earned one point if the game ended in a hit and zero otherwise.
 
@@ -156,14 +158,16 @@ I ran each greedy headline policy three times, with seeds 0, 1 and 2. Within eac
 
 | Policy | Hit rate | Calls | Loop passes | Image tokens | Seconds |
 |---|---:|---:|---:|---:|---:|
-| Base, one small view | 30.34% ± 0.60 | 1 | 3 | 944 | 1.8 |
-| Base, one full view | 44.63% ± 0.73 | 1 | 3 | 3,402 | 4.1 |
+| Base, one small view | 30.34% ± 0.60 | 1 | 3 | 944 | 1.77 |
+| Base, one full view | 44.63% ± 0.73 | 1 | 3 | 3,402 | 4.16 |
 | Base, two zooms | 52.81% | 3 | 6 | 2,832 | 3.81 |
 | Adapter, two fixed zooms | 61.92% | 3 | 6 | 2,832 | 3.60 |
 | Adapter, crop game | 60.85% | 3.90 | 4.76 | 3,684 | 2.03 |
 | Adapter, three looks before clicking | 61.67% | 4.99 | 7.99 | 4,711 | 3.04 |
 
 All rows use the full benchmark. The first two sample at temperature 1 and show means and standard deviations over three seeds. The remaining rows use greedy decoding. A full view caps the long side at 4,096 pixels. I summed generation times across calls per item, excluding image loading, setup and network time. The two headline times average all three runs, each split between two workers sharing one H200. The adapter with fixed zooms and the forced three-look policy each ran once.
+
+The learned policy made 3,092 zooms on seed 0. It finished at depths 0, 1, 2 and 3 on 6, 349, 935 and 291 items respectively. It stepped sideways 146 times across 74 items. In 15 of those games a sideways step brought the whole target back into view, and ten of those ended in hits.
 
 The learned policy reads 30% more image tokens than the base zoom. It generates 11.2 tokens per item against 25.8. Forcing three looks gained 28 items and lost 15 for about one extra second per item.
 
@@ -183,7 +187,7 @@ Only the last point counts in the score. The two earlier rows are intermediate p
 
 With the fixed rule, training raised accuracy from 52.81% to 61.92%. The adapter gained 266 items and lost 122. The application-level 95% interval for the gain was +5.95 to +12.22 percentage points.
 
-The fixed rule also scored 17 more hits than the learned policy on the same adapter. It gained 104 items and lost 87, a difference of +1.08 points with an application-level interval of −0.45 to +2.60. The clearer difference was time: 3.60 seconds with the fixed rule versus 2.03 with the learned one. I kept the policy selected on development data as the headline and report this later control separately.
+The fixed rule also scored 17 more hits than the learned policy on the same adapter. It gained 104 items and lost 87, a difference of +1.08 points with an application-level interval of −0.45 to +2.60. The clearer difference was time: 3.60 seconds with the fixed rule versus 2.03 with the learned one. I kept the policy selected on development data as the headline and report this later control separately. The learned policy had 397 misses with part or all of the target outside the final crop, against 413 for the fixed rule. With the whole target visible it missed 222 times against 189.
 
 With three passes on the small whole-screen view and no zoom, the adapter hit 589 of 1,581 targets (37.25%). It hit 52.81% of text targets but only 12.09% of icons. With its own zooms it hit 45.03% of icons.
 
