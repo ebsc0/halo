@@ -5,6 +5,7 @@
 - Best-use tracks: modal, openrouter
 - Team lead: @ebsc0
 - Branch of the public fork that holds the final code: work
+- [Post on X](https://x.com/ebsc0/status/2132343725368246387)
 
 ## What changed and why
 
