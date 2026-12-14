@@ -13,7 +13,9 @@ main { max-width: 900px; padding: 0 26px; margin: auto }
 header, footer { display: flex; justify-content: space-between; padding: 1.15rem 0; color: var(--quiet); font-size: .85rem }
 header { border-bottom: 1px solid var(--rule) }
 footer { margin-top: 3rem; padding-bottom: 3rem; border-top: 1px solid var(--rule) }
-article > p, article > h1, article > h2, article > h3 { max-width: 708px; margin-inline: auto }
+article > p, article > h1, article > h2, article > h3, article > ul { max-width: 708px; margin-inline: auto }
+article > ul { padding-inline-start: 1.3rem }
+article > ul li { margin-block: .55rem; padding-inline-start: .25rem }
 h1, h2, h3, .chart-title, .request { color: var(--ink); font: 400 1.6rem/1.13 var(--serif); letter-spacing: -.025em; text-wrap: balance }
 h1 { font-size: clamp(2.85rem, 7.2vw, 3.78rem); line-height: 1.01; margin: 2.1rem auto .6rem }
 h2 { margin: 3.65rem auto 1.2rem; font-size: clamp(2rem, 5vw, 2.65rem); border-top: 1px solid var(--rule); padding-top: 1.5rem; scroll-margin-top: 1rem }

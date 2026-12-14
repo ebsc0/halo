@@ -6,29 +6,42 @@ Team lead: @ebsc0 · White Circle Halo Competition · `ft-inkling`
 
 ## The idea
 
-[Thinking Machines' TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research) has 24 layers and can run its middle 12 layers up to five times before answering. Each run is one **loop pass**.
+[Thinking Machines' TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research) can run the middle 12 of its 24 layers up to five times. Each run through those layers is a **loop pass**. The weights stay the same, but each pass can use information from the one before it.
 
-Desktop apps follow a natural order. To make text italic in LibreOffice Writer, you find the toolbar, spot the italic button and click. I wanted each pass to focus on a smaller part of the screen.
+I thought a model might learn a hierarchy of information implicitly across those passes. An early pass could work out the layout of a screen, for example, and a later pass could use that layout to locate individual controls.
+
+Desktop apps gave me a way to train that hierarchy explicitly. For "Make the text italic" in LibreOffice Writer, I wanted the first pass to locate the formatting toolbar. The second would find the italic button within it, and the third would pick a point inside the button.
+
+Thinking Machines' [model page](https://huggingface.co/thinkingmachines/TML-d24-varloop-research/blob/422ff4f8/README.md) reports two [ScreenSpot-Pro](https://huggingface.co/datasets/likaixin/ScreenSpot-Pro) scores at three loop passes: **72.0% on the original task and 87.7% with Python**. Python lets the model crop the screen. That gap of 15.7 percentage points motivated me to try cropping, though the published results don't tell us how much of the gain came from cropping alone.
 
 ## Why cropping helps
 
-[ScreenSpot-Pro](https://huggingface.co/datasets/likaixin/ScreenSpot-Pro) gives a model a screenshot and an instruction; a click counts inside the target box. Its median icon is 28 pixels wide, while the model splits images into 40-by-40-pixel squares, so many icons are smaller than one square.
+On ScreenSpot-Pro, a click is correct if it lands inside the target's box. The median icon is 28 pixels across. To fit about 960 image tokens, I resized a 3840 by 2160 screenshot to 1640 by 920 pixels. A 28-pixel icon would shrink to about 12 pixels across. At that size, the small marks that distinguish one toolbar button from the next can be hard to see.
 
-Thinking Machines' [model page](https://huggingface.co/thinkingmachines/TML-d24-varloop-research/blob/422ff4f8/README.md) reports two three-pass scores: **72.0% on the original task and 87.7% with Python**. Python lets the model crop the screen. That gap of 15.7 percentage points motivated me to try cropping, though the page does not isolate how much came from cropping.
+An image token represents a 40-by-40-pixel patch of the resized screenshot. Running the loop again can help it interpret those 12 pixels, but it can't recover detail lost during resizing. For each zoom, I went back to the original screenshot and cropped it *before* resizing. After two zooms, that same icon would be about 48 pixels across at the same input resolution.
 
-Before training, I [tested cropping alone](#whole-screens-and-known-crops) on 80 items. One box did not fit any half-size crop, leaving 79 pairs with equal numbers of 40-by-40 squares for the full screen and a supplied crop. At three passes, the base model hit 24 targets on full screens and 51 on crops; five passes on full screens still hit 24. That test supplied the crops, so the model still had to learn where to look.
+I [tested this before training](#whole-screens-and-known-crops) on 80 items. For 79 of them, I could fit the whole target inside one of the available crops. At three loop passes, the model hit 24 of those 79 targets on the full screens and 51 on the crops. Five passes on the full screens still gave me 24 hits. I used the annotated boxes to choose the crops for this test.
 
 ## From loop passes to a crop game
 
-My first plan was to zoom inside one call: one pass picks a region, my code crops it and the next pass reads those pixels with the previous state. On 145 development examples with supplied crops, carrying state across crops hit 20 targets; showing only the final crop for one pass hit 99.
+A **model call** takes one request and returns one reply. My first plan was to train the model to choose a crop at the end of each loop pass within that call. My code would take that region from the original screenshot and feed it into the next pass.
 
-So I separated zooming from extra passes. A **model call** asks for one answer on one image; a **loop pass** repeats the middle layers inside that call. Each new crop starts at one pass, and asking to look again makes another call on that crop with one extra pass.
+Before training, I tried this on 145 development examples with the correct crops supplied. When I carried information from one crop into the next through the loop, the model hit only 20 targets. When I showed it just the final crop for one pass, it hit 99.
 
-I called this the crop game, with up to six calls per task. Reply `1` through `9` zooms into one of nine overlapping half-size windows. Reply `A` through `I` steps sideways at the same zoom level. Reply `=` looks again, and `(x, y)` clicks.
+I kept the hierarchy but moved each decision into a separate model call. Each new crop starts with one loop pass. The model can also ask for another pass on the same crop.
+
+I called this the crop game. On each call the model chooses one of four actions:
+
+- **Zoom in** (`1`–`9`). Pick one of nine overlapping windows, numbered from top left to bottom right. Each is half as wide and half as tall as the current view.
+- **Move sideways** (`A`–`I`). Switch to a different window of the same parent without zooming in further. For example, `F` switches to window 6.
+- **Look again** (`=`). Keep the same image and run one more loop pass on the next call, up to three passes.
+- **Click** (`(x, y)`). Return a point in the current view. My script maps it back to the original screen and ends the game.
+
+Each game allows up to six calls. If the model hasn't clicked by the sixth, it must give coordinates then.
 
 {{trace}}
 
-In this Wireshark example, the model uses four calls and five loop passes. Replies `1` and `2` take one pass each to zoom to a 640-by-360 toolbar crop. Call three takes one pass and replies `=`. Call four runs two passes on that crop, resized to 1640 by 920 pixels for this screen, and clicks `(658, 228)`. That maps to `(577, 89)` on the desktop.
+In this Wireshark example, `1` and `2` narrow the view to a 640-by-360 crop of the toolbar. The third reply, `=`, asks for another look. The fourth call runs two passes and returns `(658, 228)` in the resized 1640-by-920 image. That maps to `(577, 89)` on the desktop. The four calls used five loop passes in total.
 
 [Code](https://github.com/ebsc0/halo/tree/work/competition) · [Adapter](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora) · [Training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) · [Predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts) · [Video](#demo) · [Reproduce](#reproduce) · [Platforms](#platforms-used)
 
@@ -50,11 +63,23 @@ Many GroundCUA screenshots come from small windows. My script arranged up to fou
 
 {{training}}
 
-Only the labelling models saw the red box; the trained model saw clean images. A script I call the teacher used the target box to build move sequences. From the full screen it chose `6`, then `7`, replied `=` and clicked `(1137, 251)` in the 1640-by-920 view. It also started games partway in or in a wrong neighbouring window, where the first move for this button was `F` to step sideways into window 6.
+The model I trained saw unmarked images. A script I call the teacher used the target box to choose the moves. Starting from the full screen, it chose window `6`, then window `7` inside it, took another look with `=` and clicked the button's centre at `(1137, 251)` in the resized view.
+
+### Getting more examples from one label
+
+Knowing the box meant I could change the starting view without asking anyone to label another screenshot. For the same Writer instruction, I generated three games:
+
+- **Full screen.** The teacher had to find the part of the desktop containing the button.
+- **Correct crop.** I started inside window 6, with the button already in view. The teacher zoomed in further.
+- **Wrong crop.** I started in the lower left, where the italic button was missing. The teacher's first move was `F`, switching to window 6 to bring the button back into view.
+
+In supervised training I used the wrong crop as an input. The answer I wanted was the move that would get the button back in view. Of the 69,529 training rows, 5,343 taught the model a sideways move like this one. I only compared successful and unsuccessful actions directly in the [reinforcement learning experiment](#reinforcement-learning).
+
+Across the training pool, 48,370 targets produced 80,618 games. About 60% started on the whole screen, 20% partway along a correct path and 20% in a wrong window.
 
 ### Training the model with Halo
 
-I sampled single turns so each row pairs one clean view and instruction with the next move or click, with no earlier moves or box shown. The three views above come from three games for the italic button.
+I sampled individual turns from those games. Each training row paired the current view and instruction with the next move or click. The model didn't see the target box or the earlier moves. These are the three turns selected for the Writer example:
 
 | Starting position | Turn sampled | Input to the model | Answer |
 |---|---|---|---|
@@ -62,7 +87,7 @@ I sampled single turns so each row pairs one clean view and instruction with the
 | Partway zoomed | First | Crop 6 | `7` |
 | Wrong window | Fifth, after recovery | Three copies of crop 7 inside crop 6 | `(1137, 251)` |
 
-In the third row, the crop appears three times because the teacher asked for two extra looks before clicking. I [changed how the training code reads the images](#the-game-and-the-variable-pass-training-code). It counts the copies in each row to decide how many loop passes to run. For this row, the model sees one image and runs three passes.
+In the third row the teacher had already taken two extra looks at the last crop. I [adapted the training code](#the-game-and-the-variable-pass-training-code) to use the number of image copies as the loop count. Three copies mean the model processes one image with three loop passes.
 
 I froze the base weights and attached a small set of trainable weights, a rank-64 LoRA adapter. I used Halo's supervised trainer to teach the adapter to predict each action as text. Round one used 42,029 rows; round two added 25,000 rows for new controls and 2,500 unused rows from round one. Together, [69,529 rows came from 43,341 controls](#the-teacher-and-the-instruction-writers) in about 14 hours on one H200.
 
@@ -104,9 +129,11 @@ This adapter is only for the crop game. Training changed how the model responds 
 
 ## Reinforcement learning
 
-Supervised training only copied a script that knew the target box. Next I tried reinforcement learning with Halo's offline GRPO trainer.
+In supervised training, the box told me which action to demonstrate. In reinforcement learning, I used it to score the model's own attempts.
 
-From a pool of 5,029 unused controls, the model played 3,000 games and tried six candidate moves per view. Clicks scored 1 for a hit and 0 for a miss; other moves were scored by playing the rest of the game greedily. Offline GRPO compared each view's six options and updated the model to favour higher-scoring moves.
+I drew 3,000 games from a pool of 5,029 targets left out of supervised training. At each turn the model proposed six actions. A click earned 1 if it landed inside the target box and 0 if it missed. For a zoom, a sideways move or another look, I let the model finish the game and scored its final click.
+
+I kept groups with both hits and misses. Halo's offline GRPO trainer compared actions from the same starting view. It rewarded moves that led to a hit and penalized moves that led to a miss.
 
 On the eight development apps, accuracy rose from 76.9% to 78.5% at step 100, then collapsed. By step 300, 829 of 1,083 replies had no readable coordinates.
 
@@ -315,6 +342,8 @@ Each window is half the width and half the height of the current view. At each s
 
 Across 80,618 simulated games, 48,370 began on the full screen and 16,124 began partway down a valid zoom path. Another 16,124 began in a wrong neighbouring window whose parent still held the target, allowing recovery with a sideways step.
 
+Of the 16,124 wrong-window games, 5,343 contributed their first turn as a supervised sideways move. The sampler could also choose a later turn, after the teacher had recovered.
+
 For the LibreOffice Writer target `train-2614e7c570bd`, the three games below produced three training rows in round one. The bold move in each path is the answer sampled for that row.
 
 | Start | Teacher moves in order | Saved row suffix |
@@ -391,7 +420,7 @@ The supervised adapter played 3,000 games on controls excluded from supervised t
 
 In an early pilot, I subtracted 0.02 per step to break ties. In 62 of 101 retained groups, all candidates had the exact same hit or miss outcome. Normalizing rewards within the group turned tiny speed penalties into the entire learning signal, so I dropped the step penalty before the main run.
 
-The first full run used 2,351 groups. At step 100 it gained 17 net development hits, yet on ScreenSpot-Pro it gained 75 items and lost 92, dropping to 59.77%. I used that benchmark check to decide whether another training round was worth running. By step 300, 829 of the 1,083 development replies contained no parseable coordinates.
+The first full run used 2,351 groups of six candidates. Of the 14,106 candidates, 8,065 earned 1 and 6,041 earned 0. The trainer converted those rewards to positive and negative advantages within each group. At step 100 it gained 17 net development hits, yet on ScreenSpot-Pro it gained 75 items and lost 92, dropping to 59.77%. I used that benchmark check to decide whether another training round was worth running. By step 300, 829 of the 1,083 development replies contained no parseable coordinates.
 
 One possible cause is how single-token moves compete with multi-token clicks inside a group. Across the saved groups, coordinate replies starting with `(` averaged a reward of 0.54, compared with 0.67 for `=`. During GRPO, each candidate's reward is standardized relative to its group's mean and spread into an advantage score. Summed across the dataset, coordinate replies carried an advantage of roughly −312. Because a move is one token while a click spreads that negative update across parentheses, digits and a comma, the update may have discouraged valid coordinate syntax altogether.
 
