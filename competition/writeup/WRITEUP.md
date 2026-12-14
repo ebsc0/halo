@@ -2,55 +2,65 @@
 
 Team lead: @ebsc0 · White Circle Halo Competition · `ft-inkling`
 
-I fine-tuned a vision model with Halo to find small buttons and menu items in desktop screenshots.
+I wanted each pass through a looped transformer to focus on a smaller part of a desktop screenshot.
 
-For an instruction like "Make the text italic," my baseline script called [Thinking Machines' TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research) three times. Each call returned a pair of coordinates. The script used the first pair to crop the screenshot, the second to zoom in further and the third to place the click.
+I got the idea from [Thinking Machines' TML-d24-varloop-research](https://huggingface.co/thinkingmachines/TML-d24-varloop-research). Its middle 12 layers can run up to five times in a single forward pass. They reuse the same weights, and each pass through the loop can build on the previous one.
 
-The first two calls only needed to identify a region, so I trained the model to select one with a single token instead of writing out coordinates.
+Desktop interfaces have a natural hierarchy. Take an instruction like "Make the text italic." I wanted the first pass to locate the formatting toolbar, the second to find the italic button within it, and the third to pick a point inside that button.
 
-On [ScreenSpot-Pro](https://huggingface.co/datasets/likaixin/ScreenSpot-Pro), accuracy rose from 52.81% to **60.85%** and average generation time fell from 3.81 to **2.03 seconds** per instruction on one H200. Both models answered without written reasoning.
+## Why I tried cropping
+
+The [model card](https://huggingface.co/thinkingmachines/TML-d24-varloop-research/blob/422ff4f8/README.md) reports two results for [ScreenSpot-Pro](https://huggingface.co/datasets/likaixin/ScreenSpot-Pro) at three loop passes: **72.0% without Python and 87.7% with Python**.
+
+ScreenSpot-Pro gives the model a desktop screenshot and an instruction. A click counts if it lands inside the target's box. The median icon is only 28 pixels across, and the model encodes a 40 by 40 pixel patch as one image token.
+
+With Python the model can crop the original screenshot and inspect a region in more detail. I suspected that explained some of the 15.7-point gap, but the model card doesn't isolate the effect of cropping.
+
+I [tested cropping separately](#whole-screens-and-known-crops) before training. For each instruction I compared the whole screen with a crop containing the target, using the same number of image tokens for both. At three loop passes the model hit 24 of 79 targets on the whole screen and 51 of 79 on the crops. Running the loop five times on the whole screen still gave me 24 hits.
+
+I'd used the annotated boxes to pick those crops. For the model to do this on its own, it would have to learn where to zoom.
+
+## From loop passes to crop decisions
+
+I planned to supervise each pass directly. The model would select a region, my code would crop it from the original screenshot, and the next pass would receive those pixels. All of this would happen within one model call.
+
+I tested the idea on 145 development examples, again supplying the correct crops to the untrained model. When I carried the loop's internal messages from one view into the next, the model hit just 20 targets. Showing it only the final crop for one pass gave me 99 hits.
+
+I kept the hierarchy but trained the model to make one decision per call. Each new crop starts with one loop pass. If the model asks to see the same crop again, I make another call with one more pass through the loop.
+
+I called this the crop game. A digit picks one of nine overlapping windows, a letter switches to another window at the same depth, and `=` asks for another look. The model has up to six calls to give me coordinates.
 
 {{trace}}
 
-In this Wireshark example, the trained model makes two zoom moves, `1` and `2`, to narrow the view to a 640 by 360 crop of the toolbar. On the third call it returns `=`, asking to see that crop again. On the fourth it returns `(658, 228)` in the resized 1640 by 920 image. My script maps that point back to `(577, 89)` on the desktop.
+In this Wireshark example, the first two replies, `1` and `2`, narrow the screen to a 640 by 360 crop of the toolbar. The third reply, `=`, asks for another look. The fourth call runs two passes and returns `(658, 228)` in the resized 1640 by 920 image. My script maps that to `(577, 89)` on the desktop.
 
 [Code](https://github.com/ebsc0/halo/tree/work/competition) · [Adapter](https://huggingface.co/ebsco/TML-d24-varloop-crop-game-lora) · [Training data](https://huggingface.co/datasets/ebsco/groundcua-crop-game) · [Predictions](https://github.com/ebsc0/halo/tree/work/competition/artifacts) · [Video](#demo) · [Reproduce](#reproduce) · [Platforms](#platforms-used)
 
-## How the crops work
+## Supervised training
 
-I chose ScreenSpot-Pro because it has a lot of small targets in applications like AutoCAD and Photoshop. The median icon is 28 pixels across. The model encodes a 40 by 40 pixel patch as one image token, and I was shrinking each screenshot to fit about 960 tokens.
+I used [GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA) screenshots with labelled boxes around controls. Meta's Muse Ember turned labels like "Bold" into requests like "make the text bold." A second model, Jev via OpenRouter, checked each request against a close-up of the control.
 
-In two early tests with sampled answers, the original model hit 30.34% of the targets at that size and 44.63% with a [full-size view](#scoring-timing-and-uncertainty). Cropping let me keep the input small while showing more detail around the target.
+Since I knew the target box, I could generate a sequence of crops leading to it. I also started some examples in the wrong window so the model could learn to recover.
 
-Both versions use the same nine overlapping windows. Each is half the width and height of the current view. My baseline script picked the window closest to the predicted click. In the version I call the crop game, the model picks a window directly. It can also move sideways, look again or click. I capped each game at six calls.
+Each training example showed the current view and instruction, with the next move as the answer. I [wrapped the model's forward pass](#the-game-and-the-variable-pass-training-code) so each example could use one, two or three passes through the loop. I trained a rank-64 LoRA adapter on 69,529 of these decisions with Halo's supervised fine-tuning (SFT) trainer. The two rounds took about 14 hours on one H200.
 
-I chose this model because I can set how many times it runs its middle 12 layers. Each run through those layers is a **loop pass**. My baseline used two passes per model call, so its three calls used six loop passes in total.
+## Results on ScreenSpot-Pro
 
-At first I tried showing a different crop on each pass, carrying information over from the previous view. I tested this on 145 examples where I supplied the correct crops. The untrained model hit 20 targets. When I gave it just the last crop for a single pass, it hit 99.
+The supervised model hit **60.85%** of the 1,581 targets in **2.03 seconds** per instruction. The original model with a fixed zoom rule hit 52.81% in 3.81 seconds. I timed generation on one H200.
 
-In the crop game, each new view starts with one loop pass. When the model returns `=`, my script makes a new call with the same image and increases the pass count by one. In the Wireshark example, the first three calls used one pass each and the fourth used two. That's five loop passes across four calls.
+I measured direct answers, a different setup from the model card. Neither model could call a Python tool or write out its reasoning. My script handled the crops for both.
 
-## Training
+For the original model I asked for coordinates on each of three calls. After each of the first two calls my script zoomed into the window nearest the predicted point. Only the third pair of coordinates counted as the click.
 
-[GroundCUA](https://huggingface.co/datasets/ServiceNow/GroundCUA) provides screenshots with labelled boxes around the controls. I used Meta's Muse Ember to turn labels like "Bold" into requests like "make the text bold." A second model, Jev via OpenRouter, checked each request against a close-up of the control.
-
-A script used those boxes to generate a sequence of crops leading to each control. I started some examples in the wrong window on purpose so the model could learn to recover.
-
-I trained a rank-64 LoRA adapter on 69,529 of these decisions using Halo's supervised trainer. I [wrapped the model's forward pass](#the-game-and-the-variable-pass-training-code) so each training example could use one, two or three passes through the loop.
-
-My Modal credit ran out 1,081 steps into the first round. I'd saved a checkpoint at step 1,000, so I resumed from there on Hugging Face Jobs. The two rounds of supervised training took about 14 hours on one H200.
-
-## Results
-
-On the 1,581 benchmark instructions, the trained model got 270 right that the baseline missed. The reverse happened 143 times, for a net gain of 127 hits.
+The trained model gained 270 targets and lost 143 compared with that baseline, for a net gain of 127 hits.
 
 {{errors}}
 
-Of the 127 fewer misses, 121 were on crops that cut off part or all of the target (397 misses against 518). When the whole target was visible, the baseline missed 228 times and the trained model missed 222 times.
+Of the 127 fewer misses, 121 were on crops that cut off part or all of the target. When the whole target was visible, the original model missed 228 times and the trained model missed 222 times.
 
-### Training and the zoom rule
+### Separating the effect of training from the zoom rule
 
-Since I'd changed both the weights and the way the model zoomed, I ran the trained model again with the original two-zoom rule.
+I'd changed both the weights and the way the model zoomed. To measure the effect of SFT alone, I put the trained model back under the original two-zoom rule.
 
 | Model and zoom rule | Hit rate | Time per item |
 |---|---:|---:|
@@ -58,41 +68,43 @@ Since I'd changed both the weights and the way the model zoomed, I ran the train
 | Trained, two fixed zooms | 61.92% | 3.60 s |
 | Trained, chooses its own moves | 60.85% | 2.03 s |
 
-The highest accuracy came from the trained model using the original rule. With that rule held fixed, training added 9.11 percentage points. On the first call, before either model zoomed, the trained model's coordinates landed inside 123 more targets on the same screenshots.
+With the rule held fixed, SFT added 9.11 percentage points. Even before the first zoom, the trained model hit 123 more targets on exactly the same pixels.
 
-Letting the trained model choose its own moves cut the average output from 25 tokens to 11 and saved 1.57 seconds per instruction. It hit 17 fewer targets. The [uncertainty interval](#fixed-zooms-and-other-controls) for that accuracy difference includes zero.
+The benefit of letting the model pick its own windows was speed. It generated about 11 tokens per instruction instead of 25, saving 1.57 seconds. The fixed rule got 17 more hits, but the [uncertainty interval](#fixed-zooms-and-other-controls) for that accuracy difference includes zero.
 
-### The second pass
+### The second loop pass
 
-The model used `=` on 1,351 of the 1,581 instructions. It never asked for a third look. I disabled just that move and ran the benchmark again, leaving zooms and sideways moves available.
+The model asked for a second look on 1,351 of the 1,581 instructions and never asked for a third. I disabled just the `=` move and ran the benchmark again. The model could still zoom and step sideways, but it only got one pass per view.
 
-With one pass per view, generation time fell to 1.43 seconds and accuracy to 58.76%. Allowing a second look added 33 net hits, all on text targets. On icons it gained 18 and lost 18.
+Accuracy fell to 58.76% and generation time to 1.43 seconds. All 33 net extra hits from the second look came from text targets. On icons it gained 18 and lost 18.
 
 ### Limits of the comparison
 
-For the main comparisons I always picked the most likely next token (greedy decoding). When I sampled at temperature 1, the trained model's first zoom kept the whole target in view 72.7% of the time, down from 81.9%. The crop game's accuracy fell to 50.71%, below the sampled baseline of 51.72%.
+I used greedy decoding for the main comparisons. When I sampled at temperature 1, the first zoom kept the target in view 72.7% of the time instead of 81.9%. Accuracy fell to 50.71%, below the sampled baseline of 51.72%.
 
-The [base model's card](https://huggingface.co/thinkingmachines/TML-d24-varloop-research/tree/422ff4f8) reports 72% on the original task. My results are lower, and I didn't reproduce the evaluation from the card. In a separate check on 13 items, the base model took 213 seconds per item with written reasoning. The crop game took 2.14 seconds on those same items. The sample was too small to compare accuracy.
+I used public benchmark statistics on screen sizes, instruction lengths and capitalization to shape the training data. The writers saw GroundCUA examples only, but some short requests occur in both sets. On the 1,418 items [without a close text match](#overlap), the game still gained 6.98 points.
 
-I used public benchmark statistics on screen sizes, instruction lengths and capitalization to shape the training data. The instruction writers saw GroundCUA examples only, but some short requests occur in both sets. On the 1,418 benchmark items [without a close text match](#overlap), the crop game still gained 6.98 points over the original model.
-
-The adapter also changed how the model responded to [unrelated prompts](#behaviour-outside-the-game). For example, it returned `=` when I asked for a Python function. I recommend loading it only for clicking.
+The adapter is specific to clicking. It changed how the model answered [unrelated prompts](#behaviour-outside-the-game) too. For example, it returned `=` when I asked for a Python function.
 
 ## Reinforcement learning
 
-After supervised training, I let the model play 3,000 games on new targets. I used Halo's offline GRPO trainer to compare different moves from the same position. Each move got a reward of one if the game ended in a hit and zero otherwise.
+The supervised examples came from a script that knew the right box. I wanted to see whether the model could improve by learning from the clicks it actually made.
 
-On the eight apps I'd set aside for development, accuracy went from 76.9% to 78.5% after 100 steps. By step 300, I couldn't parse coordinates from 829 of the 1,083 answers.
+I let it play 3,000 games on new targets. Halo's offline GRPO trainer compared moves from the same position. Each move earned one point if the game ended in a hit and zero otherwise.
+
+On the eight apps I'd set aside for development, accuracy rose from 76.9% to 78.5% after 100 steps. By step 300, I couldn't parse coordinates from 829 of the 1,083 answers.
 
 {{rl}}
 
-I suspect part of the problem was that I compared clicks and requests for another look in the same group. Asking for another look earned a higher average reward. When a click did poorly by comparison, the negative training signal applied to every token in the coordinates, including the punctuation.
+I suspect part of the problem was that I compared clicks and requests for another look in the same group. Asking for another look earned more on average. When a click did poorly by comparison, the negative training signal applied to the digits and punctuation as well.
 
-I tried a second run with separate groups for clicks and other moves. I ran out of credit before I could tell whether that prevented the collapse. The best development checkpoint from the first run scored 59.77% on ScreenSpot-Pro, so I kept the supervised adapter.
+I tried a second run with separate groups for clicks and other moves. I ran out of credit before I could tell whether that prevented the collapse.
+
+The best development checkpoint from the first run scored 59.77% on ScreenSpot-Pro, below the supervised model's 60.85%. I kept the SFT adapter.
 
 ## Demo
 
-I tested the model on a Linux desktop running TeXstudio and Wireshark. The script followed a fixed list of instructions, clicked where the model told it to and took a fresh screenshot before the next step. I was testing whether the model could locate the controls, not whether it could plan the task.
+I tested the supervised adapter in TeXstudio and Wireshark on a Linux desktop. A script followed a fixed list of instructions, executed each click and took a fresh screenshot before the next step.
 
 {{video}}
 
@@ -211,6 +223,17 @@ The model has 24 layers. The setting `loop_num_passes` controls how many times l
 
 Each decision is a fresh model call with the same instruction. Each game gets up to six calls, at most three looks at one view and up to fourfold magnification. The runner masks illegal moves and requires a click on the last call. An unparseable final answer is a miss. Only the last point counts.
 
+#### Whole screens and known crops
+
+Before training I ran a [small comparison](https://github.com/ebsc0/halo/blob/work/competition/artifacts/checks/varloop-base.json) on 80 ScreenSpot-Pro items. The [script](https://github.com/ebsc0/halo/blob/work/competition/jobs/varloop_passes_base.py) shuffled the items with seed 7 and took positions 12 through 91, counting from zero. It sampled direct answers at temperature 1. For each item it drew one of the nine half-width, half-height windows containing the full target box. One box didn't fit any window, so the paired comparison has 79 items.
+
+| Input, same 79 items | 1 pass | 2 passes | 3 passes | 4 passes | 5 passes |
+|---|---:|---:|---:|---:|---:|
+| Whole screenshot, hits | 13 | 22 | 24 | 23 | 24 |
+| Crop selected using the target box, hits | 35 | 46 | 51 | 52 | 54 |
+
+I set a budget of about 960 image tokens per view. Each image pair used the same token count, averaging 945 per view. This diagnostic measures how well the model clicks when it gets the right crop. It doesn't measure the model's ability to find the crop or explain how much of the published Python result came from cropping.
+
 #### The first design
 
 My first design carried internal messages from one crop into the next. I tested it before training on 145 early development games. A teacher chose the views from the correct box, so the model only had to click.
@@ -318,7 +341,7 @@ The base model made a single three-pass prediction on the same screenshots. Its 
 
 ### Behaviour outside the game
 
-The [checkpoint card](https://huggingface.co/thinkingmachines/TML-d24-varloop-research/tree/422ff4f8) lists 72% at three passes on the original ScreenSpot-Pro task. That is higher than my result. My comparison is between systems that answer without written reasoning.
+The [checkpoint card](https://huggingface.co/thinkingmachines/TML-d24-varloop-research/tree/422ff4f8) lists ScreenSpot-Pro at three passes as 72.0% on the original task and 87.7% with Python. I didn't match those scores with direct answers.
 
 With reasoning enabled, the base model averaged 213 seconds and 1,245 generated tokens on 13 items before the time budget expired. It hit eight. The crop game hit nine of those 13, averaging 2.14 seconds. Two base replies reached the 2,048-token cap. This sample is too small to compare accuracy, and I didn't reproduce the card's evaluation.
 

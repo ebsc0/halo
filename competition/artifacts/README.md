@@ -62,6 +62,10 @@ python competition/data/visual_overlap.py compare --work /tmp/screen-audit
 - `eval/development/` covers held-out GroundCUA applications. Where both exist, `results.json` is the 300-item subset
   and `results-all.json` covers 1,083 targets. `eval/one-command-smoke/` holds two 20-item checks. The timed base run
   in `eval/with-reasoning/` finished only 13 items. `eval/regression-probe/` is a separate 16-prompt spot check.
+- [checks/varloop-base.json](checks/varloop-base.json) is the original pre-training diagnostic from
+  [varloop_passes_base.py](../jobs/varloop_passes_base.py). There are 80 items, of which 79 have both a
+  whole-screen and a box-selected half-size view. Compare the same 79 rows with nonempty `half` at each pass count.
+  Only the whole screen and the full-size run were possible for the other item.
 - `checks/views-v0-*.json` records the early 145-game probe on teacher crops. `checks/k-grad-*.json` compares the
   training forward with the stock forward on one training example with gradient checkpointing on and off.
 - `train/` contains launch configs, logs and, for completed jobs, `exit.json` with command-line overrides. Values
